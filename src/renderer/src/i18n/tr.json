@@ -7,7 +7,8 @@
     "profile": "Profil",
     "settings": "Ayarlar",
     "signOut": "Çıkış yap",
-    "notifications": "Bildirimler"
+    "notifications": "Bildirimler",
+    "shop": "Puan Dükkanı"
   },
   "status": {
     "book": {
@@ -704,5 +705,81 @@
     "ready": "Rafta {{version}} hazır.",
     "restart": "Yeniden başlat ve güncelle",
     "later": "Sonra (kapatınca kurulur)"
+  },
+  "points": {
+    "balance": "{{count}} puan",
+    "short": "puan",
+    "earned": "+{{count}} puan kazandın! 🪙",
+    "earnedHint": "Puan Dükkanı'nda duvar kağıdı açabilirsin.",
+    "reviewProgress": "Puan için: {{words}}/50 kelime",
+    "reviewReady": "Kaydettiğinde +100 puan kazanırsın ✨",
+    "reviewDone": "Bu eser için puanını kazandın ✓",
+    "needFinished": "Puan için eseri bitirmiş (veya yarım bırakmış) olmalısın.",
+    "repetitive": "Metin çok tekrar ediyor, daha çeşitli yaz.",
+    "gibberish": "Anlamsız görünen kelimeler var.",
+    "dailyLimit": "Bugünkü puan sınırına ulaştın (10 inceleme). Yarın tekrar dene."
+  },
+  "shop": {
+    "title": "Puan Dükkanı",
+    "subtitle": "İncelemelerinle kazandığın puanlarla duvar kağıtlarını aç.",
+    "balance": "Bakiyen",
+    "howTitle": "Nasıl puan kazanırım?",
+    "how1": "Bitirdiğin bir kitap, film veya diziye en az 50 kelimelik anlamlı bir inceleme yaz: +100 puan.",
+    "how2": "Her eser için bir kez; günde en fazla 10 inceleme ödül alır.",
+    "how3": "Tekrarlayan, anlamsız veya kopyalanmış metinler puan kazanmaz.",
+    "buy": "Satın al",
+    "owned": "Sende var",
+    "missing": "{{amount}} puan eksik",
+    "confirm": "\"{{name}}\" duvar kağıdını {{price}} puana almak istiyor musun?",
+    "useProfile": "Profilde kullan",
+    "useApp": "Uygulamada kullan",
+    "inUse": "Kullanılıyor",
+    "preview": "Önizle",
+    "animated": "Hareketli",
+    "bought": "Satın alındı! 🎉",
+    "filters": {
+      "all": "Tümü",
+      "owned": "Sahip olduklarım"
+    }
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "appearance": "Görünüm",
+    "theme": "Tema",
+    "scale": "Yazı boyutu",
+    "scales": {
+      "sm": "Küçük",
+      "md": "Normal",
+      "lg": "Büyük"
+    },
+    "wallpapers": "Duvar kağıtları",
+    "profileWallpaper": "Profil arka planı",
+    "profileWallpaperHint": "Profilini ziyaret eden herkes görür.",
+    "appWallpaper": "Uygulama arka planı",
+    "appWallpaperHint": "Sadece sen görürsün.",
+    "none": "Yok",
+    "getMore": "Puan Dükkanı'ndan daha fazlasını aç",
+    "themes": {
+      "night": "Gece",
+      "library": "Eski Kütüphane",
+      "paper": "Kâğıt (açık)",
+      "forest": "Orman",
+      "ocean": "Okyanus",
+      "rose": "Gül"
+    }
+  },
+  "wallpapers": {
+    "parchment": "Eski Parşömen",
+    "ink": "Mürekkep Lekeleri",
+    "waves": "Okyanus Dalgaları",
+    "filmstrip": "Film Şeridi",
+    "aurora": "Kuzey Işıkları",
+    "tehran": "Tahran Çinileri",
+    "sakura": "Sakura",
+    "shelves": "Sonsuz Raf",
+    "istanbul": "İstanbul Akşamı",
+    "synthwave": "Neon Sinema",
+    "starlit": "Yıldızlı Kütüphane",
+    "nebula": "Nebula"
   }
 }

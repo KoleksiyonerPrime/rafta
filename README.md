@@ -9,7 +9,7 @@ Windows masaüstü uygulaması (Electron + React), sunucu tarafı Supabase (Post
 2. Proje klasöründe: `npm install`
 3. [supabase.com](https://supabase.com) üzerinde ücretsiz bir proje açın.
 4. Supabase panelinde **SQL Editor** bölümünü açın; `supabase/migrations/` klasöründeki dosyaları **sırayla**
-   (`0001_init.sql` → `0006_achievements.sql`) yapıştırıp her birinde **Run** deyin.
+   (`0001_init.sql` → `0007_customization.sql`) yapıştırıp her birinde **Run** deyin.
 5. **Authentication → URL Configuration → Redirect URLs** bölümüne `rafta://auth-callback` ekleyin
    (e-posta doğrulama, şifre sıfırlama ve Google girişi uygulamaya bu adresle döner).
 6. `.env.example` dosyasını `.env` olarak kopyalayın ve **Project Settings → API** sayfasındaki `URL` ile `anon public` anahtarını girin.
@@ -94,6 +94,14 @@ Her gönderimde ayrıca **CI** iş akışı tip denetimini ve tüm testleri çal
   (ör. Gece Kuşu 🦉, Tuğla 🧱, Déjà vu 🔁, Buzkıran 🧊, Hafız'ın Mirası 🌹). İlerleme sunucuda gerçek verilerden
   hesaplanır; saate bağlı olanlar kullanıcının saat dilimine göre değerlendirilir. Kazanınca kutlama kartı,
   bildirim ve "Akışta paylaş" düğmesi çıkar.
+- **Kişiselleştirme (Ayarlar):** 6 hazır tema (Gece, Eski Kütüphane, Kâğıt (açık), Orman, Okyanus, Gül) ve
+  3 yazı boyutu; seçim hesaba kaydedilir, her bilgisayarda aynı görünür.
+- **Puan Dükkanı:** bitirilen (veya yarım bırakılan) bir esere **en az 50 kelimelik anlamlı** inceleme yazınca +100 puan.
+  Kurallar sunucuda uygulanır: eser başına bir kez, günde en fazla 10 inceleme; tekrar eden metin, anlamsız
+  "kelimeler" ve kopyalar (kişinin kendi önceki incelemelerine ya da başkasının aynı esere yazdığı incelemeye
+  %70'ten fazla benzeyen metin) puan almaz. İnceleme yazarken canlı sayaç gösterilir ("37/50 kelime").
+  Puanlarla 12 duvar kağıdı açılır (bronz 300 → efsanevi 3000, efsaneviler hareketli); **profil arka planı**
+  (ziyaret eden herkes görür) ve **uygulama arka planı** (sadece sen) olarak ayrı ayrı seçilebilir.
 
 ## Testler
 
@@ -131,6 +139,7 @@ supabase/migrations/  Veritabanı şeması
 | `poll_options`, `poll_votes` | Anketler |
 | `notifications` | Bildirimler (veritabanı tetikleyicileriyle otomatik oluşur) |
 | `achievements`, `user_achievements` | Başarım kataloğu ve kazanılanlar (`check_achievements()` ile verilir) |
+| `point_events`, `shop_items`, `user_items` | Puan defteri (inceleme ödülleri, harcamalar), dükkân ürünleri ve sahip olunanlar |
 | `conversations`, `conversation_members`, `messages`, `message_reactions` | Birebir, grup ve eser odası sohbetleri, mesaj istekleri, okundu bilgisi, tepkiler (gerçek zamanlı) |
 
 Arama (`search_works`) aksan ve dil farklarını yok sayar: `kurk mantolu` → *Kürk Mantolu Madonna*,

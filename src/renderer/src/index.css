@@ -13,6 +13,55 @@
 }
 
 html, body, #root { height: 100%; }
+
+/* ---------- Temalar (Ayarlar > Görünüm) ---------- */
+:root[data-theme='library'] {
+  --color-bg: #14100b; --color-panel: #1c1610; --color-panel-2: #261e16; --color-line: #3a2e21;
+  --color-text: #f2e7d5; --color-muted: #a8957a; --color-accent: #d4943b; --color-accent-2: #8fb36b;
+  --font-sans: "Georgia", "Segoe UI", serif;
+}
+:root[data-theme='paper'] {
+  --color-bg: #f3eee4; --color-panel: #fffdf8; --color-panel-2: #efe8da; --color-line: #ddd2bf;
+  --color-text: #2a2219; --color-muted: #786a57; --color-accent: #a3354a; --color-accent-2: #2e7d6b;
+  color-scheme: light;
+}
+:root[data-theme='forest'] {
+  --color-bg: #0b120e; --color-panel: #101a14; --color-panel-2: #16241b; --color-line: #233628;
+  --color-text: #e4efe6; --color-muted: #86a08d; --color-accent: #4fbf7a; --color-accent-2: #d6c25a;
+}
+:root[data-theme='ocean'] {
+  --color-bg: #08111a; --color-panel: #0d1824; --color-panel-2: #132232; --color-line: #1f3347;
+  --color-text: #e3eef8; --color-muted: #7f98b0; --color-accent: #3aa0ff; --color-accent-2: #2fd3c6;
+}
+:root[data-theme='rose'] {
+  --color-bg: #140b10; --color-panel: #1c1017; --color-panel-2: #261620; --color-line: #3a2230;
+  --color-text: #f6e6ee; --color-muted: #b08a9c; --color-accent: #f0609e; --color-accent-2: #f5a65b;
+}
+/* Koyu temalarda vurgu renginin açık tonu (ör. "Okudum" etiketi) */
+.text-accent-soft { color: color-mix(in srgb, var(--color-accent) 62%, white); }
+:root[data-theme='paper'] .text-accent-soft { color: var(--color-accent); }
+/* Açık temada soluk uyarı renkleri okunabilir olsun */
+:root[data-theme='paper'] .text-red-300 { color: #b42318; }
+:root[data-theme='paper'] .text-amber-200, :root[data-theme='paper'] .text-amber-300 { color: #9a5b00; }
+:root[data-theme='paper'] .text-emerald-400 { color: #0f7a4a; }
+
+/* Yazı boyutu: tüm arayüz rem ile ölçeklenir */
+:root[data-scale='sm'] { font-size: 14px; }
+:root[data-scale='lg'] { font-size: 18px; }
+
+/* Duvar kağıdı varken kartlar hafif saydam ve buzlu cam */
+.has-wallpaper .card { background: color-mix(in srgb, var(--color-panel) 84%, transparent); backdrop-filter: blur(12px); }
+.has-wallpaper main h1 { text-shadow: 0 2px 14px var(--color-bg), 0 0 2px var(--color-bg); }
+
+/* Efsanevi duvar kağıtları: hareket */
+@keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.wp-twinkle { animation: twinkle 3.5s ease-in-out infinite; }
+.wp-twinkle-slow { animation: twinkle 5.5s ease-in-out infinite 1.2s; }
+@keyframes drift { 0% { background-position: 0% 0%, 100% 100%, 50% 50%, 0 0; } 50% { background-position: 30% 20%, 70% 80%, 40% 60%, 0 0; } 100% { background-position: 0% 0%, 100% 100%, 50% 50%, 0 0; } }
+.wp-drift { animation: drift 40s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(3deg); } }
+.wp-float { animation: float 9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wp-twinkle, .wp-twinkle-slow, .wp-drift, .wp-float { animation: none; } }
 body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); }
 
 /* Farsça/Arapça başlıklar karışık yönlü metinde doğru görünsün */

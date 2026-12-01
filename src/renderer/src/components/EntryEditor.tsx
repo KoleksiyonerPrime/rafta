@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { ExternalLink, Hash, Heart, Loader2, Lock, Plus, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { openWorkRoom, workRoomInfo } from '../lib/chat'
+import { MIN_WORDS, reviewQuality } from '../lib/reviewQuality'
+import { refreshPointsAfter, usePoints } from '../lib/points'
 import Modal from './Modal'
 import WorkCover from './WorkCover'
 import RatingInput from './RatingInput'
@@ -47,6 +49,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => setMyShelves(shelves), [shelves])
+  const points = usePoints()
 
   // Eserin tartışma odası (kaç kişi var?)
   const navigate = useNavigate()
@@ -101,6 +104,8 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
       })
       await setWorkShelves(work.id, myShelves, selectedShelves)
       if (shareEligible && share) await shareToFeed(saved, shareNote)
+      // İnceleme puanı kazanıldıysa kutla (puanı sunucu verir)
+      if (points && review.trim()) refreshPointsAfter(points.balance)
       onClose()
     } catch (err) {
       setError(t(errorKey(err)))
@@ -220,6 +225,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
             <div>
               <label className="label flex justify-between"><span>{t('entry.review')}</span><span className="font-normal">{t('entry.spoilerHint')}</span></label>
               <textarea className="input bidi h-28 resize-y" maxLength={10000} value={review} onChange={(e) => setReview(e.target.value)} />
+              <ReviewPointsHint text={review} status={status} rewarded={!!points?.rewarded_works.includes(work.id)} dailyFull={!!points && points.reviews_today >= points.daily_limit} />
               <div className="mt-2 flex items-center justify-between">
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-muted">
                   <input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} className="accent-[var(--color-accent)]" />
@@ -318,6 +324,33 @@ function ReadOnlyEntry({ work, entry, shelves, onAddToMine }: { work: Work; entr
       {onAddToMine && (
         <button onClick={onAddToMine} className="btn btn-primary self-start"><Plus size={16} />{t('entry.addToMine')}</button>
       )}
+    </div>
+  )
+}
+
+/** İnceleme yazarken puan durumu: "37/50 kelime", "kaydedince +100 puan" vb. */
+function ReviewPointsHint({ text, status, rewarded, dailyFull }: { text: string; status: EntryStatus; rewarded: boolean; dailyFull: boolean }) {
+  const { t } = useTranslation()
+  const q = useMemo(() => reviewQuality(text), [text])
+  if (rewarded) return <p className="mt-1.5 text-xs text-accent-2">🪙 {t('points.reviewDone')}</p>
+  if (!text.trim()) return null
+  const finished = status === 'completed' || status === 'dropped'
+  let msg: string
+  let tone = 'text-muted'
+  if (q.reason === 'too_short') msg = t('points.reviewProgress', { words: q.words })
+  else if (q.reason === 'repetitive') { msg = t('points.repetitive'); tone = 'text-amber-300' }
+  else if (q.reason === 'gibberish') { msg = t('points.gibberish'); tone = 'text-amber-300' }
+  else if (!finished) msg = t('points.needFinished')
+  else if (dailyFull) { msg = t('points.dailyLimit'); tone = 'text-amber-300' }
+  else { msg = t('points.reviewReady'); tone = 'text-amber-200' }
+  return (
+    <div className="mt-1.5 flex items-center gap-2">
+      {q.reason === 'too_short' && (
+        <div className="h-1 w-24 overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${Math.min(100, (q.words / MIN_WORDS) * 100)}%` }} />
+        </div>
+      )}
+      <span className={`text-xs ${tone}`}>🪙 {msg}</span>
     </div>
   )
 }

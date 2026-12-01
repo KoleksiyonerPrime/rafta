@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Check, Store } from 'lucide-react'
+import WallpaperArt from '../components/WallpaperArt'
+import { useAuth } from '../lib/auth'
+import { updateProfile } from '../lib/api'
+import { myItems, onPointsChanged, setWallpaper } from '../lib/points'
+import { saveAppearance, THEMES, type Scale, type ThemeId } from '../lib/theme'
+
+export default function SettingsPage() {
+  const { t, i18n } = useTranslation()
+  const { profile, refreshProfile } = useAuth()
+  const [owned, setOwned] = useState<string[]>([])
+
+  useEffect(() => {
+    const load = () => myItems().then((s) => setOwned([...s])).catch(() => {})
+    load()
+    return onPointsChanged(load)
+  }, [])
+
+  if (!profile) return null
+  const theme = profile.ui_theme ?? 'night'
+  const scale = profile.ui_scale ?? 'md'
+
+  async function setAppearance(th: ThemeId, sc: Scale) {
+    await saveAppearance(profile!.id, th, sc)
+    await refreshProfile()
+  }
+
+  async function pickWallpaper(slot: 'profile_wallpaper' | 'app_wallpaper', id: string | null) {
+    await setWallpaper(profile!.id, slot, id)
+    await refreshProfile()
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl p-8">
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">{t('settings.title')}</h1>
+
+      <section className="card mb-6">
+        <h2 className="mb-4 font-semibold">{t('settings.theme')}</h2>
+        <div className="grid grid-cols-3 gap-4">
+          {THEMES.map((th) => (
+            <button key={th.id} onClick={() => setAppearance(th.id, scale)}
+              className={`overflow-hidden rounded-2xl border-2 text-left transition ${theme === th.id ? 'border-accent' : 'border-line hover:border-muted'}`}>
+              {/* Küçük önizleme: kenar çubuğu + kart + düğme */}
+              <div className="flex h-24 gap-2 p-2" style={{ background: th.bg }}>
+                <div className="w-1/4 rounded-md" style={{ background: th.panel }} />
+                <div className="flex flex-1 flex-col gap-1.5 rounded-md p-2" style={{ background: th.panel }}>
+                  <div className="h-2 w-3/4 rounded" style={{ background: th.text, opacity: 0.8 }} />
+                  <div className="h-2 w-1/2 rounded" style={{ background: th.text, opacity: 0.35 }} />
+                  <div className="mt-auto flex gap-1.5">
+                    <div className="h-4 w-12 rounded" style={{ background: th.accent }} />
+                    <div className="h-4 w-4 rounded-full" style={{ background: th.accent2 }} />
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between bg-panel-2 px-3 py-2 text-sm">
+                {t(`settings.themes.${th.id}`)}
+                {theme === th.id && <Check size={15} className="text-accent" />}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <h2 className="mb-3 mt-6 font-semibold">{t('settings.scale')}</h2>
+        <div className="flex w-fit gap-1 rounded-xl bg-panel-2 p-1">
+          {(['sm', 'md', 'lg'] as const).map((s) => (
+            <button key={s} onClick={() => setAppearance(theme, s)}
+              className={`rounded-lg px-4 py-1.5 transition ${scale === s ? 'bg-accent text-white' : 'text-muted hover:text-text'} ${s === 'sm' ? 'text-xs' : s === 'lg' ? 'text-base' : 'text-sm'}`}>
+              {t(`settings.scales.${s}`)}
+            </button>
+          ))}
+        </div>
+
+        <h2 className="mb-3 mt-6 font-semibold">{t('common.language')}</h2>
+        <select className="input w-48" value={i18n.language} onChange={(e) => { i18n.changeLanguage(e.target.value); updateProfile(profile.id, { locale: e.target.value as 'tr' | 'en' }) }}>
+          <option value="tr">Türkçe</option><option value="en">English</option>
+        </select>
+      </section>
+
+      <section className="card">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-semibold">{t('settings.wallpapers')}</h2>
+          <Link to="/shop" className="flex items-center gap-1.5 text-sm text-accent hover:underline"><Store size={14} />{t('settings.getMore')}</Link>
+        </div>
+        {(['profile_wallpaper', 'app_wallpaper'] as const).map((slot) => (
+          <div key={slot} className="mb-5 last:mb-0">
+            <div className="mb-2 text-sm font-medium">{slot === 'profile_wallpaper' ? t('settings.profileWallpaper') : t('settings.appWallpaper')}
+              <span className="ml-2 text-xs font-normal text-muted">{slot === 'profile_wallpaper' ? t('settings.profileWallpaperHint') : t('settings.appWallpaperHint')}</span>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button onClick={() => pickWallpaper(slot, null)}
+                className={`grid h-20 w-32 place-items-center rounded-xl border-2 text-xs text-muted ${!profile[slot] ? 'border-accent' : 'border-line'}`}>{t('settings.none')}</button>
+              {owned.map((id) => (
+                <button key={id} onClick={() => pickWallpaper(slot, id)} title={t(`wallpapers.${id}`)}
+                  className={`relative h-20 w-32 overflow-hidden rounded-xl border-2 ${profile[slot] === id ? 'border-accent' : 'border-line'}`}>
+                  <WallpaperArt id={id} />
+                  <span className="absolute inset-x-0 bottom-0 bg-black/50 px-1.5 py-0.5 text-[10px] text-white">{t(`wallpapers.${id}`)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+    </div>
+  )
+}

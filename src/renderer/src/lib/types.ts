@@ -17,6 +17,10 @@ export interface Profile {
   is_private: boolean
   onboarded: boolean
   timezone: string | null
+  ui_theme: 'night' | 'library' | 'paper' | 'forest' | 'ocean' | 'rose'
+  ui_scale: 'sm' | 'md' | 'lg'
+  profile_wallpaper: string | null
+  app_wallpaper: string | null
   created_at: string
 }
 

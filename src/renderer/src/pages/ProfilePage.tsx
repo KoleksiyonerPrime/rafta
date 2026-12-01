@@ -12,6 +12,7 @@ import FollowRequests from '../components/FollowRequests'
 import LibraryBrowser from '../components/LibraryBrowser'
 import PostList from '../components/PostList'
 import AchievementsPanel from '../components/AchievementsPanel'
+import { useWallpaperOverride } from '../components/WallpaperContext'
 import { languageName } from '../lib/languages'
 import { startDirect } from '../lib/chat'
 
@@ -46,6 +47,7 @@ export default function ProfilePage() {
   }, [isMe, me, username, year])
 
   useEffect(() => { load().catch(() => setProfile(null)) }, [load])
+  useWallpaperOverride(profile ? profile.profile_wallpaper ?? null : undefined)
 
   async function toggleFollow() {
     if (!profile || !stats) return
@@ -67,7 +69,7 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-5xl pb-16">
       {/* Kapak */}
-      <div className="relative h-56 overflow-hidden bg-gradient-to-r from-accent/40 via-panel-2 to-accent-2/30">
+      <div className={`relative h-56 overflow-hidden ${profile.profile_wallpaper && !profile.cover_url ? '' : 'bg-gradient-to-r from-accent/40 via-panel-2 to-accent-2/30'}`}>
         {profile.cover_url && <img src={profile.cover_url} className="h-full w-full object-cover" />}
         <div className="absolute inset-0 bg-gradient-to-t from-bg/80 to-transparent" />
       </div>

@@ -472,4 +472,73 @@ const aliGot = (await checkAch(ali2.id)).map(a => a.id)
 console.log('  sara:', saraGot.join(', '), '| ali1:', aliGot.join(', '))
 check('sara: Kitap Kulübü (grup kurdu) ve ilk paylaşım', saraGot.includes('book_club') && saraGot.includes('first_post'))
 check('ali1: tartışma odasında ilk mesaj -> Buzkıran', aliGot.includes('icebreaker'))
+
+// ================= Kişiselleştirme ve puan dükkanı =================
+console.log('--- Puan dükkanı')
+const TR_REVIEW = `Sabahattin Ali bu romanda yalnızlığı, sevgiyi ve iletişimsizliği öyle sade bir dille anlatıyor ki her sayfada
+kendimden bir parça buldum. Raif Efendi'nin sessiz hayatının ardında saklanan tutkulu genç adamı keşfetmek beni derinden
+etkiledi. Berlin sahneleri canlı, Maria Puder unutulmaz bir karakter. Kitabın sonunda hissettiğim hüzün günlerce peşimi
+bırakmadı. Kesinlikle herkesin en az bir kez okuması gereken, kısa ama son derece güçlü bir eser olduğunu düşünüyorum.`
+const FA_REVIEW = `بوف کور یکی از تاریک‌ترین و عجیب‌ترین رمان‌هایی است که تا امروز خوانده‌ام. صادق هدایت با زبانی شاعرانه و کابوس‌وار
+مرز میان رویا و واقعیت را از بین می‌برد. راوی تنها در اتاقش نقاشی می‌کشد و گذشته و حال در ذهنش درهم می‌آمیزند. تصاویر تکرارشونده
+مثل پیرمرد خنزرپنزری و زن اثیری خواننده را در دایره‌ای بسته گرفتار می‌کنند. این کتاب را باید آهسته خواند و چند بار به آن برگشت تا لایه‌های
+پنهانش آشکار شود. به نظرم شاهکار ادبیات مدرن فارسی است.`
+const q1 = async (t) => (await q(`select review_quality($1) as r`, [t]))[0].r
+for (const [label, text, expect] of [
+  ['Türkçe gerçek inceleme', TR_REVIEW, true],
+  ['Farsça gerçek inceleme', FA_REVIEW, true],
+  ['49 kelime', TR_REVIEW.split(/\s+/).slice(0, 49).join(' '), false],
+  ['tekrar: "çok güzel" x30', 'çok güzel '.repeat(30), false],
+  ['tekrar: aynı cümle 6 kez', 'Bu kitabı çok sevdim ve herkese tavsiye ederim gerçekten harika. '.repeat(6), false],
+  ['anlamsız klavye', Array.from({ length: 60 }, (_, i) => 'qwrt sdfg zxcv bnml prst kltr wxyz ghjk'.split(' ')[i % 8] + i % 7).join(' '), false],
+  ['uzatılmış harfler', TR_REVIEW.replace(/güzel|derinden|sade/g, 'süüüüper'), true],
+  ['bağlantı + bahsetme ile şişirme', '@ali '.repeat(40) + 'https://x.com/a '.repeat(20) + 'harika kitap', false]
+]) {
+  const r = await q1(text)
+  check(`kalite: ${label} -> ${r.ok ? 'geçti' : r.reason} (${r.words} kelime, ${r.unique} tekil)`, r.ok === expect)
+}
+
+const [pl] = await q(`insert into auth.users (email, raw_user_meta_data) values ('puan@x.com', '{"username":"puanci"}') returning id`)
+const points = () => as(pl.id, async () => (await q(`select my_points() as p`))[0].p)
+const mkWork = (i) => as(pl.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'book', title: 'Kitap ' + i, creators: ['Y'], source: 'openlibrary', external_id: 'PTS' + i }]))[0].id)
+const pw1 = await mkWork(1), pw2 = await mkWork(2), pw3 = await mkWork(3)
+
+await as(pl.id, () => q(`insert into library_entries (work_id, status, review) values ($1, 'planned', $2)`, [pw1, TR_REVIEW]))
+check('okunmamış (listede) esere inceleme puan getirmez', (await points()).balance === 0)
+await as(pl.id, () => q(`update library_entries set status='completed' where work_id=$1`, [pw1]))
+check('bitirince +100 puan', (await points()).balance === 100)
+await as(pl.id, () => q(`update library_entries set review = $2 where work_id=$1`, [pw1, TR_REVIEW + ' Ek olarak tekrar okudum.']))
+check('aynı eserin incelemesini düzenlemek tekrar puan vermez', (await points()).balance === 100)
+await as(pl.id, () => q(`insert into library_entries (work_id, status, review) values ($1, 'completed', $2)`, [pw2, TR_REVIEW.split('').reverse().join('') && TR_REVIEW.replace('Sabahattin Ali', 'Yazar')]))
+check('aynı metni (bir kelimesi değiştirilmiş) başka esere kopyalamak puan vermez', (await points()).balance === 100)
+await as(sara.id, () => q(`insert into library_entries (work_id, status, review) values ($1, 'completed', $2)`, [pw1, TR_REVIEW.replace('Maria Puder', 'Maria')]))
+check('başkasının aynı esere yazdığı incelemeyi kopyalayan puan alamaz', (await as(sara.id, async () => (await q(`select my_points() as p`))[0].p)).balance === 0)
+await as(pl.id, () => q(`insert into library_entries (work_id, status, review) values ($1, 'completed', $2)`, [pw3, FA_REVIEW]))
+check('farklı esere farklı inceleme +100 (toplam 200)', (await points()).balance === 200)
+await as(pl.id, () => q(`delete from library_entries where work_id=$1`, [pw3]))
+await as(pl.id, () => q(`insert into library_entries (work_id, status, review) values ($1, 'completed', $2)`, [pw3, FA_REVIEW + ' دوباره خواندم و باز هم لذت بردم از این شاهکار.']))
+check('sil-yeniden ekle ile aynı esere tekrar puan alınamaz', (await points()).balance === 200)
+await expectFail('puan elle eklenemez', () => as(pl.id, () => q(`insert into point_events (user_id, kind, amount) values ($1, 'review', 99999)`, [pl.id])))
+
+// Günlük sınır
+await q(`insert into point_events (user_id, kind, amount, work_id, text_hash)
+         select $1, 'review', 100, null, 'h' || g from generate_series(1, 8) g`, [pl.id])
+const pw4 = await mkWork(4)
+const UNIQUE_REVIEW = TR_REVIEW.replace('Berlin sahneleri canlı', 'Kitabın Berlin bölümleri bambaşka bir atmosfer yaratıyor ve okurken müzik dinliyormuş gibi hissettim')
+await as(pl.id, () => q(`insert into library_entries (work_id, status, review) values ($1, 'completed', $2)`, [pw4, UNIQUE_REVIEW]))
+check(`günde 10 inceleme ödülü sınırı (bugün: ${(await points()).reviews_today})`, (await points()).reviews_today === 10 && (await points()).balance === 1000)
+
+// Dükkân
+await expectFail('yetersiz puanla efsanevi alınamaz', () => as(pl.id, () => q(`select buy_item('starlit')`)))
+await expectFail('1000 puanla 1500 puanlık ürün alınamaz', () => as(pl.id, () => q(`select buy_item('istanbul')`)))
+const bought = await as(pl.id, async () => (await q(`select buy_item('aurora') as r`))[0].r)
+check(`Kuzey Işıkları (800) satın alındı, kalan ${bought.balance}`, bought.balance === 200 && (await points()).balance === 200)
+await expectFail('aynı ürün iki kez alınamaz', () => as(pl.id, () => q(`select buy_item('aurora')`)))
+await expectFail('olmayan ürün', () => as(pl.id, () => q(`select buy_item('yok')`)))
+await as(pl.id, () => q(`update profiles set profile_wallpaper='aurora', app_wallpaper='aurora', ui_theme='paper', ui_scale='lg' where id=$1`, [pl.id]))
+check('sahip olunan duvar kağıdı ve tema kaydedildi', (await q(`select profile_wallpaper, ui_theme from profiles where id=$1`, [pl.id]))[0].ui_theme === 'paper')
+await expectFail('sahip olunmayan duvar kağıdı kullanılamaz', () => as(pl.id, () => q(`update profiles set profile_wallpaper='nebula' where id=$1`, [pl.id])))
+await expectFail('geçersiz tema reddedildi', () => as(pl.id, () => q(`update profiles set ui_theme='hacker' where id=$1`, [pl.id])))
+await as(sara.id, async () => check('başkasının duvar kağıdı profilinde görünür', (await q(`select profile_wallpaper from profiles where id=$1`, [pl.id]))[0].profile_wallpaper === 'aurora'))
+await as(sara.id, async () => check('başkasının puan geçmişi görünmez', (await q(`select * from point_events where user_id=$1`, [pl.id])).length === 0))
 console.log(process.exitCode ? 'BAZI TESTLER BAŞARISIZ' : 'TÜM TESTLER GEÇTİ')

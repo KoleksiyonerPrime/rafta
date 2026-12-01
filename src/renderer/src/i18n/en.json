@@ -7,7 +7,8 @@
     "profile": "Profile",
     "settings": "Settings",
     "signOut": "Sign out",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "shop": "Points Shop"
   },
   "status": {
     "book": {
@@ -704,5 +705,81 @@
     "ready": "Rafta {{version}} is ready.",
     "restart": "Restart and update",
     "later": "Later (installs on quit)"
+  },
+  "points": {
+    "balance": "{{count}} points",
+    "short": "pts",
+    "earned": "+{{count}} points! 🪙",
+    "earnedHint": "Unlock wallpapers in the Points Shop.",
+    "reviewProgress": "For points: {{words}}/50 words",
+    "reviewReady": "Save to earn +100 points ✨",
+    "reviewDone": "You earned points for this work ✓",
+    "needFinished": "Finish (or drop) the work to earn points.",
+    "repetitive": "Too repetitive, try writing more varied text.",
+    "gibberish": "Some words look like gibberish.",
+    "dailyLimit": "Daily point limit reached (10 reviews). Try again tomorrow."
+  },
+  "shop": {
+    "title": "Points Shop",
+    "subtitle": "Unlock wallpapers with points earned from your reviews.",
+    "balance": "Balance",
+    "howTitle": "How do I earn points?",
+    "how1": "Write a meaningful review of at least 50 words for a book, movie or series you finished: +100 points.",
+    "how2": "Once per work; up to 10 reviews per day are rewarded.",
+    "how3": "Repetitive, gibberish or copied texts earn nothing.",
+    "buy": "Buy",
+    "owned": "Owned",
+    "missing": "{{amount}} points short",
+    "confirm": "Buy \"{{name}}\" for {{price}} points?",
+    "useProfile": "Use on profile",
+    "useApp": "Use in app",
+    "inUse": "In use",
+    "preview": "Preview",
+    "animated": "Animated",
+    "bought": "Purchased! 🎉",
+    "filters": {
+      "all": "All",
+      "owned": "Owned"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "scale": "Text size",
+    "scales": {
+      "sm": "Small",
+      "md": "Normal",
+      "lg": "Large"
+    },
+    "wallpapers": "Wallpapers",
+    "profileWallpaper": "Profile background",
+    "profileWallpaperHint": "Everyone visiting your profile sees it.",
+    "appWallpaper": "App background",
+    "appWallpaperHint": "Only you see it.",
+    "none": "None",
+    "getMore": "Unlock more in the Points Shop",
+    "themes": {
+      "night": "Night",
+      "library": "Old Library",
+      "paper": "Paper (light)",
+      "forest": "Forest",
+      "ocean": "Ocean",
+      "rose": "Rose"
+    }
+  },
+  "wallpapers": {
+    "parchment": "Old Parchment",
+    "ink": "Ink Blots",
+    "waves": "Ocean Waves",
+    "filmstrip": "Film Strip",
+    "aurora": "Northern Lights",
+    "tehran": "Tehran Tiles",
+    "sakura": "Sakura",
+    "shelves": "Endless Shelf",
+    "istanbul": "Istanbul Evening",
+    "synthwave": "Neon Cinema",
+    "starlit": "Starlit Library",
+    "nebula": "Nebula"
   }
 }

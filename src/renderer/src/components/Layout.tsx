@@ -1,6 +1,7 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Compass, House, LogOut, MessageCircle, Search, UserRound } from 'lucide-react'
+import { BookOpen, Coins, Compass, House, LogOut, MessageCircle, Search, Settings, Store, UserRound } from 'lucide-react'
 import { APP_NAME } from '../config'
 import { useAuth } from '../lib/auth'
 import { updateProfile } from '../lib/api'
@@ -8,6 +9,10 @@ import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import AchievementCelebration from './AchievementCelebration'
 import UpdateBanner from './UpdateBanner'
+import PointsToast from './PointsToast'
+import WallpaperArt from './WallpaperArt'
+import { WallpaperOverrideContext } from './WallpaperContext'
+import { usePoints } from '../lib/points'
 import { ChatProvider, useChat } from './chat/ChatProvider'
 import { LibraryActionsProvider, useLibraryActions } from './LibraryActions'
 
@@ -16,7 +21,8 @@ const items = [
   { to: '/library', key: 'nav.library', icon: BookOpen },
   { to: '/discover', key: 'nav.discover', icon: Compass },
   { to: '/chat', key: 'nav.chat', icon: MessageCircle },
-  { to: '/profile', key: 'nav.profile', icon: UserRound }
+  { to: '/profile', key: 'nav.profile', icon: UserRound },
+  { to: '/shop', key: 'nav.shop', icon: Store }
 ]
 
 export default function Layout() {
@@ -33,8 +39,16 @@ function Shell() {
   const { openSearch } = useLibraryActions()
   const { unreadTotal, requestCount } = useChat()
   const chatBadge = unreadTotal + requestCount
+  const points = usePoints()
+  // Profil sayfası sahibinin duvar kağıdını gösterir; yoksa kendi uygulama duvar kağıdın
+  const [override, setOverride] = useState<string | null | undefined>(undefined)
   const { t, i18n } = useTranslation()
   const { profile, signOut } = useAuth()
+
+  const wallpaper = override !== undefined ? override : profile?.app_wallpaper ?? null
+  useEffect(() => {
+    document.documentElement.classList.toggle('has-wallpaper', !!wallpaper)
+  }, [wallpaper])
 
   function setLang(lng: 'tr' | 'en') {
     i18n.changeLanguage(lng)
@@ -76,6 +90,12 @@ function Shell() {
         </nav>
 
         <div className="mt-auto flex flex-col gap-3">
+          {points && (
+            <Link to="/shop" className="flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-200 transition hover:bg-amber-400/20">
+              <Coins size={16} /><span className="font-semibold tabular-nums">{points.balance.toLocaleString(i18n.language)}</span>
+              <span className="text-xs opacity-80">{t('points.short')}</span>
+            </Link>
+          )}
           {profile && (
             <div className="flex items-center gap-2.5 rounded-xl p-2">
               <Avatar profile={profile} size="sm" />
@@ -83,6 +103,9 @@ function Shell() {
                 <div className="truncate font-medium">{profile.display_name}</div>
                 <div className="truncate text-xs text-muted">@{profile.username}</div>
               </div>
+              <Link to="/settings" title={t('nav.settings')} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text">
+                <Settings size={16} />
+              </Link>
               <button onClick={signOut} title={t('nav.signOut')} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text">
                 <LogOut size={16} />
               </button>
@@ -101,9 +124,20 @@ function Shell() {
           </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <Outlet />
+      <main className="relative min-w-0 flex-1 overflow-y-auto">
+        {wallpaper && (
+          <div className="pointer-events-none fixed inset-y-0 left-60 right-0">
+            <WallpaperArt id={wallpaper} />
+            <div className="absolute inset-0" style={{ background: 'color-mix(in srgb, var(--color-bg) 62%, transparent)' }} />
+          </div>
+        )}
+        <WallpaperOverrideContext.Provider value={setOverride}>
+          <div className="relative h-full">
+            <Outlet />
+          </div>
+        </WallpaperOverrideContext.Provider>
       </main>
+      <PointsToast />
       <AchievementCelebration />
       <UpdateBanner />
     </div>

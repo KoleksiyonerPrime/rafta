@@ -10,6 +10,8 @@ import DiscoverPage from './pages/DiscoverPage'
 import FeedPage from './pages/FeedPage'
 import PostPage from './pages/PostPage'
 import ChatPage from './pages/ChatPage'
+import ShopPage from './pages/ShopPage'
+import SettingsPage from './pages/SettingsPage'
 import { isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
 import { APP_NAME } from './config'
@@ -40,6 +42,8 @@ function Gate() {
           <Route path="post/:id" element={<PostPage />} />
           <Route path="library" element={<LibraryPage />} />
           <Route path="discover" element={<DiscoverPage />} />
+          <Route path="shop" element={<ShopPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="chat" element={<ChatPage />} />
           <Route path="chat/:id" element={<ChatPage />} />
           <Route path="profile" element={<ProfilePage />} />

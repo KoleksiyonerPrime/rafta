@@ -34,6 +34,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Supabase anahtarlarını kontrol et
+        shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TMDB_API_KEY: ${{ secrets.VITE_TMDB_API_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY eksik. Depoda Settings > Secrets and variables > Actions bölümünden ekleyip bu işi 'Re-run' ile yeniden çalıştırın."
+            exit 1
+          fi
+          if [ -z "$VITE_TMDB_API_KEY" ]; then
+            echo "::warning::VITE_TMDB_API_KEY yok: uygulamada film/dizi araması çalışmayacak."
+          fi
       - name: Derle ve yayınla
         run: npm run release
         env:
