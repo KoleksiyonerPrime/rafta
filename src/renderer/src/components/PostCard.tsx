@@ -1,0 +1,330 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Check, MessageCircle, MoreHorizontal, Repeat2, Send, SmilePlus, Trash2 } from 'lucide-react'
+import Avatar from './Avatar'
+import RichText from './RichText'
+import WorkCover from './WorkCover'
+import Comments from './Comments'
+import Modal from './Modal'
+import PostComposer from './PostComposer'
+import SendToChatModal from './chat/SendToChatModal'
+import AchievementBadge from './AchievementBadge'
+import { formatPct, TIER_STYLE } from '../lib/achievements'
+import { STATUS_PILL } from './status'
+import { useLibraryActions } from './LibraryActions'
+import { useAuth } from '../lib/auth'
+import { createPost, deletePost, react, REACTIONS, undoRepost, vote, type FeedPost, type Poll, type Reaction } from '../lib/feed'
+import { fullDate, timeAgo, timeLeft } from '../lib/time'
+import type { Work } from '../lib/types'
+
+export default function PostCard({ post, defaultOpenComments = false }: { post: FeedPost; defaultOpenComments?: boolean }) {
+  const { t } = useTranslation()
+  const [deleted, setDeleted] = useState(false)
+  const { profile } = useAuth()
+  if (deleted) return null
+
+  // Düz yeniden paylaşım: orijinali göster, üstte "X yeniden paylaştı"
+  const isPureRepost = !!post.repost_of && !post.body
+  if (isPureRepost) {
+    return (
+      <div>
+        <div className="mb-1.5 flex items-center gap-1.5 pl-12 text-xs text-muted">
+          <Repeat2 size={13} />
+          <Link to={`/u/${post.author.username}`} className="hover:underline">{t('feed.reposted', { name: post.author.display_name })}</Link>
+          {post.author.id === profile?.id && (
+            <button onClick={() => deletePost(post.id).then(() => setDeleted(true))} className="ml-2 hover:text-red-300">· {t('feed.undoRepost')}</button>
+          )}
+        </div>
+        {post.repost ? <Card post={post.repost} defaultOpenComments={defaultOpenComments} /> : <Unavailable />}
+      </div>
+    )
+  }
+  return <Card post={post} defaultOpenComments={defaultOpenComments} onDeleted={() => setDeleted(true)} />
+}
+
+function Unavailable() {
+  const { t } = useTranslation()
+  return <div className="card text-sm text-muted">{t('feed.unavailable')}</div>
+}
+
+function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPost; defaultOpenComments: boolean; onDeleted?: () => void }) {
+  const { t, i18n } = useTranslation()
+  const { profile } = useAuth()
+  const [post, setPost] = useState(initial)
+  const [showComments, setShowComments] = useState(defaultOpenComments)
+  const [quoting, setQuoting] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  useEffect(() => setPost(initial), [initial])
+
+  const mine = post.author.id === profile?.id
+
+  async function setReaction(emoji: Reaction | null) {
+    const prev = post
+    const reactions = { ...post.reactions }
+    if (post.my_reaction) reactions[post.my_reaction] = (reactions[post.my_reaction] ?? 1) - 1
+    if (emoji) reactions[emoji] = (reactions[emoji] ?? 0) + 1
+    setPost({ ...post, reactions, my_reaction: emoji })
+    await react(post.id, emoji).catch(() => setPost(prev))
+  }
+
+  async function castVote(optionId: string) {
+    if (!post.poll) return
+    const prev = post
+    const next = post.poll.my_vote === optionId ? null : optionId
+    const options = post.poll.options.map((o) => ({
+      ...o,
+      votes: o.votes - (o.id === post.poll!.my_vote ? 1 : 0) + (o.id === next ? 1 : 0)
+    }))
+    setPost({ ...post, poll: { ...post.poll, my_vote: next, options } })
+    await vote(post.id, next).catch(() => setPost(prev))
+  }
+
+  async function toggleRepost() {
+    setMenu(false)
+    if (post.reposted_by_me) {
+      await undoRepost(post.id)
+      setPost({ ...post, reposted_by_me: false, repost_count: post.repost_count - 1 })
+    } else {
+      await createPost({ repost_of: post.id })
+      setPost({ ...post, reposted_by_me: true, repost_count: post.repost_count + 1 })
+    }
+  }
+
+  const canRepost = !post.author.is_private || mine
+
+  return (
+    <article className="card">
+      <header className="flex items-start gap-3">
+        <Link to={`/u/${post.author.username}`}><Avatar profile={post.author} size="md" className="!h-10 !w-10" /></Link>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
+            <Link to={`/u/${post.author.username}`} className="bidi font-semibold hover:underline">{post.author.display_name}</Link>
+            <span className="text-sm text-muted">@{post.author.username}</span>
+            <span className="text-sm text-muted">·</span>
+            <Link to={`/post/${post.id}`} title={fullDate(post.created_at, i18n.language)} className="text-sm text-muted hover:underline">
+              {timeAgo(post.created_at, i18n.language)}
+            </Link>
+          </div>
+          {post.entry && post.work && (
+            <div className="mt-1 flex items-center gap-2 text-xs">
+              <span className={`rounded-full border px-2 py-0.5 ${STATUS_PILL[post.entry.status]}`}>{t(`status.${post.work.type}.${post.entry.status}`)}</span>
+              {post.entry.rating != null && <span className="font-semibold tabular-nums">{t('feed.rated', { rating: post.entry.rating })}</span>}
+            </div>
+          )}
+        </div>
+        {mine && (
+          <div className="relative">
+            <button onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text"><MoreHorizontal size={16} /></button>
+            {menu && (
+              <div className="absolute right-0 top-full z-20 mt-1 w-36 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
+                <button onClick={() => { if (confirm(t('feed.deleteConfirm'))) deletePost(post.id).then(onDeleted) }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-2">
+                  <Trash2 size={14} />{t('feed.delete')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </header>
+
+      <div className="mt-3 flex flex-col gap-3 pl-[52px]">
+        {post.body && <RichText text={post.body} className="text-[15px] leading-relaxed" />}
+        {post.achievement && <AchievementCard a={post.achievement} />}
+        {post.quote_text && post.work && <QuoteCard text={post.quote_text} page={post.quote_page} work={post.work} />}
+        {post.work && !post.quote_text && <WorkChip work={post.work} />}
+        {post.poll && <PollView poll={post.poll} mine={mine} onVote={castVote} />}
+        {post.repost_of && (post.repost ? <Embedded post={post.repost} /> : <Unavailable />)}
+
+        <div className="-ml-2 flex items-center gap-1 text-sm text-muted">
+          <ReactionButton mine={post.my_reaction} onPick={setReaction} />
+          <ReactionSummary reactions={post.reactions} />
+          <button onClick={() => setShowComments((s) => !s)}
+            className={`ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-panel-2 hover:text-text ${showComments ? 'text-text' : ''}`}>
+            <MessageCircle size={16} />{post.comment_count > 0 && <span className="tabular-nums">{post.comment_count}</span>}
+          </button>
+          <RepostButton post={post} canRepost={canRepost} onRepost={toggleRepost} onQuote={() => setQuoting(true)} />
+          <button title={t('chat.sendToChat')} onClick={() => setSharing(true)} className="rounded-lg px-2 py-1.5 transition hover:bg-panel-2 hover:text-text">
+            <Send size={15} />
+          </button>
+        </div>
+
+        {showComments && (
+          <Comments postId={post.id} postAuthorId={post.author.id} onCountChange={(n) => setPost((p) => ({ ...p, comment_count: n }))} />
+        )}
+      </div>
+
+      {sharing && <SendToChatModal postId={post.id} onClose={() => setSharing(false)} />}
+      {quoting && (
+        <Modal title={t('feed.quote')} onClose={() => setQuoting(false)} wide>
+          <PostComposer quoting={post} compact autoFocus onPosted={() => { setQuoting(false); setPost((p) => ({ ...p, repost_count: p.repost_count + 1 })) }} />
+        </Modal>
+      )}
+    </article>
+  )
+}
+
+function ReactionButton({ mine, onPick }: { mine: Reaction | null; onPick: (r: Reaction | null) => void }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const show = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(true), 250) }
+  const hide = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 200) }
+
+  return (
+    <div className="relative" onMouseEnter={show} onMouseLeave={hide}>
+      <button
+        onClick={() => { setOpen(false); onPick(mine ? null : '❤️') }}
+        title={t('feed.react')}
+        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-panel-2 ${mine ? 'text-text' : 'hover:text-text'}`}
+      >
+        {mine ? <span className="text-base leading-none">{mine}</span> : <SmilePlus size={16} />}
+      </button>
+      {open && (
+        <div className="absolute bottom-full left-0 z-20 mb-1 flex gap-0.5 rounded-full border border-line bg-panel p-1 shadow-2xl">
+          {REACTIONS.map((r) => (
+            <button key={r} onClick={() => { setOpen(false); onPick(mine === r ? null : r) }}
+              className={`grid h-9 w-9 place-items-center rounded-full text-xl transition hover:scale-125 hover:bg-panel-2 ${mine === r ? 'bg-accent/20' : ''}`}>
+              {r}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ReactionSummary({ reactions }: { reactions: FeedPost['reactions'] }) {
+  const entries = Object.entries(reactions).filter(([, n]) => (n ?? 0) > 0).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
+  const total = entries.reduce((s, [, n]) => s + (n ?? 0), 0)
+  if (!total) return null
+  return (
+    <span className="flex items-center gap-1 text-xs" title={entries.map(([e, n]) => `${e} ${n}`).join('  ')}>
+      <span className="flex -space-x-1">{entries.slice(0, 3).map(([e]) => <span key={e} className="text-sm">{e}</span>)}</span>
+      <span className="tabular-nums">{total}</span>
+    </span>
+  )
+}
+
+function RepostButton({ post, canRepost, onRepost, onQuote }: { post: FeedPost; canRepost: boolean; onRepost: () => void; onQuote: () => void }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative">
+      <button disabled={!canRepost} title={canRepost ? t('feed.repost') : t('feed.noRepostPrivate')} onClick={() => setOpen((o) => !o)}
+        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-panel-2 hover:text-text disabled:opacity-40 ${post.reposted_by_me ? 'text-accent-2' : ''}`}>
+        <Repeat2 size={16} />{post.repost_count > 0 && <span className="tabular-nums">{post.repost_count}</span>}
+      </button>
+      {open && (
+        <div className="absolute bottom-full left-0 z-20 mb-1 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setOpen(false)}>
+          <button onClick={() => { setOpen(false); onRepost() }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-panel-2">
+            <Repeat2 size={15} />{post.reposted_by_me ? t('feed.undoRepost') : t('feed.repost')}
+          </button>
+          <button onClick={() => { setOpen(false); onQuote() }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-panel-2">
+            <MessageCircle size={15} />{t('feed.quote')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function QuoteCard({ text, page, work }: { text: string; page: number | null; work: Work }) {
+  const { t } = useTranslation()
+  const { openWork } = useLibraryActions()
+  return (
+    <figure className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-accent/10 via-panel-2 to-accent-2/5 px-6 pb-4 pt-7">
+      <span className="pointer-events-none absolute left-4 top-0 font-serif text-6xl leading-none text-accent/40">“</span>
+      <blockquote className="bidi whitespace-pre-line font-serif text-lg italic leading-relaxed">{text}</blockquote>
+      <figcaption className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <span>—</span>
+        <button onClick={() => openWork(work)} className="font-medium text-text hover:underline"><bdi>{work.title}</bdi></button>
+        {work.creators[0] && <><span>·</span><bdi>{work.creators[0]}</bdi></>}
+        {page && <><span>·</span><span>{t('feed.page', { page })}</span></>}
+      </figcaption>
+    </figure>
+  )
+}
+
+function WorkChip({ work }: { work: Work }) {
+  const { t } = useTranslation()
+  const { openWork, myEntries } = useLibraryActions()
+  const entry = myEntries.get(work.id)
+  return (
+    <button onClick={() => openWork(work)} className="flex items-center gap-3 rounded-xl border border-line bg-panel-2/40 p-2.5 pr-4 text-left transition hover:border-accent/50">
+      <div className="w-12 shrink-0"><WorkCover work={work} small /></div>
+      <div className="min-w-0 flex-1">
+        <div className="bidi truncate font-medium">{work.title}</div>
+        <div className="bidi truncate text-xs text-muted">{[work.creators.slice(0, 2).join(', '), work.year].filter(Boolean).join(' · ')}</div>
+        <div className="mt-1 text-[11px] text-muted">{t(`type.${work.type}`)}</div>
+      </div>
+      {entry && <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${STATUS_PILL[entry.status]}`}>{t(`status.${work.type}.${entry.status}`)}</span>}
+    </button>
+  )
+}
+
+function PollView({ poll, mine, onVote }: { poll: Poll; mine: boolean; onVote: (id: string) => void }) {
+  const { t, i18n } = useTranslation()
+  const ended = !!poll.ends_at && new Date(poll.ends_at) < new Date()
+  const total = poll.options.reduce((s, o) => s + o.votes, 0)
+  const showResults = ended || !!poll.my_vote || mine
+  const max = Math.max(...poll.options.map((o) => o.votes))
+
+  return (
+    <div className="flex flex-col gap-2">
+      {poll.options.map((o) => {
+        const pct = total ? Math.round((o.votes / total) * 100) : 0
+        const chosen = poll.my_vote === o.id
+        return (
+          <button key={o.id} disabled={ended} onClick={() => onVote(o.id)}
+            className={`relative overflow-hidden rounded-xl border px-4 py-2.5 text-left text-sm transition enabled:hover:border-accent ${chosen ? 'border-accent' : 'border-line'}`}>
+            {showResults && (
+              <span className={`absolute inset-y-0 left-0 transition-all duration-500 ${o.votes === max && total ? 'bg-accent/25' : 'bg-panel-2'}`} style={{ width: `${pct}%` }} />
+            )}
+            <span className="relative flex items-center gap-2">
+              <span className="bidi flex-1 font-medium">{o.label}</span>
+              {chosen && <Check size={14} className="text-accent" />}
+              {showResults && <span className="tabular-nums text-muted">%{pct}</span>}
+            </span>
+          </button>
+        )
+      })}
+      <div className="text-xs text-muted">
+        {t('feed.votes', { count: total })} · {ended || !poll.ends_at ? t('feed.pollEnded') : t('feed.pollEnds', { when: timeLeft(poll.ends_at, i18n.language) })}
+      </div>
+    </div>
+  )
+}
+
+function Embedded({ post }: { post: FeedPost }) {
+  const { i18n } = useTranslation()
+  return (
+    <Link to={`/post/${post.id}`} className="block rounded-xl border border-line p-3 transition hover:border-accent/50">
+      <div className="mb-1.5 flex items-center gap-2 text-sm">
+        <Avatar profile={post.author} size="sm" className="!h-5 !w-5 !text-[9px]" />
+        <span className="bidi font-medium">{post.author.display_name}</span>
+        <span className="text-muted">@{post.author.username} · {timeAgo(post.created_at, i18n.language)}</span>
+      </div>
+      {post.body && <RichText text={post.body} className="line-clamp-4 text-sm" />}
+      {post.quote_text && <p className="bidi mt-1 line-clamp-3 font-serif text-sm italic text-muted">“{post.quote_text}”</p>}
+      {post.work && <p className="bidi mt-1 text-xs text-muted">📖 {post.work.title}</p>}
+    </Link>
+  )
+}
+
+function AchievementCard({ a }: { a: NonNullable<FeedPost['achievement']> }) {
+  const { t, i18n } = useTranslation()
+  const style = TIER_STYLE[a.tier]
+  return (
+    <div className={`relative flex items-center gap-4 overflow-hidden rounded-2xl border border-line p-4 ring-1 ${style.ring}`}>
+      <div className={`absolute inset-0 bg-gradient-to-r opacity-25 ${style.bg}`} />
+      <AchievementBadge icon={a.icon} tier={a.tier} earned size="md" />
+      <div className="relative min-w-0">
+        <div className={`text-[11px] font-semibold uppercase tracking-wider ${style.text}`}>🏆 {t(`achievements.tiers.${a.tier}`)}</div>
+        <div className="text-lg font-semibold">{t(`achievements.items.${a.id}.name`)}</div>
+        <div className="text-xs text-muted">{t(`achievements.items.${a.id}.desc`)} · {t('achievements.rarity', { pct: formatPct(a.rarity, i18n.language) })}</div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,475 @@
+// Supabase ortamını PGlite ile taklit ederek migration ve güvenlik kurallarını test eder.
+// Çalıştır: npm run test:db
+import { PGlite } from '@electric-sql/pglite'
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
+import { unaccent } from '@electric-sql/pglite/contrib/unaccent'
+import { readFileSync } from 'node:fs'
+
+const db = new PGlite({ extensions: { pg_trgm, unaccent } })
+// Supabase ortamını taklit et
+await db.exec(`
+  create schema extensions; create schema auth;
+  create role anon; create role authenticated;
+  grant usage on schema public, extensions to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to authenticated, anon;
+  create publication supabase_realtime;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+  create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+  grant usage on schema storage to authenticated; grant all on storage.objects to authenticated;
+  alter table storage.objects enable row level security;
+`)
+for (const f of process.argv.slice(2)) await db.exec(readFileSync(f, 'utf8'))
+console.log('✓ migration uygulandı')
+
+const q = async (sql, params) => (await db.query(sql, params)).rows
+const as = async (uid, fn) => {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid}', false);`)
+  try { return await fn() } finally { await db.exec(`reset role;`) }
+}
+const expectFail = async (label, fn) => {
+  try { await fn(); console.log('✗ BEKLENMEYEN BAŞARI:', label); process.exitCode = 1 } catch (e) { console.log('✓', label, '->', e.message.split('\n')[0]) }
+}
+const check = (label, cond) => { console.log(cond ? '✓' : '✗', label); if (!cond) process.exitCode = 1 }
+
+// Kullanıcılar
+const [ali] = await q(`insert into auth.users (email, raw_user_meta_data) values ('ali@x.com', '{"display_name":"Ali Yılmaz"}') returning id`)
+const [ali2] = await q(`insert into auth.users (email) values ('Ali@y.com') returning id`)
+const [sara] = await q(`insert into auth.users (email, raw_user_meta_data) values ('sara@x.com', '{"username":"sara.k","locale":"en"}') returning id`)
+console.log(await q(`select username, display_name, locale from public.profiles order by created_at`))
+check('kullanıcı adı çakışması çözüldü', (await q(`select username from profiles where id=$1`, [ali2.id]))[0].username === 'ali1')
+
+// Normalleştirme
+for (const [a, b] of [['Öğretmen', 'ogretmen'], ['İSTANBUL', 'istanbul'], ['كتاب', 'کتاب'], ['می‌خوانم', 'میخوانم'], ['۱۳۹۹', '1399'], ['Kürk Mantolu', 'kurk mantolu']]) {
+  const [r] = await q(`select public.normalize_search($1) = public.normalize_search($2) as eq, public.normalize_search($1) as n`, [a, b])
+  check(`normalize: ${a} == ${b} (${r.n})`, r.eq)
+}
+
+// Eserler ve arama
+await as(ali.id, async () => {
+  await q(`insert into works (type, title, creators, original_language, year) values
+    ('book', 'Kürk Mantolu Madonna', '{"Sabahattin Ali"}', 'tr', 1943),
+    ('book', 'بوف کور', '{"صادق هدایت"}', 'fa', 1937),
+    ('movie', 'Inception', '{"Christopher Nolan"}', 'en', 2010)`)
+  await q(`update works set alt_titles = '{"Kör Baykuş","The Blind Owl"}' where title = 'بوف کور'`)
+  for (const term of ['kurk mantolu', 'SABAHATTİN', 'بوف كور', 'kör baykus', 'incepton', 'هدایت']) {
+    const r = await q(`select title from search_works($1)`, [term])
+    check(`arama "${term}" -> ${r.map(x => x.title).join(', ') || '(yok)'}`, r.length > 0)
+  }
+  check('film filtresi', (await q(`select title from search_works('a', 'movie')`)).every(r => r.title === 'Inception'))
+})
+await expectFail('başkasının eklediği eseri düzenleme engellendi', () => as(sara.id, async () => {
+  const r = await q(`update works set title='hack' where title='Inception' returning id`)
+  if (r.length === 0) throw new Error('0 satır güncellendi (RLS)')
+}))
+
+// Kütüphane tetikleyicileri
+const [book] = await q(`select id from works where title='Kürk Mantolu Madonna'`)
+await as(ali.id, async () => {
+  await q(`insert into library_entries (work_id, status, rating) values ($1, 'in_progress', 9)`, [book.id])
+  await q(`update library_entries set status='completed' where work_id=$1`, [book.id])
+  await q(`update library_entries set status='in_progress' where work_id=$1`, [book.id])
+  await q(`update library_entries set status='completed' where work_id=$1`, [book.id])
+  const [e] = await q(`select times_completed, started_at, finished_at from library_entries where work_id=$1`, [book.id])
+  check(`tekrar okuma sayacı = ${e.times_completed}, tarihler dolu`, e.times_completed === 2 && e.started_at && e.finished_at)
+})
+await expectFail('puan 11 reddedildi', () => as(ali.id, () => q(`update library_entries set rating=11`)))
+
+// Gizlilik & takip
+await q(`update profiles set is_private = true where id=$1`, [ali.id])
+await as(sara.id, async () => {
+  check('gizli hesabın kütüphanesi görünmüyor', (await q(`select * from library_entries`)).length === 0)
+  await q(`insert into follows (follower_id, following_id, status) values ($1, $2, 'accepted')`, [sara.id, ali.id])
+  check('gizli hesaba takip isteği pending', (await q(`select status from follows`))[0].status === 'pending')
+})
+await as(ali.id, () => q(`update follows set status='accepted' where follower_id=$1`, [sara.id]))
+await as(sara.id, async () => {
+  check('onaydan sonra kütüphane görünüyor', (await q(`select * from library_entries`)).length === 1)
+})
+await expectFail('takipçi kendi isteğini onaylayamaz', () => as(ali2.id, async () => {
+  await q(`insert into follows (follower_id, following_id) values ($1, $2)`, [ali2.id, ali.id])
+  const r = await q(`update follows set status='accepted' where follower_id=$1 returning 1`, [ali2.id])
+  if (r.length === 0) throw new Error('0 satır (RLS)')
+}))
+
+// Akış
+await as(ali.id, () => q(`insert into posts (body, work_id) values ('Bu kitaba bayıldım 📚', $1)`, [book.id]))
+await as(sara.id, async () => {
+  const feed = await q(`select t.j->>'body' as body from get_posts('following') as t(j)`)
+  check(`sara akışta ali'nin paylaşımını görüyor (${feed.length})`, feed.length === 1)
+  const [p] = await q(`select id from posts`)
+  await q(`insert into post_reactions (post_id, emoji) values ($1, '❤️')`, [p.id])
+  await q(`insert into post_comments (post_id, body) values ($1, 'Katılıyorum!')`, [p.id])
+})
+await as(ali2.id, async () => {
+  check('onaysız kullanıcı akışta göremiyor', (await q(`select * from get_posts('following')`)).length === 0)
+  check('onaysız kullanıcı yorumları göremiyor', (await q(`select * from post_comments`)).length === 0)
+})
+
+// Sohbet
+const conv = await as(sara.id, async () => (await q(`select start_direct_conversation($1) as c`, [ali.id]))[0].c)
+const conv2 = await as(ali.id, async () => (await q(`select start_direct_conversation($1) as c`, [sara.id]))[0].c)
+check('aynı DM tekrar kullanılıyor', conv === conv2)
+await as(sara.id, () => q(`insert into messages (conversation_id, body) values ($1, 'سلام! Merhaba!')`, [conv]))
+await as(ali.id, async () => check('ali mesajı görüyor', (await q(`select body from messages`)).length === 1))
+await as(ali2.id, async () => check('üçüncü kişi mesajı göremiyor', (await q(`select body from messages`)).length === 0))
+await expectFail('üye olmayan mesaj gönderemez', () => as(ali2.id, () => q(`insert into messages (conversation_id, body) values ($1, 'x')`, [conv])))
+check('last_message_at güncellendi', (await q(`select last_message_at from conversations where id=$1`, [conv]))[0].last_message_at !== null)
+
+// ================= Adım 3 =================
+console.log('--- Adım 3')
+const [g] = await q(`insert into auth.users (email, raw_user_meta_data) values ('mehmet@gmail.com', '{"full_name":"Mehmet Demir","avatar_url":"https://lh3.googleusercontent.com/x"}') returning id`)
+const [gp] = await q(`select username, display_name, avatar_url, onboarded from profiles where id=$1`, [g.id])
+check(`Google kullanıcısı: ${gp.username} / ${gp.display_name}, onboarded=${gp.onboarded}`, gp.display_name === 'Mehmet Demir' && gp.avatar_url && !gp.onboarded)
+check('kayıtta seçilen kullanıcı adı -> onboarded', (await q(`select onboarded from profiles where id=$1`, [sara.id]))[0].onboarded)
+
+await db.exec(`set role anon`)
+check('anon: "ali" dolu', !(await q(`select is_username_available('ALI') as a`))[0].a)
+check('anon: "yeni_kisi" müsait', (await q(`select is_username_available('yeni_kisi') as a`))[0].a)
+check('anon: "a b" geçersiz', !(await q(`select is_username_available('a b') as a`))[0].a)
+await db.exec(`reset role`)
+await as(ali.id, async () => check('kendi adım benim için müsait', (await q(`select is_username_available('ali') as a`))[0].a))
+await expectFail('başkasının kullanıcı adını (büyük harfle) alma engellendi', () => as(g.id, () => q(`update profiles set username='SARA.K' where id=$1`, [g.id])))
+await as(g.id, () => q(`update profiles set username='mehmet', onboarded=true where id=$1`, [g.id]))
+
+// Favoriler ve hedefler
+const works = await q(`select id from works order by title`)
+await as(ali.id, async () => {
+  await q(`insert into profile_favorites (position, work_id) values (1, $1), (2, $2)`, [works[0].id, works[1].id])
+  await q(`insert into yearly_goals (year, work_type, target) values (extract(year from now())::int, 'book', 30)`)
+})
+await expectFail('5. favori reddedildi', () => as(ali.id, () => q(`insert into profile_favorites (position, work_id) values (5, $1)`, [works[2].id])))
+await expectFail('aynı eser iki kez favori olamaz', () => as(ali.id, () => q(`insert into profile_favorites (position, work_id) values (3, $1)`, [works[0].id])))
+await as(g.id, async () => check('gizli hesabın favorileri yabancıya görünmüyor', (await q(`select * from profile_favorites`)).length === 0))
+await as(sara.id, async () => check('onaylı takipçi favorileri görüyor', (await q(`select * from profile_favorites`)).length === 2))
+
+// İstatistik
+await as(sara.id, async () => {
+  const [{ s }] = await q(`select profile_stats($1) as s`, [ali.id])
+  console.log('  ali istatistik (sara gözüyle):', JSON.stringify(s))
+  check('istatistik: bu yıl 1 kitap, takipçi 1', s.year_completed.book === 1 && s.followers === 1 && s.can_view && s.top_languages[0] === 'tr')
+})
+await as(g.id, async () => {
+  const [{ s }] = await q(`select profile_stats($1) as s`, [ali.id])
+  check(`gizli hesap istatistiği gizli (${Object.keys(s).join(',')})`, !s.can_view && s.year_completed === undefined)
+})
+await as(g.id, async () => {
+  await q(`insert into follows (follower_id, following_id) values ($1, $2)`, [g.id, ali.id])
+  const [{ s }] = await q(`select profile_stats($1) as s`, [ali.id])
+  check('takip isteği durumu görünüyor: ' + s.follow_status, s.follow_status === 'pending')
+})
+
+// Storage
+await as(sara.id, async () => {
+  await q(`insert into storage.objects (bucket_id, name) values ('avatars', $1)`, [sara.id + '/avatar.webp'])
+  check('kendi klasörüne avatar yükledi', true)
+})
+await expectFail('başkasının klasörüne yükleme engellendi', () => as(sara.id, () => q(`insert into storage.objects (bucket_id, name) values ('avatars', $1)`, [ali.id + '/avatar.webp'])))
+
+// ================= Adım 4 =================
+console.log('--- Adım 4')
+const ext = { type: 'movie', title: 'Başlangıç', original_title: 'Inception', alt_titles: ['Inception', 'Origen'], original_language: 'en',
+  creators: ['Christopher Nolan'], year: 2010, cover_url: null, source: 'tmdb', external_id: '27205' }
+const id1 = await as(sara.id, async () => (await q(`select upsert_external_work($1) as id`, [ext]))[0].id)
+const id2 = await as(ali.id, async () => (await q(`select upsert_external_work($1) as id`, [{ ...ext, cover_url: 'https://image.tmdb.org/x.jpg', alt_titles: ['Incepción'] }]))[0].id)
+check('aynı TMDB eseri iki kez eklenince tek kayıt', id1 === id2)
+const [w1] = await q(`select title, original_title, alt_titles, cover_url, created_by from works where id=$1`, [id1])
+check(`eksik kapak tamamlandı, alternatif adlar birleşti (${w1.alt_titles.join(', ')})`, w1.cover_url && w1.alt_titles.includes('Incepción') && w1.alt_titles.includes('Origen') && !w1.alt_titles.includes('Başlangıç'))
+await as(ali.id, async () => {
+  const r = await q(`select title from search_works('origen')`)
+  check('alternatif adla arama (origen) -> ' + r.map(x => x.title).join(', '), r.some(x => x.title === 'Başlangıç'))
+})
+
+const gb = { type: 'book', title: 'Kör Baykuş', creators: ['Sadık Hidayet'], isbn13: '9789750719387', source: 'googlebooks', external_id: 'abc123', original_language: 'tr', page_count: 120 }
+const ol = { ...gb, source: 'openlibrary', external_id: 'OL123W', alt_titles: ['The Blind Owl'] }
+const b1 = await as(sara.id, async () => (await q(`select upsert_external_work($1) as id`, [gb]))[0].id)
+const b2 = await as(sara.id, async () => (await q(`select upsert_external_work($1) as id`, [ol]))[0].id)
+check('farklı kaynak ama aynı ISBN -> tek kayıt', b1 === b2)
+await expectFail("upsert ile 'manual' kaynak engellendi", () => as(sara.id, () => q(`select upsert_external_work($1)`, [{ ...gb, source: 'manual' }])))
+await expectFail('girişsiz eser eklenemez', async () => { await db.exec(`select set_config('request.jwt.claim.sub', '', false); set role anon`); try { await q(`select upsert_external_work($1)`, [gb]) } finally { await db.exec('reset role') } })
+
+// Okuma dili, çevirmen, spoiler
+await as(sara.id, async () => {
+  await q(`insert into library_entries (work_id, status, rating, read_language, translator, review, review_spoiler) values ($1, 'completed', 8, 'tr', 'Behçet Necatigil', 'Sonda ||herkes ölüyor||', false)`, [b1])
+  const [e] = await q(`select read_language, translator from library_entries where work_id=$1`, [b1])
+  check('okuma dili ve çevirmen kaydedildi', e.read_language === 'tr' && e.translator === 'Behçet Necatigil')
+})
+await expectFail('geçersiz dil kodu reddedildi', () => as(sara.id, () => q(`update library_entries set read_language='Türkçe' where work_id=$1`, [b1])))
+
+// Raflar
+const shelfPub = await as(sara.id, async () => (await q(`insert into shelves (name, description) values ('İran Edebiyatı', 'Farsça klasikler') returning id`))[0].id)
+const shelfPriv = await as(sara.id, async () => (await q(`insert into shelves (name, is_public) values ('Gizli zevklerim', false) returning id`))[0].id)
+await as(sara.id, () => q(`insert into shelf_items (shelf_id, work_id) values ($1, $2), ($3, $2)`, [shelfPub, b1, shelfPriv]))
+await expectFail('aynı isimde raf (büyük/küçük harf) engellendi', () => as(sara.id, () => q(`insert into shelves (name) values ('iran edebiyatı ')`)))
+await expectFail('başkasının rafına eser eklenemez', () => as(ali.id, () => q(`insert into shelf_items (shelf_id, work_id) values ($1, $2)`, [shelfPub, id1])))
+await as(ali.id, async () => {
+  const shelves = await q(`select name from shelves`)
+  check(`ali sadece herkese açık rafı görüyor (${shelves.map(s => s.name)})`, shelves.length === 1 && shelves[0].name === 'İran Edebiyatı')
+  check('gizli rafın içeriği görünmüyor', (await q(`select * from shelf_items where shelf_id=$1`, [shelfPriv])).length === 0)
+  check('açık rafın içeriği görünüyor', (await q(`select * from shelf_items where shelf_id=$1`, [shelfPub])).length === 1)
+})
+await as(sara.id, async () => {
+  await q(`delete from works where id=$1`, [b1]).catch(() => {})
+  check('kullanıcı katalogdan eser silemez', (await q(`select 1 from works where id=$1`, [b1])).length === 1)
+})
+
+// Akışta paylaş
+await as(sara.id, async () => {
+  const [e] = await q(`select id from library_entries where work_id=$1`, [b1])
+  await q(`insert into posts (body, work_id, entry_id) values (null, $1, $2)`, [b1, e.id])
+  check('bitirince akışa paylaşım (yorumsuz) oluşturuldu', (await q(`select 1 from posts where entry_id=$1`, [e.id])).length === 1)
+})
+await as(sara.id, async () => {
+  await q(`insert into storage.objects (bucket_id, name) values ('work-covers', $1)`, [sara.id + '/x.webp'])
+  check('elle eklenen kapak kendi klasörüne yüklendi', true)
+})
+
+// ================= Adım 5 =================
+console.log('--- Adım 5')
+const [deniz] = await q(`insert into auth.users (email, raw_user_meta_data) values ('deniz@x.com', '{"username":"deniz"}') returning id`)
+const notifs = async (uid) => as(uid, () => q(`select kind, actor_id, emoji, post_id, comment_id from notifications order by created_at`))
+await q(`delete from notifications`)
+
+// Takip bildirimleri: ali gizli -> istek; onay -> follow_accepted; sara herkese açık -> follow
+await as(deniz.id, () => q(`insert into follows (follower_id, following_id) values ($1, $2), ($1, $3)`, [deniz.id, ali.id, sara.id]))
+check('gizli hesaba takip -> follow_request bildirimi', (await notifs(ali.id)).some(n => n.kind === 'follow_request' && n.actor_id === deniz.id))
+check('açık hesaba takip -> follow bildirimi', (await notifs(sara.id)).some(n => n.kind === 'follow' && n.actor_id === deniz.id))
+await as(ali.id, () => q(`update follows set status='accepted' where follower_id=$1 and following_id=$2`, [deniz.id, ali.id]))
+check('onaylanınca istek bildirimi silindi', !(await notifs(ali.id)).some(n => n.kind === 'follow_request' && n.actor_id === deniz.id))
+check('takipçiye follow_accepted', (await notifs(deniz.id)).some(n => n.kind === 'follow_accepted'))
+await expectFail('bildirim elle oluşturulamaz', () => as(deniz.id, () => q(`insert into notifications (user_id, actor_id, kind) values ($1, $1, 'follow')`, [sara.id])))
+
+// Paylaşım türleri
+const p1 = await as(sara.id, async () => (await q(`select create_post(body => 'Bu hafta @ali ve @DENIZ ile okuma kulübü! @yok_boyle_biri', work_id => $1) as id`, [b1]))[0].id)
+check('@bahsetme bildirimleri (büyük/küçük harf duyarsız)', (await notifs(ali.id)).some(n => n.kind === 'mention' && n.post_id === p1) && (await notifs(deniz.id)).some(n => n.kind === 'mention'))
+const quote = await as(sara.id, async () => (await q(`select create_post(quote_text => 'من در این دنیای پست پر از فقر و مسکنت…', quote_page => 12, work_id => $1) as id`, [b1]))[0].id)
+await expectFail('eser olmadan alıntı olmaz', () => as(sara.id, () => q(`select create_post(quote_text => 'x')`)))
+await expectFail('tek seçenekli anket olmaz', () => as(sara.id, () => q(`select create_post(body => 'x', poll_options => array['a'])`)))
+const poll = await as(sara.id, async () => (await q(`select create_post(body => 'Sırada hangisi?', poll_options => array['Tutunamayanlar', ' ', 'Suç ve Ceza', 'Bir Ayrılık'], poll_hours => 48) as id`))[0].id)
+const opts = await as(sara.id, () => q(`select id, label from poll_options where post_id=$1 order by position`, [poll]))
+check(`anket: boş seçenek atıldı (${opts.map(o => o.label).join(' / ')})`, opts.length === 3)
+
+// Oy verme
+await as(deniz.id, () => q(`insert into poll_votes (post_id, option_id) values ($1, $2)`, [poll, opts[0].id]))
+await expectFail('ikinci oy verilemez', () => as(deniz.id, () => q(`insert into poll_votes (post_id, option_id) values ($1, $2)`, [poll, opts[1].id])))
+await as(deniz.id, () => q(`update poll_votes set option_id=$2 where post_id=$1`, [poll, opts[1].id]))
+const otherPoll = await as(ali.id, async () => (await q(`select create_post(body => 'x', poll_options => array['a','b']) as id`))[0].id)
+const [otherOpt] = await q(`select id from poll_options where post_id=$1 limit 1`, [otherPoll])
+await expectFail('başka anketin seçeneğine oy verilemez', () => as(ali.id, () => q(`insert into poll_votes (post_id, option_id) values ($1, $2)`, [poll, otherOpt.id])))
+await q(`update posts set poll_ends_at = now() - interval '1 minute' where id=$1`, [poll])
+await expectFail('süresi biten ankete oy verilemez', () => as(ali.id, () => q(`insert into poll_votes (post_id, option_id) values ($1, $2)`, [poll, opts[0].id])))
+
+// Tepkiler
+await as(deniz.id, () => q(`insert into post_reactions (post_id, emoji) values ($1, '🔥')`, [p1]))
+await as(deniz.id, () => q(`update post_reactions set emoji='😂' where post_id=$1`, [p1]))
+const reactN = (await notifs(sara.id)).filter(n => n.kind === 'reaction' && n.post_id === p1)
+check(`tepki değişince tek bildirim (${reactN.map(n => n.emoji)})`, reactN.length === 1 && reactN[0].emoji === '😂')
+await expectFail('listede olmayan emoji reddedildi', () => as(ali.id, () => q(`insert into post_reactions (post_id, emoji) values ($1, '💩')`, [p1])))
+
+// Yorum ve yanıtlar
+const c1 = await as(ali.id, async () => (await q(`insert into post_comments (post_id, body) values ($1, 'Ben de varım!') returning id`, [p1]))[0].id)
+const r1 = await as(deniz.id, async () => (await q(`insert into post_comments (post_id, body, parent_id) values ($1, 'Harika @ali', $2) returning id`, [p1, c1]))[0].id)
+const r2 = await as(sara.id, async () => (await q(`insert into post_comments (post_id, body, parent_id) values ($1, 'Yanıta yanıt', $2) returning id, parent_id`, [p1, r1]))[0])
+check('yanıta yanıt ana yorumun altına düştü', r2.parent_id === c1)
+const aliN = await notifs(ali.id)
+check('yorum sahibine reply bildirimi (mention ile çift bildirim yok)', aliN.filter(n => n.comment_id === r1).length === 1 && aliN.find(n => n.comment_id === r1).kind === 'reply')
+check('paylaşım sahibine comment bildirimi', (await notifs(sara.id)).some(n => n.kind === 'comment' && n.comment_id === r1))
+check('kendi paylaşımına yorumda kendine bildirim yok', !(await notifs(sara.id)).some(n => n.comment_id === r2.id && n.kind === 'comment'))
+
+// Yeniden paylaşım
+const rp = await as(deniz.id, async () => (await q(`select create_post(repost_of => $1) as id`, [p1]))[0].id)
+check('yeniden paylaşım bildirimi', (await notifs(sara.id)).some(n => n.kind === 'repost' && n.post_id === rp))
+const aliPost = await as(ali.id, async () => (await q(`select create_post(body => 'Gizli hesaptan') as id`))[0].id)
+await expectFail('gizli hesabın paylaşımı (takipçi bile olsa) yeniden paylaşılamaz', () => as(deniz.id, () => q(`select create_post(repost_of => $1)`, [aliPost])))
+await expectFail('görülemeyen paylaşım yeniden paylaşılamaz', () => as(ali2.id, () => q(`select create_post(repost_of => $1)`, [aliPost])))
+
+// Gizlilik: gizli hesapta bahsedilen yabancıya bildirim gitmez
+await as(ali.id, () => q(`select create_post(body => 'merhaba @ali1')`))
+check('gizli paylaşımda takipçi olmayana bahsetme bildirimi gitmedi', !(await notifs(ali2.id)).some(n => n.kind === 'mention'))
+
+// Akış
+await as(deniz.id, async () => {
+  const feed = (await q(`select t.j as j from get_posts('following') t(j)`)).map(r => r.j)
+  const first = feed[0]
+  check(`deniz akışı: ${feed.length} paylaşım, en yeni ilk`, feed.length >= 5 && feed.every((p, i) => i === 0 || feed[i - 1].created_at >= p.created_at))
+  const rpost = feed.find(p => p.id === rp)
+  check('yeniden paylaşım orijinaliyle geldi', rpost.repost?.id === p1 && rpost.repost.author.username === 'sara.k')
+  const orig = feed.find(p => p.id === p1)
+  check(`tepki/yorum/repost sayıları (${JSON.stringify(orig.reactions)}, ${orig.comment_count}, ${orig.repost_count})`, orig.reactions['😂'] === 1 && orig.my_reaction === '😂' && orig.comment_count === 3 && orig.repost_count === 1 && orig.reposted_by_me)
+  const pl = feed.find(p => p.id === poll)
+  check(`anket sonuçları ve benim oyum`, pl.poll.options.length === 3 && pl.poll.my_vote === opts[1].id && pl.poll.options[1].votes === 1)
+  const qt = feed.find(p => p.id === quote)
+  check('alıntı + eser bilgisi', qt.quote_text.startsWith('من') && qt.quote_page === 12 && qt.work.title === 'Kör Baykuş' && qt.work.search_text === undefined)
+  check('ilk sayfa sonrası sayfalama', (await q(`select * from get_posts('following', before => $1::timestamptz)`, [feed[1].created_at])).length === feed.length - 2)
+})
+await as(ali2.id, async () => {
+  const ex = (await q(`select t.j as j from get_posts('explore') t(j)`)).map(r => r.j)
+  check(`keşfet: sadece herkese açık hesaplar, repost yok (${ex.length})`, ex.length > 0 && ex.every(p => !p.author.is_private && !p.repost_of))
+  check('gizli hesabın tek paylaşımı görünmüyor', (await q(`select * from get_posts('post', $1)`, [aliPost])).length === 0)
+  check('gizli hesabın profil akışı boş', (await q(`select * from get_posts('user', $1)`, [ali.id])).length === 0)
+})
+
+// Bildirim okundu
+await as(sara.id, async () => {
+  await q(`update notifications set read_at = now()`)
+  check('bildirimler okundu işaretlendi', (await q(`select count(*)::int c from notifications where read_at is null`))[0].c === 0)
+})
+await expectFail('bildirimin türü değiştirilemez', () => as(sara.id, () => q(`update notifications set kind='follow'`)))
+
+// Öneriler
+await as(ali2.id, async () => {
+  await q(`insert into library_entries (work_id, status, rating) values ($1, 'completed', 9)`, [b1])
+  const sug = (await q(`select t.j as j from suggest_users(5) t(j)`)).map(r => r.j)
+  console.log('  öneriler:', sug.map(s => `${s.profile.username}(${s.shared}: ${s.shared_titles.join(', ')})`).join(' · '))
+  check('ortak eseri olan sara ilk sırada, gizli ali önerilmiyor, kendim yokum', sug[0]?.profile.username === 'sara.k' && sug[0].shared === 1 && !sug.some(s => s.profile.username === 'ali' || s.profile.username === 'ali1'))
+})
+
+// ================= Adım 6 =================
+console.log('--- Adım 6')
+const [ece] = await q(`insert into auth.users (email, raw_user_meta_data) values ('ece@x.com', '{"username":"ece"}') returning id`)
+const convs = async (uid) => as(uid, async () => (await q(`select t.j as j from my_conversations() t(j)`)).map(r => r.j))
+
+// Mesaj istekleri: deniz -> ece (ece deniz'i takip etmiyor) = istek; sara -> deniz (deniz sara'yı takip ediyor) = doğrudan
+const dmReq = await as(deniz.id, async () => (await q(`select start_direct_conversation($1) as c`, [ece.id]))[0].c)
+const dmOk = await as(sara.id, async () => (await q(`select start_direct_conversation($1) as c`, [deniz.id]))[0].c)
+check('takip etmeyen kişiye mesaj -> istek', (await convs(ece.id)).find(c => c.id === dmReq)?.my_status === 'request')
+check('takip edene mesaj -> doğrudan', (await convs(deniz.id)).find(c => c.id === dmOk)?.my_status === 'active')
+await as(deniz.id, () => q(`insert into messages (conversation_id, body) values ($1, '  Merhaba! Kitap kulübüne katılır mısın?  ')`, [dmReq]))
+const [reqView] = (await convs(ece.id)).filter(c => c.id === dmReq)
+check(`istek kutusunda önizleme + okunmamış (${reqView.unread}) ve boşluklar kırpıldı`, reqView.unread === 1 && reqView.last_message.body === 'Merhaba! Kitap kulübüne katılır mısın?')
+await expectFail('istek kabul edilmeden cevap yazılamaz', () => as(ece.id, () => q(`insert into messages (conversation_id, body) values ($1, 'x')`, [dmReq])))
+await as(ece.id, () => q(`select answer_conversation_request($1, true)`, [dmReq]))
+await as(ece.id, () => q(`insert into messages (conversation_id, body) values ($1, 'Tabii!')`, [dmReq]))
+check('kabul sonrası mesaj gönderildi, okunmamış sıfırlandı', (await convs(ece.id)).find(c => c.id === dmReq).unread === 0)
+const dmDecl = await as(ali2.id, async () => (await q(`select start_direct_conversation($1) as c`, [ece.id]))[0].c)
+await as(ece.id, () => q(`select answer_conversation_request($1, false)`, [dmDecl]))
+check('reddedilen istek tamamen silindi', (await q(`select 1 from conversations where id=$1`, [dmDecl])).length === 0)
+
+// Yanıt, tepki, düzenleme, geri alma
+const [m1] = await as(deniz.id, () => q(`select id from messages where conversation_id=$1 and sender_id=$2`, [dmReq, deniz.id]))
+const [m2] = await as(ece.id, () => q(`insert into messages (conversation_id, body, reply_to) values ($1, 'Hangi kitap?', $2) returning id`, [dmReq, m1.id]))
+await expectFail('başka sohbetteki mesaja yanıt verilemez', () => as(sara.id, () => q(`insert into messages (conversation_id, body, reply_to) values ($1, 'x', $2)`, [dmOk, m1.id])))
+await as(deniz.id, () => q(`insert into message_reactions (message_id, emoji) values ($1, '👍')`, [m2.id]))
+await expectFail('üye olmayan mesaja tepki veremez', () => as(sara.id, () => q(`insert into message_reactions (message_id, emoji) values ($1, '❤️')`, [m2.id])))
+await as(ece.id, () => q(`update messages set body='Hangi kitabı okuyoruz?' where id=$1`, [m2.id]))
+const [edited] = await q(`select body, edited_at from messages where id=$1`, [m2.id])
+check('düzenlenen mesajda edited_at doldu', edited.body === 'Hangi kitabı okuyoruz?' && edited.edited_at)
+await expectFail('başkasının mesajı düzenlenemez', async () => {
+  const r = await as(deniz.id, () => q(`update messages set body='hack' where id=$1 returning id`, [m2.id]))
+  if (!r.length) throw new Error('0 satır (RLS)')
+})
+await expectFail('mesaj başka sohbete taşınamaz', () => as(ece.id, () => q(`update messages set conversation_id=$2 where id=$1`, [m2.id, dmOk])))
+await as(ece.id, () => q(`update messages set deleted_at = '2000-01-01' where id=$1`, [m2.id]))
+const [uns] = await q(`select body, deleted_at from messages where id=$1`, [m2.id])
+check('geri alınan mesajın içeriği silindi, zaman sunucudan', uns.body === null && new Date(uns.deleted_at).getFullYear() > 2020)
+await expectFail('geri alınan mesaj düzenlenemez', () => as(ece.id, () => q(`update messages set body='x' where id=$1`, [m2.id])))
+
+// Eser / paylaşım gönderme
+await as(deniz.id, () => q(`insert into messages (conversation_id, work_id) values ($1, $2)`, [dmReq, b1]))
+await as(deniz.id, () => q(`insert into messages (conversation_id, post_id) values ($1, $2)`, [dmReq, p1]))
+await expectFail('görülemeyen paylaşım sohbete gönderilemez', () => as(ece.id, () => q(`insert into messages (conversation_id, post_id) values ($1, $2)`, [dmReq, aliPost])))
+await expectFail('boş mesaj gönderilemez', () => as(ece.id, () => q(`insert into messages (conversation_id, body) values ($1, '   ')`, [dmReq])))
+
+// Gruplar
+const grp = await as(sara.id, async () => (await q(`select create_group('Kitap Kulübü 📚', array[$1::uuid, $2::uuid]) as c`, [deniz.id, ece.id]))[0].c)
+const gm = await q(`select user_id, role, status from conversation_members where conversation_id=$1`, [grp])
+check(`grup: sahip sara, deniz aktif (takip ediyor), ece davetli (${gm.map(m => m.role + '/' + m.status).join(', ')})`,
+  gm.find(m => m.user_id === sara.id).role === 'owner' && gm.find(m => m.user_id === deniz.id).status === 'active' && gm.find(m => m.user_id === ece.id).status === 'request')
+await expectFail('üye olmayan grubu yeniden adlandıramaz', () => as(ali2.id, () => q(`select rename_group($1, 'x')`, [grp])))
+await expectFail('sıradan üye üye ekleyemez', () => as(deniz.id, () => q(`select add_group_members($1, array[$2::uuid])`, [grp, ali2.id])))
+await as(sara.id, () => q(`select set_group_admin($1, $2, true)`, [grp, deniz.id]))
+await as(deniz.id, async () => { await q(`select add_group_members($1, array[$2::uuid])`, [grp, ali2.id]); await q(`select rename_group($1, 'Pazar Okumaları')`, [grp]) })
+check('yönetici üye ekledi ve adı değiştirdi', (await q(`select title from conversations where id=$1`, [grp]))[0].title === 'Pazar Okumaları')
+await expectFail('sahip gruptan çıkarılamaz', () => as(deniz.id, () => q(`select remove_group_member($1, $2)`, [grp, sara.id])))
+await as(sara.id, () => q(`select remove_group_member($1, $2)`, [grp, sara.id]))
+check('sahip ayrılınca yönetici sahip oldu', (await q(`select role from conversation_members where conversation_id=$1 and user_id=$2`, [grp, deniz.id]))[0].role === 'owner')
+await as(deniz.id, () => q(`insert into messages (conversation_id, body) values ($1, 'Pazar 15:00?')`, [grp]))
+check('ayrılan sara grubun mesajlarını artık göremiyor', (await as(sara.id, () => q(`select 1 from messages where conversation_id=$1`, [grp]))).length === 0)
+check('kalan üye görüyor', (await as(deniz.id, () => q(`select 1 from messages where conversation_id=$1`, [grp]))).length === 1)
+await as(sara.id, async () => check('ayrılan üye grup listesinde yok', !(await convs(sara.id)).some(c => c.id === grp)))
+
+// Eser tartışma odaları
+const room = await as(ece.id, async () => (await q(`select open_work_room($1) as c`, [b1]))[0].c)
+const room2 = await as(ali2.id, async () => (await q(`select open_work_room($1) as c`, [b1]))[0].c)
+check('aynı eser için tek oda', room === room2)
+await as(ali2.id, () => q(`insert into messages (conversation_id, body) values ($1, 'Sonu hakkında ne düşündünüz?')`, [room]))
+check('odaya katılan mesajı görüyor', (await as(ece.id, () => q(`select 1 from messages where conversation_id=$1`, [room]))).length === 1)
+check('katılmayan göremez', (await as(sara.id, () => q(`select 1 from messages where conversation_id=$1`, [room]))).length === 0)
+await as(sara.id, async () => {
+  const [{ i }] = await q(`select work_room_info($1) as i`, [b1])
+  check(`oda bilgisi: ${i.members} üye, katılmadım`, i.members === 2 && i.joined === false)
+})
+await as(ece.id, () => q(`select leave_room($1)`, [room]))
+check('odadan ayrıldı', !(await convs(ece.id)).some(c => c.id === room))
+
+// Okundu bilgisi ve sessize alma
+await as(deniz.id, () => q(`update conversation_members set last_read_at = now(), muted = true where conversation_id=$1 and user_id=$2`, [dmReq, deniz.id]))
+await expectFail('kendi rolünü yükseltemez', () => as(deniz.id, () => q(`update conversation_members set role='owner' where conversation_id=$1 and user_id=$2`, [dmReq, deniz.id])))
+await expectFail('istek durumunu kendisi değiştiremez', () => as(ece.id, () => q(`update conversation_members set status='active' where conversation_id=$1`, [grp])))
+const dview = (await convs(deniz.id)).find(c => c.id === dmReq)
+check(`deniz: sessize alındı, okunmamış 0, karşı tarafın okundu bilgisi görünüyor`, dview.muted && dview.unread === 0 && dview.members.find(m => m.id === ece.id).last_read_at)
+
+// ================= Adım 7 =================
+console.log('--- Adım 7')
+const [ach] = await q(`select count(*)::int as n, count(*) filter (where hidden)::int as h from achievements`)
+check(`katalog: ${ach.n} başarım (${ach.h} gizli)`, ach.n >= 50 && ach.h >= 10)
+const [kaan] = await q(`insert into auth.users (email, raw_user_meta_data) values ('kaan@x.com', '{"username":"kaan"}') returning id`)
+const checkAch = (uid) => as(uid, async () => (await q(`select t.j as j from check_achievements() t(j)`)).map(r => r.j))
+check('hiçbir şey yokken başarım yok', (await checkAch(kaan.id)).length === 0)
+
+// Kitap okuyalım: 1200 sayfalık, 1850'den, Farsça, Türkçe çeviriden
+const brickId = await as(kaan.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'book', title: 'Uzun Bir Roman', creators: ['X'], year: 1750, original_language: 'fa', page_count: 1200, source: 'openlibrary', external_id: 'OLBRICK' }]))[0].id)
+await as(kaan.id, () => q(`insert into library_entries (work_id, status, rating, read_language, review) values ($1, 'completed', 2, 'tr', 'Çok uzundu ama ||sonunda kahraman ölüyor|| ve bu kadar sayfa buna değmezdi bence, gerçekten uzun bir yolculuktu.')`, [brickId]))
+const got = (await checkAch(kaan.id)).map(a => a.id)
+console.log('  kazanılan:', got.join(', '))
+for (const id of ['books_1', 'brick', 'time_traveler', 'spoiler_ninja', 'first_review', 'original_foreign'].slice(0, 5)) check(`kazanıldı: ${id}`, got.includes(id))
+check('kendi dilinde değil, çeviriden okudu -> original_foreign yok', !got.includes('original_foreign'))
+check('tekrar kontrol edince aynı başarım tekrar verilmez', (await checkAch(kaan.id)).length === 0)
+const achN = await as(kaan.id, () => q(`select achievement_id from notifications where kind = 'achievement'`))
+check(`başarım bildirimleri (${achN.length})`, achN.length === got.length)
+
+// Gece Kuşu: saat dilimine göre
+await q(`update profiles set timezone = 'Mars/Olympus' where id=$1`, [kaan.id])
+check('geçersiz saat dilimi yok sayıldı', (await q(`select timezone from profiles where id=$1`, [kaan.id]))[0].timezone === null)
+await q(`update profiles set timezone = 'Asia/Tehran' where id=$1`, [kaan.id])
+const nightWork = await as(kaan.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'movie', title: 'Gece Filmi', creators: ['Y'], year: 2020, source: 'tmdb', external_id: 'movie:1' }]))[0].id)
+await as(kaan.id, () => q(`insert into library_entries (work_id, status) values ($1, 'completed')`, [nightWork]))
+await q(`update library_entries set completed_at = '2026-11-30T23:30:00Z' where work_id=$1 and user_id=$2`, [nightWork, kaan.id]) // Tahran'da 03:00
+check('Tahran saatiyle 03:00 -> Gece Kuşu', (await checkAch(kaan.id)).some(a => a.id === 'night_owl'))
+const importWork = await as(kaan.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'movie', title: 'Eski Film', creators: ['Z'], year: 1999, source: 'tmdb', external_id: 'movie:2' }]))[0].id)
+await as(kaan.id, () => q(`insert into library_entries (work_id, status, finished_at) values ($1, 'completed', '2015-05-05')`, [importWork]))
+check('geçmiş tarihli (içe aktarılan) kayıtta completed_at boş', (await q(`select completed_at from library_entries where work_id=$1 and user_id=$2`, [importWork, kaan.id]))[0].completed_at === null)
+
+// Profil listesi: ilerleme, gizlilik, nadirlik
+await as(sara.id, async () => {
+  const list = (await q(`select t.j as j from achievements_for($1) t(j)`, [kaan.id])).map(r => r.j)
+  const books10 = list.find(a => a.id === 'books_10')
+  const dreamer = list.find(a => a.id === 'dreamer')
+  const brick = list.find(a => a.id === 'brick')
+  check(`books_10 ilerlemesi görünür (${books10.progress}/${books10.target})`, books10.progress === 1 && !books10.earned_at)
+  check('kazanılmamış gizli başarımın ilerlemesi gizli', dreamer.progress === null && dreamer.hidden)
+  check(`kazanılan başarımda nadirlik (%${brick.rarity})`, brick.earned_at && brick.rarity > 0)
+})
+await q(`update profiles set is_private = true where id=$1`, [kaan.id])
+await as(sara.id, async () => check('gizli hesabın başarımları görünmez', (await q(`select * from achievements_for($1)`, [kaan.id])).length === 0))
+await as(sara.id, async () => check('başkasının ölçümleri doğrudan okunamaz', await q(`select achievement_metrics($1)`, [kaan.id]).then(() => false, () => true)))
+
+// Paylaşım
+const achPost = await as(kaan.id, async () => (await q(`select create_post(achievement_id => 'brick') as id`))[0].id)
+const [ap] = await as(kaan.id, () => q(`select t.j as j from get_posts('post', $1) t(j)`, [achPost]))
+check(`başarım paylaşımı akışta (${ap.j.achievement?.icon} ${ap.j.achievement?.id})`, ap.j.achievement?.id === 'brick')
+await expectFail('kazanılmamış başarım paylaşılamaz', () => as(kaan.id, () => q(`select create_post(achievement_id => 'books_500')`)))
+await expectFail('kullanıcı kendine başarım ekleyemez', () => as(kaan.id, () => q(`insert into user_achievements (user_id, achievement_id) values ($1, 'books_500')`, [kaan.id])))
+
+// Sosyal: grup kurmak + oda buzkıran (önceki adımlardaki veriler)
+const saraGot = (await checkAch(sara.id)).map(a => a.id)
+const aliGot = (await checkAch(ali2.id)).map(a => a.id)
+console.log('  sara:', saraGot.join(', '), '| ali1:', aliGot.join(', '))
+check('sara: Kitap Kulübü (grup kurdu) ve ilk paylaşım', saraGot.includes('book_club') && saraGot.includes('first_post'))
+check('ali1: tartışma odasında ilk mesaj -> Buzkıran', aliGot.includes('icebreaker'))
+console.log(process.exitCode ? 'BAZI TESTLER BAŞARISIZ' : 'TÜM TESTLER GEÇTİ')

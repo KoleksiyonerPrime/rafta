@@ -1,0 +1,43 @@
+{
+  "name": "rafta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kitap, film ve dizilerini kaydet, arkadaşlarınla paylaş ve sohbet et.",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dist:win": "electron-vite build && electron-builder --win --publish never",
+    "test:db": "node supabase/tests/db.test.mjs supabase/migrations/0001_init.sql supabase/migrations/0002_profiles.sql supabase/migrations/0003_library.sql supabase/migrations/0004_feed.sql supabase/migrations/0005_chat.sql supabase/migrations/0006_achievements.sql",
+    "test:parsers": "esbuild src/renderer/tests/importParsers.test.ts --bundle --platform=node --outfile=.tests/importParsers.cjs --log-level=error && node .tests/importParsers.cjs",
+    "test": "npm run test:db && npm run test:parsers",
+    "release": "electron-vite build && electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "i18next": "^27.2.10",
+    "lucide-react": "^1.85.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "react-router-dom": "^7.18.7",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "author": "Rafta"
+}

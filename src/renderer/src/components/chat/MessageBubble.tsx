@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { CornerUpLeft, Pencil, SmilePlus, Undo2 } from 'lucide-react'
+import Avatar from '../Avatar'
+import RichText from '../RichText'
+import WorkCover from '../WorkCover'
+import { useLibraryActions } from '../LibraryActions'
+import { MESSAGE_REACTIONS, type ChatMember, type Message, type MessageReaction } from '../../lib/chat'
+import { getPosts, type FeedPost } from '../../lib/feed'
+import { fullDate } from '../../lib/time'
+
+// Sohbette gönderilen paylaşımlar bir kez çekilir
+const postCache = new Map<string, Promise<FeedPost | null>>()
+function loadPost(id: string) {
+  if (!postCache.has(id)) postCache.set(id, getPosts('post', { target: id }).then((p) => p[0] ?? null).catch(() => null))
+  return postCache.get(id)!
+}
+
+export default function MessageBubble({ m, mine, sender, showHeader, isGroup, replied, repliedSender, myId, onReply, onEdit, onUnsend, onReact }: {
+  m: Message
+  mine: boolean
+  sender: ChatMember | undefined
+  showHeader: boolean
+  isGroup: boolean
+  replied: Message | null | undefined
+  repliedSender: string | undefined
+  myId: string
+  onReply: () => void
+  onEdit: () => void
+  onUnsend: () => void
+  onReact: (e: MessageReaction | null) => void
+}) {
+  const { t, i18n } = useTranslation()
+  const { openWork } = useLibraryActions()
+  const [picker, setPicker] = useState(false)
+  const [post, setPost] = useState<FeedPost | null | undefined>(undefined)
+  const deleted = !!m.deleted_at
+
+  useEffect(() => { if (m.post_id) loadPost(m.post_id).then(setPost) }, [m.post_id])
+
+  const reactions = Object.entries(
+    (m.reactions ?? []).reduce<Record<string, string[]>>((acc, r) => { (acc[r.emoji] ??= []).push(r.user_id); return acc }, {})
+  )
+  const myReaction = m.reactions?.find((r) => r.user_id === myId)?.emoji ?? null
+  const time = new Date(m.created_at).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
+
+  return (
+    <div className={`group flex gap-2 ${mine ? 'flex-row-reverse' : ''} ${showHeader ? 'mt-3' : 'mt-0.5'}`}>
+      {!mine && (
+        <div className="w-8 shrink-0">
+          {showHeader && sender && <Link to={`/u/${sender.username}`}><Avatar profile={sender} size="sm" /></Link>}
+        </div>
+      )}
+      <div className={`flex max-w-[70%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
+        {showHeader && !mine && isGroup && <span className="mb-0.5 px-3 text-xs font-medium text-muted"><bdi>{sender?.display_name ?? '?'}</bdi></span>}
+
+        <div className={`relative flex items-center gap-1 ${mine ? 'flex-row-reverse' : ''}`}>
+          <div
+            title={fullDate(m.created_at, i18n.language)}
+            className={`overflow-hidden rounded-2xl text-[14px] leading-relaxed ${deleted ? 'border border-dashed border-line bg-transparent px-3.5 py-2 italic text-muted'
+              : mine ? 'bg-accent text-white' : 'bg-panel-2'}`}
+          >
+            {deleted ? t('chat.unsent') : (
+              <>
+                {m.reply_to && (
+                  <div className={`mx-1.5 mt-1.5 rounded-xl border-l-2 px-2.5 py-1.5 text-xs ${mine ? 'border-white/60 bg-white/10' : 'border-accent bg-black/20'}`}>
+                    <div className="font-semibold opacity-80"><bdi>{repliedSender ?? '…'}</bdi></div>
+                    <div className="line-clamp-2 opacity-80"><bdi>{replied?.deleted_at ? t('chat.unsent') : replied?.body ?? (replied?.work ? `📖 ${replied.work.title}` : '…')}</bdi></div>
+                  </div>
+                )}
+                {m.work && (
+                  <button onClick={() => openWork(m.work!)} className={`m-1.5 flex w-64 items-center gap-3 rounded-xl p-2 text-left ${mine ? 'bg-white/10' : 'bg-black/20'}`}>
+                    <div className="w-10 shrink-0"><WorkCover work={m.work} small /></div>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium"><bdi>{m.work.title}</bdi></div>
+                      <div className="truncate text-xs opacity-70">{t(`type.${m.work.type}`)}{m.work.creators[0] ? ` · ${m.work.creators[0]}` : ''}</div>
+                    </div>
+                  </button>
+                )}
+                {m.post_id && (
+                  post ? (
+                    <Link to={`/post/${post.id}`} className={`m-1.5 block w-72 rounded-xl p-2.5 text-left ${mine ? 'bg-white/10' : 'bg-black/20'}`}>
+                      <div className="mb-1 flex items-center gap-1.5 text-xs font-medium">
+                        <Avatar profile={post.author} size="sm" className="!h-5 !w-5 !text-[9px]" /><bdi>{post.author.display_name}</bdi>
+                      </div>
+                      <p className="line-clamp-3 text-xs opacity-90"><bdi>{post.body ?? post.quote_text ?? post.work?.title}</bdi></p>
+                    </Link>
+                  ) : <div className="m-1.5 w-60 rounded-xl bg-black/20 p-3 text-xs opacity-70">{post === null ? t('feed.unavailable') : '…'}</div>
+                )}
+                {m.body && <RichText text={m.body} className={`px-3.5 py-2 ${mine ? '[&_a]:text-white [&_a]:underline' : ''}`} />}
+              </>
+            )}
+          </div>
+
+          {/* Üzerine gelince araçlar */}
+          {!deleted && (
+            <div className={`relative hidden items-center gap-0.5 group-hover:flex ${picker ? '!flex' : ''}`}>
+              <ToolBtn title={t('chat.react')} onClick={() => setPicker((p) => !p)}><SmilePlus size={15} /></ToolBtn>
+              <ToolBtn title={t('chat.reply')} onClick={onReply}><CornerUpLeft size={15} /></ToolBtn>
+              {mine && m.body && <ToolBtn title={t('chat.edit')} onClick={onEdit}><Pencil size={14} /></ToolBtn>}
+              {mine && <ToolBtn title={t('chat.unsend')} onClick={onUnsend}><Undo2 size={15} /></ToolBtn>}
+              {picker && (
+                <div className={`absolute bottom-full z-20 mb-1 flex gap-0.5 rounded-full border border-line bg-panel p-1 shadow-2xl ${mine ? 'right-0' : 'left-0'}`}
+                  onMouseLeave={() => setPicker(false)}>
+                  {MESSAGE_REACTIONS.map((r) => (
+                    <button key={r} onClick={() => { setPicker(false); onReact(myReaction === r ? null : r) }}
+                      className={`grid h-8 w-8 place-items-center rounded-full text-lg transition hover:scale-125 hover:bg-panel-2 ${myReaction === r ? 'bg-accent/20' : ''}`}>{r}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {reactions.length > 0 && !deleted && (
+          <div className={`-mt-1 flex items-center gap-1 px-1 ${mine ? 'flex-row-reverse' : ''}`}>
+            {reactions.map(([emoji, users]) => (
+              <button key={emoji} onClick={() => onReact(myReaction === emoji ? null : (emoji as MessageReaction))}
+                className={`flex items-center gap-0.5 rounded-full border px-1.5 py-px text-xs ${users.includes(myId) ? 'border-accent bg-accent/20' : 'border-line bg-panel'}`}>
+                {emoji}{users.length > 1 && <span className="text-[10px] text-muted">{users.length}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {m.edited_at && !deleted && <span className="mt-0.5 px-2 text-[10px] text-muted">{t('chat.edited')}</span>}
+        <span className="mt-0.5 hidden px-2 text-[10px] text-muted group-hover:block">{time}</span>
+      </div>
+    </div>
+  )
+}
+
+function ToolBtn({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button title={title} onClick={onClick} className="grid h-7 w-7 place-items-center rounded-full text-muted transition hover:bg-panel-2 hover:text-text">
+      {children}
+    </button>
+  )
+}

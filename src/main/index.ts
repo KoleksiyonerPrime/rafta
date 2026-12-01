@@ -1,0 +1,181 @@
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, shell, Tray } from 'electron'
+import { join, resolve } from 'node:path'
+import { autoUpdater } from 'electron-updater'
+
+const PROTOCOL = 'rafta' // Google girişi ve e-posta linkleri buraya döner
+const APP_NAME = 'Rafta'
+
+let win: BrowserWindow | null = null
+let tray: Tray | null = null
+let quitting = false
+let pendingAuthUrl: string | null = null
+let trayHintShown = false
+
+// ----- Tek örnek: ikinci kez açılırsa mevcut pencere öne gelir -----
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', (_e, argv) => {
+    const url = argv.find((a) => a.startsWith(`${PROTOCOL}://`))
+    if (url) handleAuthUrl(url)
+    showWindow()
+  })
+}
+
+// ----- rafta:// protokolünü Windows'a kaydet -----
+if (process.defaultApp && process.argv.length >= 2) {
+  app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [resolve(process.argv[1])])
+} else {
+  app.setAsDefaultProtocolClient(PROTOCOL)
+}
+// Uygulama kapalıyken linke tıklandıysa ilk argümanda gelir
+pendingAuthUrl = process.argv.find((a) => a.startsWith(`${PROTOCOL}://`)) ?? null
+app.on('open-url', (e, url) => { e.preventDefault(); handleAuthUrl(url) }) // macOS (ileride)
+
+function handleAuthUrl(url: string): void {
+  if (win && !win.webContents.isLoading()) {
+    win.webContents.send('auth:callback', url)
+  } else {
+    pendingAuthUrl = url
+  }
+}
+
+function asset(name: string): string {
+  return join(app.getAppPath(), 'resources', name)
+}
+
+function showWindow(): void {
+  if (!win) return createWindow()
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function createWindow(): void {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 960,
+    minHeight: 640,
+    show: false,
+    title: APP_NAME,
+    icon: asset('icon.png'),
+    backgroundColor: '#0b0d12',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      sandbox: true,
+      // Tepsideyken de sohbet bağlantısı canlı kalsın
+      backgroundThrottling: false
+    }
+  })
+
+  win.once('ready-to-show', () => win?.show())
+
+  // Kapat düğmesi: uygulamayı kapatma, sistem tepsisine küçült
+  win.on('close', (e) => {
+    if (!quitting) {
+      e.preventDefault()
+      win?.hide()
+      if (!trayHintShown && tray && process.platform === 'win32') {
+        trayHintShown = true
+        tray.displayBalloon({
+          title: APP_NAME,
+          content: 'Uygulama sistem tepsisinde çalışmaya devam ediyor. Kapatmak için tepsi simgesine sağ tıklayın.',
+          iconType: 'info'
+        })
+      }
+    }
+  })
+  win.on('closed', () => { win = null })
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+function createTray(): void {
+  tray = new Tray(nativeImage.createFromPath(asset('tray.png')))
+  tray.setToolTip(APP_NAME)
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Aç / Open', click: showWindow },
+      { type: 'separator' },
+      { label: 'Çıkış / Quit', click: () => { quitting = true; app.quit() } }
+    ])
+  )
+  tray.on('click', showWindow)
+}
+
+// ----- Arayüzün kullandığı köprü -----
+ipcMain.handle('auth:pending', () => {
+  const url = pendingAuthUrl
+  pendingAuthUrl = null
+  return url
+})
+// Okunmamış mesaj rozeti: tepsi simgesi + görev çubuğu
+ipcMain.on('chat:badge', (_e, count: number) => {
+  if (!tray || !win) return
+  const n = Number(count) || 0
+  tray.setImage(nativeImage.createFromPath(asset(n > 0 ? 'tray-badge.png' : 'tray.png')))
+  tray.setToolTip(n > 0 ? `${APP_NAME} · ${n} okunmamış mesaj` : APP_NAME)
+  if (process.platform === 'win32') {
+    win.setOverlayIcon(n > 0 ? nativeImage.createFromPath(asset('overlay.png')) : null, n > 0 ? `${n} okunmamış mesaj` : '')
+  } else {
+    app.setBadgeCount(n)
+  }
+})
+
+// Yeni mesaj: pencere arka plandaysa Windows bildirimi göster, tıklayınca sohbeti aç
+ipcMain.on('chat:notify', (_e, msg: { title: string; body: string; conversationId: string }) => {
+  if (!win || (win.isVisible() && win.isFocused()) || !Notification.isSupported()) return
+  const n = new Notification({ title: String(msg.title).slice(0, 100), body: String(msg.body).slice(0, 200), icon: asset('icon.png'), silent: false })
+  n.on('click', () => {
+    showWindow()
+    win?.webContents.send('app:navigate', `/chat/${msg.conversationId}`)
+  })
+  n.show()
+})
+
+ipcMain.handle('shell:openExternal', (_e, url: string) => {
+  if (typeof url === 'string' && url.startsWith('https://')) return shell.openExternal(url)
+})
+
+// ----- Otomatik güncelleme (GitHub Releases) -----
+function setupAutoUpdate(): void {
+  if (!app.isPackaged) return // geliştirme modunda kapalı
+  autoUpdater.autoDownload = true
+  autoUpdater.autoInstallOnAppQuit = true // kullanıcı ertelerse bir sonraki kapanışta kurulur
+  autoUpdater.on('update-downloaded', (info) => {
+    win?.webContents.send('update:ready', info.version)
+  })
+  autoUpdater.on('error', () => { /* çevrimdışıyken vb. sessizce geç */ })
+  const check = () => autoUpdater.checkForUpdates().catch(() => {})
+  setTimeout(check, 10_000)
+  setInterval(check, 4 * 60 * 60 * 1000) // 4 saatte bir
+}
+
+ipcMain.on('update:install', () => {
+  quitting = true
+  autoUpdater.quitAndInstall(false, true)
+})
+ipcMain.handle('app:version', () => app.getVersion())
+
+app.whenReady().then(() => {
+  app.setAppUserModelId('com.rafta.app')
+  createWindow()
+  createTray()
+  setupAutoUpdate()
+})
+
+app.on('before-quit', () => { quitting = true })
+// Pencere tepside gizliyken uygulama çalışmaya devam eder
+app.on('window-all-closed', () => { /* tepside kal */ })

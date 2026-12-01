@@ -1,0 +1,38 @@
+appId: com.rafta.app
+productName: Rafta
+copyright: Copyright © 2026 Rafta
+directories:
+  output: dist
+  buildResources: resources
+# Google girişi ve e-posta linkleri rafta:// adresiyle uygulamaya döner
+protocols:
+  - name: Rafta
+    schemes: [rafta]
+files:
+  - out/**
+  - package.json
+  - resources/**
+  - '!resources/icon.svg'
+win:
+  icon: resources/icon.png
+  executableName: Rafta
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  # Klasik kurulum sihirbazı
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Rafta
+  uninstallDisplayName: Rafta
+  artifactName: Rafta-Setup-${version}.${ext}
+  installerLanguages: [tr_TR, en_US]
+  language: '1055'
+  deleteAppDataOnUninstall: false
+# Otomatik güncelleme: GitHub Releases (depo adresi git'ten okunur)
+publish:
+  - provider: github
+    releaseType: release

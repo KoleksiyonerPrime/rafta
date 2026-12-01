@@ -1,0 +1,708 @@
+{
+  "nav": {
+    "feed": "Feed",
+    "library": "My Library",
+    "discover": "Discover",
+    "chat": "Chat",
+    "profile": "Profile",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "notifications": "Notifications"
+  },
+  "status": {
+    "book": {
+      "in_progress": "Reading",
+      "completed": "Read",
+      "planned": "Want to read",
+      "dropped": "Dropped"
+    },
+    "movie": {
+      "in_progress": "Watching",
+      "completed": "Watched",
+      "planned": "Want to watch",
+      "dropped": "Dropped"
+    },
+    "series": {
+      "in_progress": "Watching",
+      "completed": "Watched",
+      "planned": "Want to watch",
+      "dropped": "Dropped"
+    }
+  },
+  "type": {
+    "book": "Book",
+    "movie": "Movie",
+    "series": "Series"
+  },
+  "typePlural": {
+    "book": "books",
+    "movie": "movies",
+    "series": "series"
+  },
+  "common": {
+    "comingSoon": "This section arrives in step {{step}}.",
+    "language": "Language",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "loading": "Loading…",
+    "close": "Close",
+    "remove": "Remove",
+    "search": "Search",
+    "back": "Back",
+    "or": "or"
+  },
+  "setup": {
+    "title": "Supabase connection missing",
+    "body": "Copy .env.example to .env in the project folder, fill in your Supabase URL and key, then restart the app."
+  },
+  "auth": {
+    "tagline": "Track what you read and watch. Share it with friends.",
+    "login": "Sign in",
+    "signup": "Sign up",
+    "google": "Continue with Google",
+    "googleWaiting": "Finish signing in with Google in your browser; you'll be brought back here automatically.",
+    "email": "Email",
+    "password": "Password",
+    "displayName": "Display name",
+    "username": "Username",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgot": "Forgot password",
+    "sendReset": "Send reset link",
+    "resetSent": "A reset link was sent to {{email}}. Open it on this computer.",
+    "checkEmail": "Almost done! Click the confirmation link sent to {{email}} on this computer.",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "passwordHint": "At least 8 characters",
+    "strength": {
+      "0": "Very weak",
+      "1": "Weak",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Strong"
+    },
+    "newPasswordTitle": "Set a new password",
+    "newPassword": "New password",
+    "passwordUpdated": "Your password was updated."
+  },
+  "username": {
+    "checking": "Checking…",
+    "available": "Available",
+    "taken": "That username is taken",
+    "invalid": "3-30 characters: letters, numbers, _ and ."
+  },
+  "onboarding": {
+    "title": "Welcome!",
+    "body": "Pick a username so your friends can find you.",
+    "continue": "Continue"
+  },
+  "profile": {
+    "edit": "Edit profile",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Unfollow",
+    "requested": "Requested",
+    "cancelRequest": "Cancel request",
+    "followers": "followers",
+    "followingCount": "following",
+    "message": "Message",
+    "private": "This account is private",
+    "privateBody": "Follow to see their books, movies and posts.",
+    "notFound": "User not found",
+    "thisYear": "In {{year}}",
+    "completed": "completed",
+    "avgRating": "Average rating",
+    "inProgress": "In progress",
+    "planned": "On the list",
+    "totalCompleted": "Total completed",
+    "topLanguages": "Top languages",
+    "favorites": "Favorites",
+    "emptyFavorite": "Empty",
+    "addFavorite": "Add favorite",
+    "goals": "{{year}} goals",
+    "goalProgress": "{{done}} / {{target}} {{unit}}",
+    "noGoals": "No goals yet.",
+    "achievements": "Achievements",
+    "achievementsSoon": "Hidden achievements are coming. Some will take a lot of reading to find…",
+    "requests": "{{count}} follow requests",
+    "accept": "Accept",
+    "decline": "Decline",
+    "joined": "Joined {{date}}",
+    "library": "Library"
+  },
+  "editProfile": {
+    "title": "Edit profile",
+    "avatar": "Profile photo",
+    "cover": "Cover photo",
+    "change": "Change",
+    "bio": "Bio",
+    "privateAccount": "Private account",
+    "privateHint": "Only followers you approve can see your library and posts.",
+    "goalsTitle": "{{year}} yearly goals",
+    "goalPlaceholder": "No goal",
+    "favoritesTitle": "Favorites showcase",
+    "favoritesHint": "4 works shown at the top of your profile.",
+    "pickFavorite": "Pick a favorite",
+    "searchCatalog": "Search the catalog (any language)…",
+    "noResults": "No results. You'll be able to add new works in the library step."
+  },
+  "lang": {
+    "tr": "Turkish",
+    "en": "English",
+    "fa": "Persian",
+    "de": "German",
+    "fr": "French",
+    "ru": "Russian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "es": "Spanish",
+    "it": "Italian",
+    "ar": "Arabic"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "You seem to be offline.",
+    "invalidLogin": "Wrong email or password.",
+    "emailNotConfirmed": "Please confirm your email first.",
+    "emailTaken": "An account with this email already exists.",
+    "weakPassword": "Password must be at least 8 characters.",
+    "rateLimit": "Too many attempts, please wait a bit.",
+    "usernameTaken": "That username is taken.",
+    "imageTooLarge": "Image is too large (max 10 MB)."
+  },
+  "library": {
+    "title": "My Library",
+    "items": "{{count}} works",
+    "add": "Add",
+    "import": "Import",
+    "all": "All",
+    "searchMine": "Search your library…",
+    "grid": "Cover view",
+    "list": "List view",
+    "sort": {
+      "updated": "Recently updated",
+      "added": "Date added",
+      "rating": "Rating",
+      "title": "Title",
+      "finished": "Date finished"
+    },
+    "empty": "Your library is empty.",
+    "emptyHint": "Search for a book, movie or series to get started.",
+    "emptyFilter": "Nothing matches this filter.",
+    "emptyOther": "Nothing added yet.",
+    "shelves": "Shelves",
+    "newShelf": "New shelf",
+    "shelfName": "Shelf name",
+    "shelfPrivate": "Private shelf",
+    "shelfPublic": "Public",
+    "deleteShelf": "Delete shelf",
+    "deleteShelfConfirm": "Delete the \"{{name}}\" shelf? The works stay in your library.",
+    "col": {
+      "title": "Work",
+      "type": "Type",
+      "status": "Status",
+      "rating": "Rating",
+      "progress": "Progress",
+      "finished": "Finished"
+    },
+    "times": "{{count}}x"
+  },
+  "entry": {
+    "status": "Status",
+    "rating": "Rating",
+    "clearRating": "Clear rating",
+    "progress": "Progress",
+    "page": "Page",
+    "episode": "Episode",
+    "of": "of {{total}}",
+    "started": "Started",
+    "finished": "Finished",
+    "readLanguage": "Which language did you read it in?",
+    "originalLanguage": "Original language",
+    "translator": "Translator",
+    "review": "Review / notes",
+    "spoilerHint": "Wrap spoilers ||like this||.",
+    "allSpoiler": "Whole review is a spoiler",
+    "favorite": "Favorite",
+    "shelves": "Shelves",
+    "share": "Share to feed",
+    "shareNote": "Add a note to the post (optional)…",
+    "delete": "Remove from library",
+    "deleteConfirm": "Remove this work from your library? Your rating and review will be deleted.",
+    "add": "Add to library",
+    "saveHint": "Ctrl+Enter to save",
+    "openSource": "Open source",
+    "pages": "{{count}} pages",
+    "episodes": "{{count}} episodes",
+    "inLibrary": "In your library",
+    "showSpoiler": "Spoiler: click to reveal",
+    "noReview": "No review.",
+    "readOnlyTitle": "{{name}}'s entry",
+    "addToMine": "Add to my library",
+    "timesCompleted": "Finished {{count}} times"
+  },
+  "search": {
+    "placeholder": "Search books, movies, series or type an ISBN…",
+    "catalog": "In the catalog",
+    "books": "Books",
+    "screen": "Movies & series",
+    "isbn": "ISBN result",
+    "noResults": "No results.",
+    "notFound": "Can't find it?",
+    "manual": "Add manually",
+    "needTmdb": "Add a TMDB key (VITE_TMDB_API_KEY) to .env to search movies and series.",
+    "error": "{{source}} is not responding right now.",
+    "hint": "↑↓ select · Enter open · Esc close",
+    "shortcut": "Search or add",
+    "minChars": "Type at least 2 characters."
+  },
+  "manual": {
+    "title": "Add a work manually",
+    "type": "Type",
+    "titleField": "Title",
+    "originalTitle": "Original title",
+    "altTitles": "Other titles",
+    "altHint": "Comma separated: titles in other languages become searchable",
+    "creators": {
+      "book": "Author(s)",
+      "movie": "Director",
+      "series": "Creator"
+    },
+    "creatorsHint": "Comma separated",
+    "year": "Year",
+    "language": "Original language",
+    "isbn": "ISBN",
+    "pages": "Pages",
+    "episodes": "Episodes",
+    "description": "Description",
+    "cover": "Cover",
+    "pickCover": "Choose cover",
+    "similar": "Similar works are already in the catalog. Is it one of these?",
+    "create": "Create and continue",
+    "invalidIsbn": "Invalid ISBN"
+  },
+  "import": {
+    "title": "Import",
+    "goodreadsHint": "Goodreads → My Books → Import and export → Export Library. Choose the downloaded CSV.",
+    "letterboxdHint": "Letterboxd → Settings → Import & Export → Export Your Data. Unzip and choose the CSVs (watched, ratings, diary, reviews, watchlist; you can pick several).",
+    "pick": "Choose CSV file",
+    "found": "{{count}} records found",
+    "start": "Start import",
+    "cancel": "Stop",
+    "progress": "{{done}} / {{total}} · {{current}}",
+    "doneTitle": "Import finished",
+    "added": "{{count}} works added",
+    "skipped": "{{count}} were already in your library",
+    "notFound": "{{count}} could not be found",
+    "failed": "{{count}} failed",
+    "ratingNote": "Ratings are converted to a 10-point scale (★★★★½ → 9). Custom shelves/tags become shelves.",
+    "needTmdb": "Letterboxd import needs a TMDB key (see README)."
+  },
+  "discover": {
+    "title": "Discover",
+    "recent": "Recently added to the catalog"
+  },
+  "feed": {
+    "title": "Feed",
+    "following": "Following",
+    "explore": "Explore",
+    "posts": "Posts",
+    "empty": "Your feed is empty.",
+    "emptyHint": "Check out Explore or follow some suggested people.",
+    "exploreEmpty": "Nothing to explore from the last two weeks.",
+    "userEmpty": "No posts yet.",
+    "loadMore": "Load more",
+    "end": "You're all caught up 🎉",
+    "unavailable": "This post is no longer available.",
+    "reposted": "{{name}} reposted",
+    "repost": "Repost",
+    "undoRepost": "Undo repost",
+    "quote": "Quote",
+    "noRepostPrivate": "Posts from private accounts can't be reposted.",
+    "react": "React",
+    "comments": "Comments",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this post?",
+    "page": "p. {{page}}",
+    "votes": "{{count}} votes",
+    "pollEnds": "ends {{when}}",
+    "pollEnded": "Poll ended",
+    "rated": "{{rating}}/10",
+    "back": "Back",
+    "postNotFound": "Post not found or you don't have access."
+  },
+  "composer": {
+    "placeholder": "What are you reading or watching? (mention with @, hide ||spoilers||)",
+    "quotePlaceholder": "Quote: what do you think about this?",
+    "addWork": "Add work",
+    "quote": "Book quote",
+    "poll": "Poll",
+    "post": "Post",
+    "quoteText": "The passage you want to quote…",
+    "page": "Page",
+    "quoteNeedsWork": "Pick a work for the quote first.",
+    "option": "Option {{n}}",
+    "addOption": "Add option",
+    "duration": "Duration",
+    "hours": {
+      "24": "1 day",
+      "72": "3 days",
+      "168": "1 week"
+    },
+    "pickWork": "Pick a work",
+    "removeWork": "Remove work",
+    "posting": "Posting…"
+  },
+  "comments": {
+    "placeholder": "Write a comment…",
+    "reply": "Reply",
+    "replyingTo": "Replying to @{{name}}",
+    "send": "Send",
+    "delete": "Delete",
+    "showReplies": "Show {{count}} replies",
+    "empty": "Be the first to comment."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications yet.",
+    "markAll": "Mark all as read",
+    "reaction": "reacted {{emoji}} to your post",
+    "comment": "commented on your post",
+    "reply": "replied to your comment",
+    "mention": "mentioned you",
+    "repost": "reposted your post",
+    "follow": "started following you",
+    "follow_request": "wants to follow you",
+    "follow_accepted": "accepted your follow request",
+    "achievement": "you earned a new achievement:"
+  },
+  "suggest": {
+    "title": "Who to follow",
+    "shared": "Also likes {{titles}}",
+    "sharedMore": "{{titles}} and {{count}} more in common",
+    "followers": "{{count}} followers",
+    "none": "No suggestions right now."
+  },
+  "chat": {
+    "title": "Chat",
+    "chats": "Chats",
+    "requests": "Requests",
+    "rooms": "Rooms",
+    "new": "New",
+    "newDirect": "New message",
+    "newGroup": "New group",
+    "newRoom": "Work discussion room",
+    "searchPeople": "Search people…",
+    "groupName": "Group name",
+    "selected": "{{count}} selected",
+    "create": "Create",
+    "empty": "No chats yet.",
+    "emptyHint": "Message a friend, start a group or join a book's room.",
+    "noRequests": "No pending requests.",
+    "pick": "Pick a chat",
+    "requestBanner": "{{name}} wants to send you a message. Accept to open the chat; decline to delete it.",
+    "groupInvite": "You were invited to this group. Join?",
+    "accept": "Accept",
+    "decline": "Decline",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "attachWork": "Send a work",
+    "editing": "Editing message",
+    "replyingTo": "Replying to {{name}}",
+    "you": "You",
+    "unsent": "This message was unsent",
+    "edited": "edited",
+    "reply": "Reply",
+    "react": "React",
+    "edit": "Edit",
+    "unsend": "Unsend",
+    "unsendConfirm": "Unsend this message for everyone?",
+    "seen": "Seen",
+    "seenBy": "Seen by {{count}}",
+    "typing": "{{name}} is typing…",
+    "online": "Online",
+    "members": "{{count}} members",
+    "roomMembers": "{{count}} people discussing",
+    "loadOlder": "Earlier messages",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "leaveRoom": "Leave room",
+    "leaveGroup": "Leave group",
+    "leaveConfirm": "Are you sure you want to leave?",
+    "settings": "Group settings",
+    "rename": "Rename",
+    "addMembers": "Add members",
+    "remove": "Remove",
+    "makeAdmin": "Make admin",
+    "removeAdmin": "Remove admin",
+    "owner": "Owner",
+    "admin": "Admin",
+    "invited": "Invited",
+    "sharedPost": "Sent a post",
+    "sharedWork": "📖 {{title}}",
+    "sendToChat": "Send in chat",
+    "sentTo": "Sent ✓",
+    "workRoom": "Discussion room",
+    "joinRoom": "Join room",
+    "openRoom": "Go to room",
+    "roomIntro": "Public discussion about {{title}}. Remember to hide spoilers ||like this||!",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "newMessage": "New message",
+    "messageFrom": "{{name}}: {{text}}"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "summary": "{{earned}} / {{total}} achievements",
+    "all": "See all",
+    "hiddenName": "???",
+    "hiddenDesc": "Hidden achievement. You'll find out when you earn it.",
+    "rarity": "{{pct}}% of users have this",
+    "earnedOn": "Earned on {{date}}",
+    "locked": "Locked",
+    "unlocked": "Achievement unlocked!",
+    "share": "Share to feed",
+    "shared": "Shared ✓",
+    "none": "No achievements yet. Keep reading and watching!",
+    "notification": "you earned a new achievement:",
+    "categories": {
+      "all": "All",
+      "milestone": "Milestones",
+      "culture": "Language & culture",
+      "secret": "Hidden",
+      "social": "Social"
+    },
+    "tiers": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "legendary": "Legendary"
+    },
+    "postText": "earned a new achievement",
+    "items": {
+      "books_1": {
+        "name": "First Page",
+        "desc": "Finish your first book."
+      },
+      "books_10": {
+        "name": "Bookworm",
+        "desc": "Finish 10 books."
+      },
+      "books_50": {
+        "name": "Library Dweller",
+        "desc": "Finish 50 books."
+      },
+      "books_100": {
+        "name": "The Hundred Club",
+        "desc": "Finish 100 books."
+      },
+      "books_500": {
+        "name": "Legendary Reader",
+        "desc": "Finish 500 books."
+      },
+      "movies_10": {
+        "name": "Cinephile",
+        "desc": "Watch 10 movies."
+      },
+      "movies_100": {
+        "name": "Popcorn Master",
+        "desc": "Watch 100 movies."
+      },
+      "movies_500": {
+        "name": "Lord of the Screen",
+        "desc": "Watch 500 movies."
+      },
+      "series_1": {
+        "name": "Just One More Episode",
+        "desc": "Finish your first series."
+      },
+      "series_10": {
+        "name": "Couch Committed",
+        "desc": "Finish 10 series."
+      },
+      "series_50": {
+        "name": "Serial Universe",
+        "desc": "Finish 50 series."
+      },
+      "pages_10k": {
+        "name": "Ten Thousand Pages",
+        "desc": "Reach 10,000 pages across finished books."
+      },
+      "pages_100k": {
+        "name": "Mountain of Pages",
+        "desc": "Read 100,000 pages in total."
+      },
+      "goal_reached": {
+        "name": "Bullseye",
+        "desc": "Complete one of your yearly goals."
+      },
+      "all_types": {
+        "name": "Jack of All Trades",
+        "desc": "Finish at least one book, one movie and one series."
+      },
+      "shelves_5": {
+        "name": "Librarian",
+        "desc": "Create 5 custom shelves."
+      },
+      "showcase": {
+        "name": "Showcase Ready",
+        "desc": "Fill all 4 slots of your favorites showcase."
+      },
+      "rated_100": {
+        "name": "Rating Machine",
+        "desc": "Rate 100 works."
+      },
+      "langs_3": {
+        "name": "Aspiring Cosmopolitan",
+        "desc": "Finish works originally in 3 different languages."
+      },
+      "langs_5": {
+        "name": "Tower of Babel",
+        "desc": "Finish works from 5 different languages."
+      },
+      "langs_10": {
+        "name": "World Tour",
+        "desc": "Finish works from 10 different languages."
+      },
+      "translated_10": {
+        "name": "Hats Off to Translators",
+        "desc": "Read 10 books in translation."
+      },
+      "original_foreign": {
+        "name": "From the Source",
+        "desc": "Read a book in its original language that isn't your own."
+      },
+      "persian_5": {
+        "name": "Hafez's Legacy",
+        "desc": "Finish 5 Persian works."
+      },
+      "turkish_10": {
+        "name": "Homegrown",
+        "desc": "Finish 10 Turkish works."
+      },
+      "classics_10": {
+        "name": "Classic Hunter",
+        "desc": "Finish 10 works over 100 years old."
+      },
+      "catalog_1": {
+        "name": "Catalog Contributor",
+        "desc": "Add a work to the catalog manually."
+      },
+      "catalog_10": {
+        "name": "Archivist",
+        "desc": "Add 10 works to the catalog manually."
+      },
+      "night_owl": {
+        "name": "Night Owl",
+        "desc": "Finish a work between midnight and 5 AM."
+      },
+      "early_bird": {
+        "name": "Early Bird",
+        "desc": "Finish a work between 5 and 7 AM."
+      },
+      "brick": {
+        "name": "Doorstopper",
+        "desc": "Finish a book longer than 1000 pages."
+      },
+      "deja_vu": {
+        "name": "Déjà vu",
+        "desc": "Finish the same work 3 times."
+      },
+      "harsh_critic": {
+        "name": "Harsh Critic",
+        "desc": "Give 10 works a rating of 3 or lower."
+      },
+      "perfect_ten": {
+        "name": "Perfect Ten",
+        "desc": "Give 10 works a perfect 10."
+      },
+      "quitter": {
+        "name": "Quitting Is a Virtue",
+        "desc": "Drop 5 works."
+      },
+      "dreamer": {
+        "name": "Dream List",
+        "desc": "Have 100 works on your list."
+      },
+      "spoiler_ninja": {
+        "name": "Spoiler Ninja",
+        "desc": "Hide a spoiler in your review."
+      },
+      "time_traveler": {
+        "name": "Time Traveler",
+        "desc": "Finish a work created before 1800."
+      },
+      "binge_day": {
+        "name": "One Sitting",
+        "desc": "Finish 3 works on the same day."
+      },
+      "endless_story": {
+        "name": "The Neverending Story",
+        "desc": "Finish a series with 100+ episodes."
+      },
+      "icebreaker": {
+        "name": "Icebreaker",
+        "desc": "Write the first message in a discussion room."
+      },
+      "short_sweet": {
+        "name": "Short and Sweet",
+        "desc": "Finish 5 books under 150 pages."
+      },
+      "first_review": {
+        "name": "First Words",
+        "desc": "Write your first review (100+ characters)."
+      },
+      "critic_25": {
+        "name": "Critic",
+        "desc": "Write 25 reviews."
+      },
+      "first_post": {
+        "name": "Hello World",
+        "desc": "Make your first post."
+      },
+      "quoter_10": {
+        "name": "Underliner",
+        "desc": "Share 10 book quotes."
+      },
+      "pollster": {
+        "name": "Pollster",
+        "desc": "Start a poll."
+      },
+      "beloved_100": {
+        "name": "Beloved",
+        "desc": "Receive 100 reactions on your posts."
+      },
+      "viral": {
+        "name": "Viral",
+        "desc": "Get 50 reactions on a single post."
+      },
+      "commenter_50": {
+        "name": "Life of the Party",
+        "desc": "Write 50 comments."
+      },
+      "followers_10": {
+        "name": "Familiar Face",
+        "desc": "Reach 10 followers."
+      },
+      "followers_100": {
+        "name": "Follower Magnet",
+        "desc": "Reach 100 followers."
+      },
+      "book_club": {
+        "name": "Book Club",
+        "desc": "Start a chat group."
+      },
+      "debater_50": {
+        "name": "Debater",
+        "desc": "Write 50 messages in discussion rooms."
+      }
+    }
+  },
+  "update": {
+    "ready": "Rafta {{version}} is ready.",
+    "restart": "Restart and update",
+    "later": "Later (installs on quit)"
+  }
+}

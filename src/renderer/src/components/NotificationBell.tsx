@@ -1,0 +1,118 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Bell, CheckCheck } from 'lucide-react'
+import Avatar from './Avatar'
+import { answerFollowRequest } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { getNotifications, markAllRead, subscribeNotifications, unreadCount, type AppNotification } from '../lib/feed'
+import { timeAgo } from '../lib/time'
+
+export default function NotificationBell() {
+  const { t, i18n } = useTranslation()
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [count, setCount] = useState(0)
+  const [items, setItems] = useState<AppNotification[] | null>(null)
+  const [answered, setAnswered] = useState<Record<string, 'accepted' | 'declined'>>({})
+
+  const refreshCount = useCallback(() => { unreadCount().then(setCount).catch(() => {}) }, [])
+
+  useEffect(() => {
+    if (!profile) return
+    refreshCount()
+    // Yeni bildirim gelince sayaç anında artar
+    return subscribeNotifications(profile.id, () => {
+      refreshCount()
+      if (open) getNotifications().then(setItems).catch(() => {})
+    })
+  }, [profile, refreshCount, open])
+
+  useEffect(() => {
+    if (!open) return
+    getNotifications().then(setItems).catch(() => setItems([]))
+    // Panel açılınca okundu say (biraz bekle ki "yeni" vurgusu görünsün)
+    const timer = setTimeout(() => markAllRead().then(() => setCount(0)).catch(() => {}), 1500)
+    return () => clearTimeout(timer)
+  }, [open])
+
+  function go(n: AppNotification) {
+    setOpen(false)
+    if (n.kind === 'achievement') navigate('/profile')
+    else if (n.post_id) navigate(`/post/${n.post_id}`)
+    else navigate(`/u/${n.actor.username}`)
+  }
+
+  async function answer(n: AppNotification, accept: boolean) {
+    await answerFollowRequest(n.actor.id, accept)
+    setAnswered((a) => ({ ...a, [n.id]: accept ? 'accepted' : 'declined' }))
+  }
+
+  const snippet = (n: AppNotification) => n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
+
+  return (
+    <>
+      <button onClick={() => setOpen((o) => !o)}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${open ? 'bg-panel-2 text-text' : 'text-muted hover:bg-panel-2/60 hover:text-text'}`}>
+        <span className="relative">
+          <Bell size={18} />
+          {count > 0 && (
+            <span className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
+              {count > 99 ? '99+' : count}
+            </span>
+          )}
+        </span>
+        {t('nav.notifications')}
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="fixed bottom-4 left-[248px] top-4 z-50 flex w-[400px] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line px-5 py-4">
+              <h2 className="font-semibold">{t('notifications.title')}</h2>
+              <button onClick={() => markAllRead().then(() => { setCount(0); setItems((cur) => cur?.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })) ?? null) })}
+                className="flex items-center gap-1 text-xs text-muted hover:text-text"><CheckCheck size={14} />{t('notifications.markAll')}</button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2">
+              {items === null ? (
+                <div className="flex flex-col gap-2 p-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-panel-2" />)}</div>
+              ) : items.length === 0 ? (
+                <p className="p-6 text-center text-sm text-muted">{t('notifications.empty')}</p>
+              ) : items.map((n) => (
+                <div key={n.id} onClick={() => go(n)}
+                  className={`flex cursor-pointer gap-3 rounded-xl p-3 transition hover:bg-panel-2 ${n.read_at ? '' : 'bg-accent/[0.07]'}`}>
+                  <Link to={`/u/${n.actor.username}`} onClick={(e) => { e.stopPropagation(); setOpen(false) }} className="relative shrink-0">
+                    <Avatar profile={n.actor} size="sm" className="!h-10 !w-10" />
+                    {n.emoji && <span className="absolute -bottom-1 -right-1 text-sm">{n.emoji}</span>}
+                  </Link>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="leading-snug">
+                      <b className="font-semibold"><bdi>{n.actor.display_name}</bdi></b>{' '}
+                      <span className="text-muted">{t(`notifications.${n.kind}`, { emoji: n.emoji ?? '' })}</span>
+                      {n.achievement_id && <b className="font-semibold"> {t(`achievements.items.${n.achievement_id}.name`)} 🏆</b>}
+                    </p>
+                    {snippet(n) && <p className="mt-0.5 truncate text-xs text-muted">“<bdi>{snippet(n)}</bdi>”</p>}
+                    <p className="mt-1 text-[11px] text-muted">{timeAgo(n.created_at, i18n.language)}</p>
+                    {n.kind === 'follow_request' && (
+                      answered[n.id] ? (
+                        <p className="mt-2 text-xs text-accent-2">{answered[n.id] === 'accepted' ? t('profile.accept') + ' ✓' : t('profile.decline') + ' ✓'}</p>
+                      ) : (
+                        <div className="mt-2 flex gap-2" onClick={(e) => e.stopPropagation()}>
+                          <button className="btn btn-primary px-3 py-1 text-xs" onClick={() => answer(n, true)}>{t('profile.accept')}</button>
+                          <button className="btn btn-ghost px-3 py-1 text-xs" onClick={() => answer(n, false)}>{t('profile.decline')}</button>
+                        </div>
+                      )
+                    )}
+                  </div>
+                  {!n.read_at && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  )
+}

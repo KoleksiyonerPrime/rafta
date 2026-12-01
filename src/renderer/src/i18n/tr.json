@@ -1,0 +1,708 @@
+{
+  "nav": {
+    "feed": "Akış",
+    "library": "Kütüphanem",
+    "discover": "Keşfet",
+    "chat": "Sohbet",
+    "profile": "Profil",
+    "settings": "Ayarlar",
+    "signOut": "Çıkış yap",
+    "notifications": "Bildirimler"
+  },
+  "status": {
+    "book": {
+      "in_progress": "Okuyorum",
+      "completed": "Okudum",
+      "planned": "Okuyacağım",
+      "dropped": "Yarım bıraktım"
+    },
+    "movie": {
+      "in_progress": "İzliyorum",
+      "completed": "İzledim",
+      "planned": "İzleyeceğim",
+      "dropped": "Yarım bıraktım"
+    },
+    "series": {
+      "in_progress": "İzliyorum",
+      "completed": "İzledim",
+      "planned": "İzleyeceğim",
+      "dropped": "Yarım bıraktım"
+    }
+  },
+  "type": {
+    "book": "Kitap",
+    "movie": "Film",
+    "series": "Dizi"
+  },
+  "typePlural": {
+    "book": "kitap",
+    "movie": "film",
+    "series": "dizi"
+  },
+  "common": {
+    "comingSoon": "Bu bölüm {{step}}. adımda gelecek.",
+    "language": "Dil",
+    "save": "Kaydet",
+    "cancel": "Vazgeç",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "loading": "Yükleniyor…",
+    "close": "Kapat",
+    "remove": "Kaldır",
+    "search": "Ara",
+    "back": "Geri",
+    "or": "veya"
+  },
+  "setup": {
+    "title": "Supabase bağlantısı eksik",
+    "body": "Proje klasöründeki .env.example dosyasını .env olarak kopyalayıp Supabase adresinizi ve anahtarınızı girin, sonra uygulamayı yeniden başlatın."
+  },
+  "auth": {
+    "tagline": "Okuduklarını, izlediklerini kaydet. Arkadaşlarınla paylaş.",
+    "login": "Giriş yap",
+    "signup": "Kayıt ol",
+    "google": "Google ile devam et",
+    "googleWaiting": "Tarayıcıda Google girişini tamamlayın, ardından buraya otomatik döneceksiniz.",
+    "email": "E-posta",
+    "password": "Şifre",
+    "displayName": "Görünen ad",
+    "username": "Kullanıcı adı",
+    "showPassword": "Şifreyi göster",
+    "hidePassword": "Şifreyi gizle",
+    "forgot": "Şifremi unuttum",
+    "sendReset": "Sıfırlama linki gönder",
+    "resetSent": "Şifre sıfırlama linki {{email}} adresine gönderildi. Linke bu bilgisayarda tıklayın.",
+    "checkEmail": "Neredeyse bitti! {{email}} adresine gönderilen doğrulama linkine bu bilgisayarda tıklayın.",
+    "noAccount": "Hesabın yok mu?",
+    "haveAccount": "Zaten hesabın var mı?",
+    "passwordHint": "En az 8 karakter",
+    "strength": {
+      "0": "Çok zayıf",
+      "1": "Zayıf",
+      "2": "Orta",
+      "3": "İyi",
+      "4": "Güçlü"
+    },
+    "newPasswordTitle": "Yeni şifre belirle",
+    "newPassword": "Yeni şifre",
+    "passwordUpdated": "Şifren güncellendi."
+  },
+  "username": {
+    "checking": "Kontrol ediliyor…",
+    "available": "Müsait",
+    "taken": "Bu kullanıcı adı alınmış",
+    "invalid": "3-30 karakter; harf, rakam, _ ve . kullanılabilir"
+  },
+  "onboarding": {
+    "title": "Hoş geldin!",
+    "body": "Arkadaşlarının seni bulabilmesi için bir kullanıcı adı seç.",
+    "continue": "Devam et"
+  },
+  "profile": {
+    "edit": "Profili düzenle",
+    "follow": "Takip et",
+    "following": "Takip ediliyor",
+    "unfollow": "Takipten çık",
+    "requested": "İstek gönderildi",
+    "cancelRequest": "İsteği geri çek",
+    "followers": "takipçi",
+    "followingCount": "takip",
+    "message": "Mesaj",
+    "private": "Bu hesap gizli",
+    "privateBody": "Kitaplarını, filmlerini ve paylaşımlarını görmek için takip et.",
+    "notFound": "Kullanıcı bulunamadı",
+    "thisYear": "{{year}} yılında",
+    "completed": "tamamlandı",
+    "avgRating": "Ortalama puan",
+    "inProgress": "Devam eden",
+    "planned": "Listede",
+    "totalCompleted": "Toplam bitirilen",
+    "topLanguages": "En çok okunan/izlenen diller",
+    "favorites": "Favoriler",
+    "emptyFavorite": "Boş",
+    "addFavorite": "Favori ekle",
+    "goals": "{{year}} hedefleri",
+    "goalProgress": "{{done}} / {{target}} {{unit}}",
+    "noGoals": "Henüz bir hedef yok.",
+    "achievements": "Başarımlar",
+    "achievementsSoon": "Gizli başarımlar yakında. Bazılarını bulmak için çok okumak gerekecek…",
+    "requests": "{{count}} takip isteği",
+    "accept": "Onayla",
+    "decline": "Reddet",
+    "joined": "{{date}} tarihinde katıldı",
+    "library": "Kütüphane"
+  },
+  "editProfile": {
+    "title": "Profili düzenle",
+    "avatar": "Profil fotoğrafı",
+    "cover": "Kapak fotoğrafı",
+    "change": "Değiştir",
+    "bio": "Hakkımda",
+    "privateAccount": "Gizli hesap",
+    "privateHint": "Kütüphaneni ve paylaşımlarını sadece onayladığın takipçiler görür.",
+    "goalsTitle": "{{year}} yıllık hedefleri",
+    "goalPlaceholder": "Hedef yok",
+    "favoritesTitle": "Favoriler vitrini",
+    "favoritesHint": "Profilinin en üstünde görünecek 4 eser.",
+    "pickFavorite": "Favori seç",
+    "searchCatalog": "Katalogda ara (her dilde)…",
+    "noResults": "Sonuç yok. Kütüphane adımında yeni eser ekleyebileceksin."
+  },
+  "lang": {
+    "tr": "Türkçe",
+    "en": "İngilizce",
+    "fa": "Farsça",
+    "de": "Almanca",
+    "fr": "Fransızca",
+    "ru": "Rusça",
+    "ja": "Japonca",
+    "ko": "Korece",
+    "es": "İspanyolca",
+    "it": "İtalyanca",
+    "ar": "Arapça"
+  },
+  "errors": {
+    "generic": "Bir şeyler ters gitti. Tekrar dener misin?",
+    "network": "İnternet bağlantısı yok gibi görünüyor.",
+    "invalidLogin": "E-posta veya şifre hatalı.",
+    "emailNotConfirmed": "Önce e-posta adresini doğrulamalısın.",
+    "emailTaken": "Bu e-posta ile zaten bir hesap var.",
+    "weakPassword": "Şifre en az 8 karakter olmalı.",
+    "rateLimit": "Çok fazla deneme yapıldı, biraz bekle.",
+    "usernameTaken": "Bu kullanıcı adı alınmış.",
+    "imageTooLarge": "Resim çok büyük (en fazla 10 MB)."
+  },
+  "library": {
+    "title": "Kütüphanem",
+    "items": "{{count}} eser",
+    "add": "Ekle",
+    "import": "İçe aktar",
+    "all": "Tümü",
+    "searchMine": "Kütüphanende ara…",
+    "grid": "Kapak görünümü",
+    "list": "Liste görünümü",
+    "sort": {
+      "updated": "Son güncellenen",
+      "added": "Eklenme tarihi",
+      "rating": "Puan",
+      "title": "Başlık",
+      "finished": "Bitirme tarihi"
+    },
+    "empty": "Kütüphanen henüz boş.",
+    "emptyHint": "Bir kitap, film veya dizi arayıp ekleyerek başla.",
+    "emptyFilter": "Bu filtreye uyan eser yok.",
+    "emptyOther": "Henüz bir şey eklememiş.",
+    "shelves": "Raflar",
+    "newShelf": "Yeni raf",
+    "shelfName": "Raf adı",
+    "shelfPrivate": "Gizli raf",
+    "shelfPublic": "Herkese açık",
+    "deleteShelf": "Rafı sil",
+    "deleteShelfConfirm": "\"{{name}}\" rafı silinsin mi? Eserler kütüphanende kalır.",
+    "col": {
+      "title": "Eser",
+      "type": "Tür",
+      "status": "Durum",
+      "rating": "Puan",
+      "progress": "İlerleme",
+      "finished": "Bitirme"
+    },
+    "times": "{{count}}. kez"
+  },
+  "entry": {
+    "status": "Durum",
+    "rating": "Puan",
+    "clearRating": "Puanı kaldır",
+    "progress": "İlerleme",
+    "page": "Sayfa",
+    "episode": "Bölüm",
+    "of": "/ {{total}}",
+    "started": "Başlama",
+    "finished": "Bitirme",
+    "readLanguage": "Hangi dilde okudun?",
+    "originalLanguage": "Orijinal dilinde",
+    "translator": "Çevirmen",
+    "review": "İnceleme / notlar",
+    "spoilerHint": "Spoiler için ||böyle|| yaz.",
+    "allSpoiler": "Tamamı spoiler içeriyor",
+    "favorite": "Favori",
+    "shelves": "Raflar",
+    "share": "Akışta paylaş",
+    "shareNote": "Paylaşıma bir not ekle (isteğe bağlı)…",
+    "delete": "Kütüphaneden kaldır",
+    "deleteConfirm": "Bu eser kütüphanenden kaldırılsın mı? Puanın ve incelemen silinir.",
+    "add": "Kütüphaneye ekle",
+    "saveHint": "Ctrl+Enter ile kaydet",
+    "openSource": "Kaynağı aç",
+    "pages": "{{count}} sayfa",
+    "episodes": "{{count}} bölüm",
+    "inLibrary": "Kütüphanende",
+    "showSpoiler": "Spoiler: göstermek için tıkla",
+    "noReview": "İnceleme yok.",
+    "readOnlyTitle": "{{name}} adlı kullanıcının kaydı",
+    "addToMine": "Kendi kütüphaneme ekle",
+    "timesCompleted": "{{count}} kez bitirildi"
+  },
+  "search": {
+    "placeholder": "Kitap, film, dizi ara veya ISBN yaz…",
+    "catalog": "Katalogda",
+    "books": "Kitaplar",
+    "screen": "Filmler ve diziler",
+    "isbn": "ISBN sonucu",
+    "noResults": "Sonuç bulunamadı.",
+    "notFound": "Aradığını bulamadın mı?",
+    "manual": "Elle ekle",
+    "needTmdb": "Film/dizi araması için .env dosyasına TMDB anahtarı (VITE_TMDB_API_KEY) eklenmeli.",
+    "error": "{{source}} şu an cevap vermiyor.",
+    "hint": "↑↓ seç · Enter aç · Esc kapat",
+    "shortcut": "Ara veya ekle",
+    "minChars": "En az 2 karakter yaz."
+  },
+  "manual": {
+    "title": "Elle eser ekle",
+    "type": "Tür",
+    "titleField": "Başlık",
+    "originalTitle": "Orijinal başlık",
+    "altTitles": "Diğer adları",
+    "altHint": "Virgülle ayır: farklı dillerdeki adlar aramada bulunur",
+    "creators": {
+      "book": "Yazar(lar)",
+      "movie": "Yönetmen",
+      "series": "Yaratıcı"
+    },
+    "creatorsHint": "Virgülle ayır",
+    "year": "Yıl",
+    "language": "Orijinal dil",
+    "isbn": "ISBN",
+    "pages": "Sayfa sayısı",
+    "episodes": "Bölüm sayısı",
+    "description": "Açıklama",
+    "cover": "Kapak",
+    "pickCover": "Kapak seç",
+    "similar": "Katalogda benzer eserler var. Bunlardan biri mi?",
+    "create": "Oluştur ve devam et",
+    "invalidIsbn": "ISBN geçersiz"
+  },
+  "import": {
+    "title": "İçe aktar",
+    "goodreadsHint": "Goodreads → My Books → Import and export → Export Library. İnen CSV dosyasını seç.",
+    "letterboxdHint": "Letterboxd → Settings → Import & Export → Export Your Data. Zip'i açıp CSV'leri seç (watched, ratings, diary, reviews, watchlist; birden çok seçebilirsin).",
+    "pick": "CSV dosyası seç",
+    "found": "{{count}} kayıt bulundu",
+    "start": "Aktarmaya başla",
+    "cancel": "Durdur",
+    "progress": "{{done}} / {{total}} · {{current}}",
+    "doneTitle": "Aktarım tamamlandı",
+    "added": "{{count}} eser eklendi",
+    "skipped": "{{count}} eser zaten kütüphanendeydi",
+    "notFound": "{{count}} eser bulunamadı",
+    "failed": "{{count}} eserde hata oluştu",
+    "ratingNote": "Puanlar 10 üzerinden çevrilir (★★★★½ → 9). Özel raflar/etiketler raf olarak oluşturulur.",
+    "needTmdb": "Letterboxd aktarımı için TMDB anahtarı gerekli (README)."
+  },
+  "discover": {
+    "title": "Keşfet",
+    "recent": "Kataloğa son eklenenler"
+  },
+  "feed": {
+    "title": "Akış",
+    "following": "Takip ettiklerin",
+    "explore": "Keşfet",
+    "posts": "Paylaşımlar",
+    "empty": "Akışın henüz boş.",
+    "emptyHint": "Keşfet sekmesine göz at ya da önerilen kişileri takip et.",
+    "exploreEmpty": "Son iki haftada keşfedilecek paylaşım yok.",
+    "userEmpty": "Henüz paylaşım yok.",
+    "loadMore": "Daha fazla",
+    "end": "Hepsi bu kadar 🎉",
+    "unavailable": "Bu paylaşım artık görüntülenemiyor.",
+    "reposted": "{{name}} yeniden paylaştı",
+    "repost": "Yeniden paylaş",
+    "undoRepost": "Yeniden paylaşımı geri al",
+    "quote": "Alıntıla",
+    "noRepostPrivate": "Gizli hesapların paylaşımları yeniden paylaşılamaz.",
+    "react": "Tepki ver",
+    "comments": "Yorumlar",
+    "delete": "Sil",
+    "deleteConfirm": "Bu paylaşım silinsin mi?",
+    "page": "s. {{page}}",
+    "votes": "{{count}} oy",
+    "pollEnds": "{{when}} bitiyor",
+    "pollEnded": "Anket sona erdi",
+    "rated": "{{rating}}/10",
+    "back": "Geri",
+    "postNotFound": "Paylaşım bulunamadı veya görüntüleme iznin yok."
+  },
+  "composer": {
+    "placeholder": "Ne okuyorsun, ne izliyorsun? (@ ile birinden bahset, ||spoiler|| gizle)",
+    "quotePlaceholder": "Alıntıla: bu konuda ne düşünüyorsun?",
+    "addWork": "Eser ekle",
+    "quote": "Kitaptan alıntı",
+    "poll": "Anket",
+    "post": "Paylaş",
+    "quoteText": "Alıntılamak istediğin pasaj…",
+    "page": "Sayfa",
+    "quoteNeedsWork": "Alıntı için önce bir eser seç.",
+    "option": "Seçenek {{n}}",
+    "addOption": "Seçenek ekle",
+    "duration": "Süre",
+    "hours": {
+      "24": "1 gün",
+      "72": "3 gün",
+      "168": "1 hafta"
+    },
+    "pickWork": "Eser seç",
+    "removeWork": "Eseri kaldır",
+    "posting": "Paylaşılıyor…"
+  },
+  "comments": {
+    "placeholder": "Yorum yaz…",
+    "reply": "Yanıtla",
+    "replyingTo": "@{{name}} kullanıcısına yanıt",
+    "send": "Gönder",
+    "delete": "Sil",
+    "showReplies": "{{count}} yanıtı göster",
+    "empty": "İlk yorumu sen yaz."
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "empty": "Henüz bildirim yok.",
+    "markAll": "Tümünü okundu say",
+    "reaction": "paylaşımına {{emoji}} tepkisi verdi",
+    "comment": "paylaşımına yorum yaptı",
+    "reply": "yorumuna yanıt verdi",
+    "mention": "senden bahsetti",
+    "repost": "paylaşımını yeniden paylaştı",
+    "follow": "seni takip etmeye başladı",
+    "follow_request": "seni takip etmek istiyor",
+    "follow_accepted": "takip isteğini kabul etti",
+    "achievement": "yeni bir başarım kazandın:"
+  },
+  "suggest": {
+    "title": "Kimi takip etmeli",
+    "shared": "{{titles}} ortak",
+    "sharedMore": "{{titles}} ve {{count}} ortak eser daha",
+    "followers": "{{count}} takipçi",
+    "none": "Şu an öneri yok."
+  },
+  "chat": {
+    "title": "Sohbet",
+    "chats": "Sohbetler",
+    "requests": "İstekler",
+    "rooms": "Odalar",
+    "new": "Yeni",
+    "newDirect": "Yeni mesaj",
+    "newGroup": "Yeni grup",
+    "newRoom": "Eser tartışma odası",
+    "searchPeople": "Kişi ara…",
+    "groupName": "Grup adı",
+    "selected": "{{count}} kişi seçildi",
+    "create": "Oluştur",
+    "empty": "Henüz sohbet yok.",
+    "emptyHint": "Bir arkadaşına mesaj at, grup kur ya da bir kitabın odasına katıl.",
+    "noRequests": "Bekleyen istek yok.",
+    "pick": "Bir sohbet seç",
+    "requestBanner": "{{name}} sana mesaj göndermek istiyor. Kabul edersen sohbet açılır; reddedersen silinir.",
+    "groupInvite": "Bu gruba davet edildin. Katılmak ister misin?",
+    "accept": "Kabul et",
+    "decline": "Reddet",
+    "placeholder": "Mesaj yaz…",
+    "send": "Gönder",
+    "attachWork": "Eser gönder",
+    "editing": "Mesajı düzenliyorsun",
+    "replyingTo": "{{name}} kullanıcısına yanıt",
+    "you": "Sen",
+    "unsent": "Bu mesaj geri alındı",
+    "edited": "düzenlendi",
+    "reply": "Yanıtla",
+    "react": "Tepki",
+    "edit": "Düzenle",
+    "unsend": "Geri al",
+    "unsendConfirm": "Mesaj herkesten geri alınsın mı?",
+    "seen": "Görüldü",
+    "seenBy": "{{count}} kişi gördü",
+    "typing": "{{name}} yazıyor…",
+    "online": "Çevrimiçi",
+    "members": "{{count}} üye",
+    "roomMembers": "{{count}} kişi tartışıyor",
+    "loadOlder": "Önceki mesajlar",
+    "mute": "Sessize al",
+    "unmute": "Sesi aç",
+    "leaveRoom": "Odadan ayrıl",
+    "leaveGroup": "Gruptan ayrıl",
+    "leaveConfirm": "Ayrılmak istediğine emin misin?",
+    "settings": "Grup ayarları",
+    "rename": "Adı değiştir",
+    "addMembers": "Üye ekle",
+    "remove": "Çıkar",
+    "makeAdmin": "Yönetici yap",
+    "removeAdmin": "Yöneticiliği al",
+    "owner": "Sahip",
+    "admin": "Yönetici",
+    "invited": "Davetli",
+    "sharedPost": "Bir paylaşım gönderdi",
+    "sharedWork": "📖 {{title}}",
+    "sendToChat": "Sohbette gönder",
+    "sentTo": "Gönderildi ✓",
+    "workRoom": "Tartışma odası",
+    "joinRoom": "Odaya katıl",
+    "openRoom": "Odaya git",
+    "roomIntro": "{{title}} hakkında herkese açık tartışma. Spoiler'ları ||böyle|| gizlemeyi unutma!",
+    "today": "Bugün",
+    "yesterday": "Dün",
+    "newMessage": "Yeni mesaj",
+    "messageFrom": "{{name}}: {{text}}"
+  },
+  "achievements": {
+    "title": "Başarımlar",
+    "summary": "{{earned}} / {{total}} başarım",
+    "all": "Tümünü gör",
+    "hiddenName": "???",
+    "hiddenDesc": "Gizli başarım. Kazanınca ne olduğunu öğreneceksin.",
+    "rarity": "Kazananlar: %{{pct}}",
+    "earnedOn": "{{date}} tarihinde kazanıldı",
+    "locked": "Kilitli",
+    "unlocked": "Yeni başarım!",
+    "share": "Akışta paylaş",
+    "shared": "Paylaşıldı ✓",
+    "none": "Henüz başarım yok. Okumaya ve izlemeye devam!",
+    "notification": "yeni bir başarım kazandın:",
+    "categories": {
+      "all": "Tümü",
+      "milestone": "Kilometre taşları",
+      "culture": "Dil ve kültür",
+      "secret": "Gizli",
+      "social": "Sosyal"
+    },
+    "tiers": {
+      "bronze": "Bronz",
+      "silver": "Gümüş",
+      "gold": "Altın",
+      "legendary": "Efsanevi"
+    },
+    "postText": "yeni bir başarım kazandı",
+    "items": {
+      "books_1": {
+        "name": "İlk Sayfa",
+        "desc": "İlk kitabını bitir."
+      },
+      "books_10": {
+        "name": "Kitap Kurdu",
+        "desc": "10 kitap bitir."
+      },
+      "books_50": {
+        "name": "Kütüphane Sakini",
+        "desc": "50 kitap bitir."
+      },
+      "books_100": {
+        "name": "Yüzler Kulübü",
+        "desc": "100 kitap bitir."
+      },
+      "books_500": {
+        "name": "Efsanevi Okur",
+        "desc": "500 kitap bitir."
+      },
+      "movies_10": {
+        "name": "Sinemasever",
+        "desc": "10 film izle."
+      },
+      "movies_100": {
+        "name": "Patlamış Mısır Ustası",
+        "desc": "100 film izle."
+      },
+      "movies_500": {
+        "name": "Perdenin Efendisi",
+        "desc": "500 film izle."
+      },
+      "series_1": {
+        "name": "Bir Bölüm Daha",
+        "desc": "İlk diziyi bitir."
+      },
+      "series_10": {
+        "name": "Koltuk Bağımlısı",
+        "desc": "10 dizi bitir."
+      },
+      "series_50": {
+        "name": "Dizi Evreni",
+        "desc": "50 dizi bitir."
+      },
+      "pages_10k": {
+        "name": "On Bin Sayfa",
+        "desc": "Bitirdiğin kitaplarda toplam 10.000 sayfaya ulaş."
+      },
+      "pages_100k": {
+        "name": "Sayfaların Dağı",
+        "desc": "Toplam 100.000 sayfa oku."
+      },
+      "goal_reached": {
+        "name": "Hedef 12'den",
+        "desc": "Bir yıllık hedefini tamamla."
+      },
+      "all_types": {
+        "name": "Her Telden",
+        "desc": "En az bir kitap, bir film ve bir dizi bitir."
+      },
+      "shelves_5": {
+        "name": "Kütüphaneci",
+        "desc": "5 özel raf oluştur."
+      },
+      "showcase": {
+        "name": "Vitrin Hazır",
+        "desc": "Favoriler vitrinindeki 4 yeri de doldur."
+      },
+      "rated_100": {
+        "name": "Puan Makinesi",
+        "desc": "100 esere puan ver."
+      },
+      "langs_3": {
+        "name": "Dünya Vatandaşı Adayı",
+        "desc": "3 farklı dilde yazılmış/çekilmiş eser bitir."
+      },
+      "langs_5": {
+        "name": "Babil Kulesi",
+        "desc": "5 farklı dilden eser bitir."
+      },
+      "langs_10": {
+        "name": "Dünya Turu",
+        "desc": "10 farklı dilden eser bitir."
+      },
+      "translated_10": {
+        "name": "Çevirmenlere Selam",
+        "desc": "10 kitabı çevirisinden oku."
+      },
+      "original_foreign": {
+        "name": "Kaynağından",
+        "desc": "Bir kitabı kendi dilin dışında, orijinal dilinde oku."
+      },
+      "persian_5": {
+        "name": "Hafız'ın Mirası",
+        "desc": "5 Farsça eser bitir."
+      },
+      "turkish_10": {
+        "name": "Yerli Malı",
+        "desc": "10 Türkçe eser bitir."
+      },
+      "classics_10": {
+        "name": "Klasik Avcısı",
+        "desc": "100 yıldan eski 10 eser bitir."
+      },
+      "catalog_1": {
+        "name": "Katalog Katkısı",
+        "desc": "Kataloğa elle bir eser ekle."
+      },
+      "catalog_10": {
+        "name": "Arşivci",
+        "desc": "Kataloğa elle 10 eser ekle."
+      },
+      "night_owl": {
+        "name": "Gece Kuşu",
+        "desc": "Gece yarısı ile sabah 5 arasında bir eser bitir."
+      },
+      "early_bird": {
+        "name": "Erkenci Kuş",
+        "desc": "Sabah 5 ile 7 arasında bir eser bitir."
+      },
+      "brick": {
+        "name": "Tuğla",
+        "desc": "1000 sayfadan uzun bir kitabı bitir."
+      },
+      "deja_vu": {
+        "name": "Déjà vu",
+        "desc": "Aynı eseri 3 kez bitir."
+      },
+      "harsh_critic": {
+        "name": "Acımasız Eleştirmen",
+        "desc": "10 esere 3 veya daha düşük puan ver."
+      },
+      "perfect_ten": {
+        "name": "Tam On",
+        "desc": "10 esere 10 puan ver."
+      },
+      "quitter": {
+        "name": "Bırakmak da Erdemdir",
+        "desc": "5 eseri yarım bırak."
+      },
+      "dreamer": {
+        "name": "Hayaller Listesi",
+        "desc": "Listende 100 eser biriktir."
+      },
+      "spoiler_ninja": {
+        "name": "Spoiler Ninjası",
+        "desc": "İncelemende bir spoiler'ı gizle."
+      },
+      "time_traveler": {
+        "name": "Zaman Yolcusu",
+        "desc": "1800 yılından önce yazılmış/yapılmış bir eser bitir."
+      },
+      "binge_day": {
+        "name": "Tek Oturuşta",
+        "desc": "Aynı gün 3 eser bitir."
+      },
+      "endless_story": {
+        "name": "Bitmeyen Hikâye",
+        "desc": "100 bölümden uzun bir diziyi bitir."
+      },
+      "icebreaker": {
+        "name": "Buzkıran",
+        "desc": "Bir tartışma odasına ilk mesajı yaz."
+      },
+      "short_sweet": {
+        "name": "Kısa ve Öz",
+        "desc": "150 sayfadan kısa 5 kitap bitir."
+      },
+      "first_review": {
+        "name": "İlk Söz",
+        "desc": "İlk incelemeni yaz (en az 100 karakter)."
+      },
+      "critic_25": {
+        "name": "Eleştirmen",
+        "desc": "25 inceleme yaz."
+      },
+      "first_post": {
+        "name": "Merhaba Dünya",
+        "desc": "İlk paylaşımını yap."
+      },
+      "quoter_10": {
+        "name": "Altını Çizen",
+        "desc": "Kitaplardan 10 alıntı paylaş."
+      },
+      "pollster": {
+        "name": "Kamuoyu",
+        "desc": "Bir anket başlat."
+      },
+      "beloved_100": {
+        "name": "Sevilen",
+        "desc": "Paylaşımların toplam 100 tepki alsın."
+      },
+      "viral": {
+        "name": "Viral",
+        "desc": "Tek bir paylaşımın 50 tepki alsın."
+      },
+      "commenter_50": {
+        "name": "Sohbetin Ruhu",
+        "desc": "50 yorum yaz."
+      },
+      "followers_10": {
+        "name": "Tanınan Yüz",
+        "desc": "10 takipçiye ulaş."
+      },
+      "followers_100": {
+        "name": "Takipçi Mıknatısı",
+        "desc": "100 takipçiye ulaş."
+      },
+      "book_club": {
+        "name": "Kitap Kulübü",
+        "desc": "Bir sohbet grubu kur."
+      },
+      "debater_50": {
+        "name": "Tartışmacı",
+        "desc": "Tartışma odalarında 50 mesaj yaz."
+      }
+    }
+  },
+  "update": {
+    "ready": "Rafta {{version}} hazır.",
+    "restart": "Yeniden başlat ve güncelle",
+    "later": "Sonra (kapatınca kurulur)"
+  }
+}

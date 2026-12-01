@@ -1,0 +1,54 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+
+// İç içe pencerelerde Esc sadece en üsttekini kapatsın
+const stack: number[] = []
+let nextId = 1
+
+export default function Modal({ title, onClose, children, wide = false, top = false, bare = false }: {
+  title?: string
+  onClose: () => void
+  children: ReactNode
+  wide?: boolean | 'xl'
+  /** komut paleti gibi üstte dursun */
+  top?: boolean
+  /** başlık çubuğu olmadan */
+  bare?: boolean
+}) {
+  const id = useRef(nextId++).current
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+
+  useEffect(() => {
+    stack.push(id)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && stack[stack.length - 1] === id) { e.preventDefault(); closeRef.current() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      stack.splice(stack.indexOf(id), 1)
+    }
+  }, [id])
+
+  const width = wide === 'xl' ? 'max-w-4xl' : wide ? 'max-w-2xl' : 'max-w-md'
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex justify-center bg-black/60 p-6 backdrop-blur-sm ${top ? 'items-start pt-[10vh]' : 'items-center'}`}
+      onMouseDown={onClose}
+    >
+      <div
+        className={`flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl ${width}`}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        {!bare && (
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="font-semibold">{title}</h2>
+            <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-panel-2 hover:text-text"><X size={18} /></button>
+          </div>
+        )}
+        <div className={bare ? 'flex min-h-0 flex-col' : 'overflow-y-auto p-5'}>{children}</div>
+      </div>
+    </div>
+  )
+}

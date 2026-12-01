@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0d12;
+  --color-panel: #12151c;
+  --color-panel-2: #191d26;
+  --color-line: #262b36;
+  --color-text: #e8eaf0;
+  --color-muted: #8b93a7;
+  --color-accent: #7c6cff;
+  --color-accent-2: #22c3a6;
+  --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); }
+
+/* Farsça/Arapça başlıklar karışık yönlü metinde doğru görünsün */
+.bidi { unicode-bidi: plaintext; }
+
+@layer components {
+  .input {
+    @apply w-full rounded-xl border border-line bg-panel-2 px-3.5 py-2.5 text-sm text-text outline-none transition placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/30;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-accent text-white hover:brightness-110; }
+  .btn-ghost { @apply border border-line bg-panel-2 text-text hover:bg-line/60; }
+  .card { @apply rounded-2xl border border-line bg-panel p-5; }
+  .label { @apply mb-1.5 block text-xs font-medium text-muted; }
+}
+
+/* Efsanevi başarımlar parıldasın */
+.achievement-shine::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.35) 50%, transparent 60%);
+  animation: shine 3.2s ease-in-out infinite;
+}
+@keyframes shine {
+  0% { transform: translateX(-60%); }
+  60%, 100% { transform: translateX(60%); }
+}
+
+/* Başarım kutlaması */
+@keyframes pop-in {
+  0% { transform: translate(-50%, -30px) scale(0.85); opacity: 0; }
+  60% { transform: translate(-50%, 4px) scale(1.03); opacity: 1; }
+  100% { transform: translate(-50%, 0) scale(1); }
+}
+.achievement-pop { animation: pop-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes confetti-fall {
+  0% { transform: translateY(-20px) rotate(0); opacity: 1; }
+  100% { transform: translateY(160px) rotate(540deg); opacity: 0; }
+}
+.confetti { position: absolute; top: 0; width: 7px; height: 11px; border-radius: 2px; animation: confetti-fall 1.6s ease-out forwards; }

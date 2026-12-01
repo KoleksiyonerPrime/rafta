@@ -1,0 +1,28 @@
+import { contextBridge, ipcRenderer } from 'electron'
+
+contextBridge.exposeInMainWorld('desktop', {
+  openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
+  /** Uygulama protokol linkiyle açıldıysa bekleyen URL */
+  takePendingAuthUrl: (): Promise<string | null> => ipcRenderer.invoke('auth:pending'),
+  setBadge: (count: number) => ipcRenderer.send('chat:badge', count),
+  notifyMessage: (msg: { title: string; body: string; conversationId: string }) => ipcRenderer.send('chat:notify', msg),
+  /** Bildirime tıklanınca uygulama içinde bir sayfaya git */
+  onNavigate: (cb: (path: string) => void) => {
+    const listener = (_e: unknown, path: string) => cb(path)
+    ipcRenderer.on('app:navigate', listener)
+    return () => { ipcRenderer.removeListener('app:navigate', listener) }
+  },
+  appVersion: (): Promise<string> => ipcRenderer.invoke('app:version'),
+  /** Yeni sürüm indirildi */
+  onUpdateReady: (cb: (version: string) => void) => {
+    const listener = (_e: unknown, v: string) => cb(v)
+    ipcRenderer.on('update:ready', listener)
+    return () => { ipcRenderer.removeListener('update:ready', listener) }
+  },
+  installUpdate: () => ipcRenderer.send('update:install'),
+  onAuthCallback: (cb: (url: string) => void) => {
+    const listener = (_e: unknown, url: string) => cb(url)
+    ipcRenderer.on('auth:callback', listener)
+    return () => { ipcRenderer.removeListener('auth:callback', listener) }
+  }
+})
