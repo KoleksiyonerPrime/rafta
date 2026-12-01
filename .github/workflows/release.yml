@@ -1,16 +1,46 @@
-# "v1.2.0" gibi bir etiket gönderilince: testler -> Windows kurulum dosyası -> GitHub Releases
-# Kurulu Rafta uygulamaları yeni sürümü buradan otomatik indirir.
+# Yayın: package.json'daki sürüm henüz yayınlanmadıysa Windows kurulum dosyasını derler ve
+# GitHub Releases'a yükler (etiketi de oluşturur). Kurulu Rafta uygulamaları yeni sürümü buradan indirir.
+# Tetikleyiciler: main'e gönderim (sürüm yükseltilmişse), "v*" etiketi veya Actions > Release > Run workflow.
 name: Release
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Bu sürüm daha önce yayınlandı mı?
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VERSION zaten yayınlanmış; atlanıyor. Yeni yayın için package.json sürümünü yükseltin."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$VERSION yayınlanacak."
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: check
+    if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
@@ -25,7 +55,8 @@ jobs:
       - run: npm test
 
   windows:
-    needs: test
+    needs: [check, test]
+    if: needs.check.outputs.release == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +79,7 @@ jobs:
           if [ -z "$VITE_TMDB_API_KEY" ]; then
             echo "::warning::VITE_TMDB_API_KEY yok: uygulamada film/dizi araması çalışmayacak."
           fi
-      - name: Derle ve yayınla
+      - name: Derle ve yayınla (v${{ needs.check.outputs.version }})
         run: npm run release
         env:
           # Depo ayarlarında: Settings -> Secrets and variables -> Actions

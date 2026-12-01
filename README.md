@@ -35,14 +35,13 @@ Kurulu Rafta uygulamaları her açılışta ve 4 saatte bir yeni sürüm olup ol
 **Bir kerelik ayar:** GitHub deposunda **Settings → Secrets and variables → Actions → New repository secret** ile şunları ekleyin:
 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_TMDB_API_KEY` (ve isteğe bağlı `VITE_GOOGLE_BOOKS_API_KEY`).
 
-**Her yeni sürümde:**
+**Her yeni sürümde:** `package.json` içindeki `version` değerini yükseltip `main`'e gönderin
+(ör. `npm version minor --no-git-tag-version` ile 1.1.0 → 1.2.0, ardından commit + `git push`).
+Release iş akışı bu sürümün henüz yayınlanmadığını görünce kurulum dosyasını derler, `v1.2.0` etiketini ve
+sürümü kendisi oluşturur. Sürüm zaten yayınlanmışsa hiçbir şey yapmaz. (Bir `v*` etiketi göndermek veya
+**Actions → Release → Run workflow** demek de aynı işi yapar.)
 
-```
-npm version minor      # 1.0.0 -> 1.1.0 (küçük düzeltme için: npm version patch)
-git push --follow-tags # etiketi gönderir, Actions kurulum dosyasını derleyip yayınlar
-```
-
-İlerleme deponun **Actions** sekmesinde görünür; bittiğinde **Releases** sayfasında `Rafta-Setup-1.1.0.exe` olur.
+İlerleme deponun **Actions** sekmesinde görünür; bittiğinde **Releases** sayfasında `Rafta-Setup-1.2.0.exe` olur.
 Arkadaşlarınız ilk kurulumu oradan indirir, sonraki sürümler kendiliğinden gelir.
 
 > **SmartScreen uyarısı:** Kurulum dosyası dijital olarak imzalanmadığı için Windows ilk çalıştırmada
