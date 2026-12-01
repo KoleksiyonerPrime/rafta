@@ -55,8 +55,11 @@
     "or": "or"
   },
   "setup": {
-    "title": "Supabase connection missing",
-    "body": "Copy .env.example to .env in the project folder, fill in your Supabase URL and key, then restart the app."
+    "title": "Supabase connection not configured",
+    "missing": "This build has no Supabase URL or key.",
+    "bad_url": "The Supabase URL is invalid. It should look like \"https://xxxx.supabase.co\".",
+    "bad_key": "The Supabase key is invalid. Use the \"anon public\" (or \"publishable\") key.",
+    "body": "Developer note: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env (or GitHub > Settings > Secrets and variables > Actions) to the real values from Supabase > Project Settings > API, then rebuild."
   },
   "auth": {
     "tagline": "Track what you read and watch. Share it with friends.",

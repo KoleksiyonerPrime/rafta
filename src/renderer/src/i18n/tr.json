@@ -55,8 +55,11 @@
     "or": "veya"
   },
   "setup": {
-    "title": "Supabase bağlantısı eksik",
-    "body": "Proje klasöründeki .env.example dosyasını .env olarak kopyalayıp Supabase adresinizi ve anahtarınızı girin, sonra uygulamayı yeniden başlatın."
+    "title": "Supabase bağlantısı ayarlanmamış",
+    "missing": "Supabase adresi veya anahtarı bu sürüme eklenmemiş.",
+    "bad_url": "Supabase adresi geçerli değil. \"https://xxxx.supabase.co\" biçiminde olmalı.",
+    "bad_key": "Supabase anahtarı geçerli değil. \"anon public\" (veya \"publishable\") anahtarı kullanılmalı.",
+    "body": "Geliştirici notu: .env dosyasında (veya GitHub > Settings > Secrets and variables > Actions altında) VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY değerlerine Supabase > Project Settings > API sayfasındaki gerçek değerler girilmeli, sonra uygulama yeniden derlenmeli."
   },
   "auth": {
     "tagline": "Okuduklarını, izlediklerini kaydet. Arkadaşlarınla paylaş.",

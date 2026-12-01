@@ -1,18 +1,29 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+const url = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').trim()
+const anonKey = ((import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '').trim()
 
-export const isSupabaseConfigured = Boolean(url && anonKey)
+/** Ayar sorunu varsa neden (kurulum ekranında gösterilir); yoksa null */
+export const configProblem: 'missing' | 'bad_url' | 'bad_key' | null =
+  !url || !anonKey ? 'missing'
+  : !/^https?:\/\/[^\s/]+\.[^\s/]+/.test(url) ? 'bad_url'
+  // eski anahtarlar JWT (eyJ...), yeniler "sb_publishable_..."; gizli (secret/service_role) anahtarlar asla kullanılmaz
+  : !/^(eyJ[\w-]+\.[\w-]+\.[\w-]+|sb_publishable_[\w-]+)$/.test(anonKey) ? 'bad_key'
+  : null
+
+export const isSupabaseConfigured = configProblem === null
 
 /** Google girişi, e-posta doğrulama ve şifre sıfırlama linkleri uygulamaya buradan döner */
 export const AUTH_REDIRECT = 'rafta://auth-callback'
 
-export const supabase = createClient(url ?? 'http://localhost', anonKey ?? 'missing', {
-  auth: {
-    flowType: 'pkce',
-    persistSession: true, // otomatik giriş: oturum Electron'un yerel deposunda saklanır
-    autoRefreshToken: true,
-    detectSessionInUrl: false
-  }
-})
+// Ayar geçersizken istemci oluşturulmaz (geçersiz adres kütüphanede hata fırlatıp uygulamayı boş bırakıyordu)
+export const supabase: SupabaseClient = isSupabaseConfigured
+  ? createClient(url, anonKey, {
+      auth: {
+        flowType: 'pkce',
+        persistSession: true, // otomatik giriş: oturum Electron'un yerel deposunda saklanır
+        autoRefreshToken: true,
+        detectSessionInUrl: false
+      }
+    })
+  : (null as unknown as SupabaseClient)

@@ -12,7 +12,7 @@ import PostPage from './pages/PostPage'
 import ChatPage from './pages/ChatPage'
 import ShopPage from './pages/ShopPage'
 import SettingsPage from './pages/SettingsPage'
-import { isSupabaseConfigured } from './lib/supabase'
+import { configProblem, isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
 import { APP_NAME } from './config'
 
@@ -63,7 +63,8 @@ export default function App() {
       <div className="grid h-full place-items-center p-8">
         <div className="max-w-md rounded-2xl border border-line bg-panel p-8">
           <h1 className="mb-2 text-xl font-semibold">{t('setup.title')}</h1>
-          <p className="text-muted">{t('setup.body')}</p>
+          <p className="text-muted">{t(`setup.${configProblem}`)}</p>
+          <p className="mt-3 text-xs text-muted">{t('setup.body')}</p>
         </div>
       </div>
     )

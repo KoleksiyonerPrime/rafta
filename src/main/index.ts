@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, shell, Tray } from 'electron'
 import { join, resolve } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 
@@ -72,6 +72,7 @@ function createWindow(): void {
   })
 
   win.once('ready-to-show', () => win?.show())
+  watchForBlankScreen(win)
 
   // Kapat düğmesi: uygulamayı kapatma, sistem tepsisine küçült
   win.on('close', (e) => {
@@ -100,6 +101,36 @@ function createWindow(): void {
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+// ----- Son güvenlik ağı: arayüz çökerse veya boş kalırsa kullanıcıya açıkça söyle -----
+function watchForBlankScreen(w: BrowserWindow): void {
+  let lastError = ''
+  w.webContents.on('console-message', (event) => {
+    if (event.level === 'error') lastError = event.message.slice(0, 500)
+  })
+  const report = (reason: string) => {
+    if (!w.isDestroyed() && !w.isVisible()) w.show()
+    const choice = dialog.showMessageBoxSync(w, {
+      type: 'error',
+      title: APP_NAME,
+      message: 'Rafta açılamadı / Rafta could not start',
+      detail: `${reason}${lastError ? `\n\n${lastError}` : ''}`,
+      buttons: ['Yeniden dene / Retry', 'Kapat / Quit'],
+      defaultId: 0
+    })
+    if (choice === 0) w.webContents.reload()
+    else { quitting = true; app.quit() }
+  }
+  w.webContents.on('render-process-gone', (_e, d) => report(`Arayüz süreci kapandı: ${d.reason}`))
+  w.webContents.on('did-fail-load', (_e, code, desc) => { if (code !== -3) report(`Sayfa yüklenemedi: ${desc} (${code})`) })
+  w.webContents.on('did-finish-load', () => {
+    setTimeout(async () => {
+      if (w.isDestroyed()) return
+      const empty = await w.webContents.executeJavaScript("!document.getElementById('root')?.childElementCount").catch(() => false)
+      if (empty) report('Arayüz yüklenemedi (boş ekran).')
+    }, 6000)
+  })
 }
 
 function createTray(): void {

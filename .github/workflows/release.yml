@@ -80,6 +80,17 @@ jobs:
             echo "::error::VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY eksik. Depoda Settings > Secrets and variables > Actions bölümünden ekleyip bu işi 'Re-run' ile yeniden çalıştırın."
             exit 1
           fi
+          # Biçim kontrolü: değer yerine adın yazılması gibi hatalar boş ekranlı bir sürüm yayınlatmasın
+          VITE_SUPABASE_URL="$(printf '%s' "$VITE_SUPABASE_URL" | tr -d '[:space:]')"
+          VITE_SUPABASE_ANON_KEY="$(printf '%s' "$VITE_SUPABASE_ANON_KEY" | tr -d '[:space:]')"
+          if ! [[ "$VITE_SUPABASE_URL" =~ ^https?://[^[:space:]/]+\.[^[:space:]/]+/?$ ]]; then
+            echo "::error::VITE_SUPABASE_URL geçerli bir adres değil (ör. https://abcdefgh.supabase.co olmalı). Secret'ın 'Value' kutusuna adını değil, Supabase > Project Settings > API sayfasındaki 'Project URL' değerini yapıştırın."
+            exit 1
+          fi
+          if ! [[ "$VITE_SUPABASE_ANON_KEY" =~ ^(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)$ ]]; then
+            echo "::error::VITE_SUPABASE_ANON_KEY geçerli bir anahtar değil. Supabase > Project Settings > API sayfasındaki 'anon public' (eyJ... ile başlar) veya 'publishable' (sb_publishable_ ile başlar) anahtarını yapıştırın. 'service_role' / 'secret' anahtarını ASLA kullanmayın."
+            exit 1
+          fi
           if [ -z "$VITE_TMDB_API_KEY" ]; then
             echo "::warning::VITE_TMDB_API_KEY yok: uygulamada film/dizi araması çalışmayacak."
           fi
