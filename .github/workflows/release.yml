@@ -24,14 +24,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: v
-        name: Bu sürüm daha önce yayınlandı mı?
+        name: Bu sürüm eksiksiz yayınlandı mı?
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "v$VERSION zaten yayınlanmış; atlanıyor. Yeni yayın için package.json sürümünü yükseltin."
+          # Yayınlanmış ve içinde .exe + latest.yml (otomatik güncelleme) varsa tamamdır
+          DONE=$(gh release view "v$VERSION" --json isDraft,assets \
+                   -q '(.isDraft | not) and ([.assets[].name] | any(endswith(".exe"))) and ([.assets[].name] | index("latest.yml") != null)' 2>/dev/null || echo false)
+          if [ "$DONE" = "true" ]; then
+            echo "v$VERSION zaten eksiksiz yayınlanmış; atlanıyor. Yeni yayın için package.json sürümünü yükseltin."
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
             echo "v$VERSION yayınlanacak."
@@ -79,7 +83,19 @@ jobs:
           if [ -z "$VITE_TMDB_API_KEY" ]; then
             echo "::warning::VITE_TMDB_API_KEY yok: uygulamada film/dizi araması çalışmayacak."
           fi
-      - name: Derle ve yayınla (v${{ needs.check.outputs.version }})
+      - name: Taslak sürümü hazırla (v${{ needs.check.outputs.version }})
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          # Yarım kalmış bir yayın varsa temizle (etiket kalır), sonra boş bir taslak aç.
+          # Dosyalar taslağa yüklenir; böylece aynı anda birden çok yükleme sürümü oluşturmaya çalışmaz.
+          if gh release view "v$VERSION" >/dev/null 2>&1; then gh release delete "v$VERSION" --yes; fi
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Rafta $VERSION" \
+            --notes "Windows için Rafta $VERSION. Kurmak için Rafta-Setup-$VERSION.exe dosyasını indirin; kurulu uygulamalar kendiliğinden güncellenir."
+      - name: Derle ve yükle
         run: npm run release
         env:
           # Depo ayarlarında: Settings -> Secrets and variables -> Actions
@@ -88,3 +104,12 @@ jobs:
           VITE_TMDB_API_KEY: ${{ secrets.VITE_TMDB_API_KEY }}
           VITE_GOOGLE_BOOKS_API_KEY: ${{ secrets.VITE_GOOGLE_BOOKS_API_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Yayınla
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release view "v$VERSION" --json assets -q '.assets[].name'
+          gh release edit "v$VERSION" --draft=false --latest

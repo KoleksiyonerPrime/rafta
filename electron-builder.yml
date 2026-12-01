@@ -35,4 +35,4 @@ nsis:
 # Otomatik güncelleme: GitHub Releases (depo adresi git'ten okunur)
 publish:
   - provider: github
-    releaseType: release
+    releaseType: draft   # iş akışı taslağı açar, dosyalar yüklenince yayınlar
