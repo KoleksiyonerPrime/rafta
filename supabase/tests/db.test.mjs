@@ -541,4 +541,73 @@ await expectFail('sahip olunmayan duvar kağıdı kullanılamaz', () => as(pl.id
 await expectFail('geçersiz tema reddedildi', () => as(pl.id, () => q(`update profiles set ui_theme='hacker' where id=$1`, [pl.id])))
 await as(sara.id, async () => check('başkasının duvar kağıdı profilinde görünür', (await q(`select profile_wallpaper from profiles where id=$1`, [pl.id]))[0].profile_wallpaper === 'aurora'))
 await as(sara.id, async () => check('başkasının puan geçmişi görünmez', (await q(`select * from point_events where user_id=$1`, [pl.id])).length === 0))
+
+// ================= Güvenlik =================
+console.log('--- Güvenlik')
+const [atk] = await q(`insert into auth.users (email, raw_user_meta_data) values ('atk@x.com', '{"username":"saldirgan"}') returning id`)
+const [vic] = await q(`insert into auth.users (email, raw_user_meta_data) values ('vic@x.com', '{"username":"kurban"}') returning id`)
+const rowsOrThrow = async (p) => { const r = await p; if (!r.length) throw new Error('0 satır'); return r }
+
+await expectFail('başkası adına sahte bildirim (rpc notify) kapalı', () => as(atk.id, () => q(`select notify($1, $2, 'follow')`, [vic.id, vic.id])))
+await expectFail('takip ilişkisi sorgulama (rpc can_view_user_as) kapalı', () => as(atk.id, () => q(`select can_view_user_as($1, $2)`, [vic.id, atk.id])))
+await expectFail('başkasının ölçümleri (rpc achievement_metrics) kapalı', () => as(atk.id, () => q(`select achievement_metrics($1)`, [vic.id])))
+await expectFail('giriş yapmadan fonksiyon çağrılamaz (check_achievements)', async () => {
+  await db.exec(`select set_config('request.jwt.claim.sub', '', false); set role anon`)
+  try { await q(`select * from check_achievements()`) } finally { await db.exec('reset role') }
+})
+await db.exec(`select set_config('request.jwt.claim.sub', '', false); set role anon`)
+check('giriş yapmadan kullanıcı adı kontrolü hâlâ çalışıyor', (await q(`select is_username_available('yepyeni') as a`))[0].a === true)
+await db.exec('reset role')
+
+const [{ id: apost }] = await as(atk.id, () => q(`insert into posts (body, created_at) values ('merhaba', '2099-01-01') returning id, created_at`))
+check('paylaşım tarihi sunucudan (2099 yazılamaz)', new Date((await q(`select created_at from posts where id=$1`, [apost]))[0].created_at).getFullYear() < 2099)
+await expectFail('paylaşım tarihi sonradan değiştirilemez', () => as(atk.id, () => q(`update posts set created_at = '2099-01-01' where id=$1`, [apost])))
+await expectFail('kazanılmamış başarım sonradan paylaşıma eklenemez', () => as(atk.id, () => q(`update posts set achievement_id = 'books_500' where id=$1`, [apost])))
+await expectFail('yeniden paylaşım hedefi sonradan değiştirilemez', () => as(atk.id, () => q(`update posts set repost_of = $2 where id=$1`, [apost, aliPost])))
+await as(atk.id, () => q(`update posts set body = 'düzenlendi' where id=$1`, [apost]))
+check('paylaşım metni düzenlenebiliyor', (await q(`select body from posts where id=$1`, [apost]))[0].body === 'düzenlendi')
+
+const atkWork = await as(atk.id, async () => (await q(`select upsert_external_work('{"type":"book","title":"X","source":"tmdb","external_id":"sec1","cover_url":"https://evil.example/pixel.gif"}') as id`))[0].id)
+check('izleme pikseli kapak olarak kaydedilmedi', (await q(`select cover_url from works where id=$1`, [atkWork]))[0].cover_url === null)
+const [manualBad] = await as(atk.id, () => q(`insert into works (type, title, cover_url, created_by) values ('book', 'Y', 'http://evil.example/x.png', $1) returning cover_url`, [atk.id]))
+check('elle eklenen eserde yabancı kapak adresi atıldı (eser kapaksız kaydedildi)', manualBad.cover_url === null)
+await expectFail('profil fotoğrafına yabancı adres yazılamaz', () => as(atk.id, () => q(`update profiles set avatar_url = 'https://evil.example/me.png' where id=$1`, [atk.id])))
+await as(atk.id, () => q(`update profiles set avatar_url = 'https://abcd.supabase.co/storage/v1/object/public/avatars/x/avatar.webp' where id=$1`, [atk.id]))
+check('kendi depolamamızdaki fotoğraf kabul edildi', true)
+const [gu] = await q(`insert into auth.users (email, raw_user_meta_data) values ('g@x.com', '{"full_name":"G","avatar_url":"https://evil.example/p.png"}') returning id`)
+check('Google kaydında yabancı fotoğraf atlandı, kayıt bozulmadı', (await q(`select avatar_url from profiles where id=$1`, [gu.id]))[0].avatar_url === null)
+
+await expectFail('"Gece Kuşu" için bitirme saati elle yazılamaz', () => as(atk.id, () => q(`insert into library_entries (work_id, status, completed_at) values ($1, 'completed', '2026-01-01T01:00:00Z')`, [atkWork])))
+await as(atk.id, () => q(`insert into library_entries (work_id, status, rating) values ($1, 'completed', 8)
+                          on conflict (user_id, work_id) do update set status = excluded.status, rating = excluded.rating, user_id = excluded.user_id, work_id = excluded.work_id`, [atkWork]))
+check('uygulamanın kaydetme yöntemi (upsert) hâlâ çalışıyor', (await q(`select rating from library_entries where work_id=$1 and user_id=$2`, [atkWork, atk.id]))[0].rating === 8)
+await expectFail('tekrar sayısı şişirilemez (Déjà vu)', () => as(atk.id, () => q(`update library_entries set times_completed = 999 where work_id=$1`, [atkWork])))
+await expectFail('profil oluşturulma tarihi değiştirilemez', () => as(atk.id, () => q(`update profiles set created_at = '2000-01-01' where id=$1`, [atk.id])))
+
+// Spam
+let sent = 0
+await as(atk.id, async () => { try { for (let i = 0; i < 30; i++) { await q(`insert into posts (body) values ('spam ' || $1)`, [i]); sent++ } } catch { /* sınır */ } })
+check(`dakikada en fazla 10 paylaşım (${sent + 1} gönderilebildi: 1 önceki + ${sent})`, sent + 1 === 10)
+let msgs = 0
+const spamConv = await as(atk.id, async () => (await q(`select start_direct_conversation($1) as c`, [vic.id]))[0].c)
+await as(atk.id, async () => { try { for (let i = 0; i < 50; i++) { await q(`insert into messages (conversation_id, body) values ($1, 'spam')`, [spamConv]); msgs++ } } catch (e) { if (!String(e.message).includes('rate limit')) throw e } })
+check(`dakikada en fazla 30 mesaj (${msgs})`, msgs === 30)
+await expectFail('sınır aşılınca açık hata mesajı', () => as(atk.id, () => q(`insert into post_comments (post_id, body) select $1, 'x' from generate_series(1, 25)`, [apost])))
+
+// Genel denetim: yeni eklenen her şey için otomatik kontrol
+const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
+check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)
+const badDefiner = await q(`select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
+                              and not exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%')`)
+check(`tüm yetkili (security definer) fonksiyonlarda search_path sabit${badDefiner.length ? ': EKSİK ' + badDefiner.map(r => r.proname) : ''}`, badDefiner.length === 0)
+const anonFns = await q(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
+                           and has_function_privilege('anon', p.oid, 'execute')`)
+check(`giriş yapmadan çağrılabilen tek fonksiyon kullanıcı adı kontrolü (${anonFns.map(r => r.proname)})`, anonFns.length === 1 && anonFns[0].proname === 'is_username_available')
+const anonTables = await q(`select table_name from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public' and privilege_type in ('INSERT','UPDATE','DELETE')`)
+const anonWritable = []
+for (const { table_name } of anonTables) {
+  const pol = await q(`select 1 from pg_policies where schemaname='public' and tablename=$1 and ('anon' = any(roles) or 'public' = any(roles)) and cmd <> 'SELECT'`, [table_name])
+  if (pol.length) anonWritable.push(table_name)
+}
+check(`giriş yapmadan hiçbir tabloya yazılamaz${anonWritable.length ? ': ' + anonWritable : ''}`, anonWritable.length === 0)
 console.log(process.exitCode ? 'BAZI TESTLER BAŞARISIZ' : 'TÜM TESTLER GEÇTİ')

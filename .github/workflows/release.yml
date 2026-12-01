@@ -69,30 +69,42 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Supabase anahtarlarını kontrol et
+      - name: Anahtarları kontrol et
         shell: bash
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_TMDB_API_KEY: ${{ secrets.VITE_TMDB_API_KEY }}
+          TMDB_SECRET: ${{ secrets.VITE_TMDB_API_KEY }}
+          GOOGLE_BOOKS_SECRET: ${{ secrets.VITE_GOOGLE_BOOKS_API_KEY }}
         run: |
-          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
-            echo "::error::VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY eksik. Depoda Settings > Secrets and variables > Actions bölümünden ekleyip bu işi 'Re-run' ile yeniden çalıştırın."
+          # Supabase adresi ve herkese açık anahtar depodaki .env.production dosyasından gelir.
+          # Biçim kontrolü: yanlış bir değer boş ekranlı bir sürüm yayınlatmasın.
+          url="$(grep -E '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2- | tr -d '[:space:]')"
+          key="$(grep -E '^VITE_SUPABASE_ANON_KEY=' .env.production | cut -d= -f2- | tr -d '[:space:]')"
+          if ! [[ "$url" =~ ^https://[a-z0-9]+\.supabase\.co$ ]]; then
+            echo "::error::.env.production içindeki VITE_SUPABASE_URL geçerli değil (https://<proje>.supabase.co olmalı)."
             exit 1
           fi
-          # Biçim kontrolü: değer yerine adın yazılması gibi hatalar boş ekranlı bir sürüm yayınlatmasın
-          VITE_SUPABASE_URL="$(printf '%s' "$VITE_SUPABASE_URL" | tr -d '[:space:]')"
-          VITE_SUPABASE_ANON_KEY="$(printf '%s' "$VITE_SUPABASE_ANON_KEY" | tr -d '[:space:]')"
-          if ! [[ "$VITE_SUPABASE_URL" =~ ^https?://[^[:space:]/]+\.[^[:space:]/]+/?$ ]]; then
-            echo "::error::VITE_SUPABASE_URL geçerli bir adres değil (ör. https://abcdefgh.supabase.co olmalı). Secret'ın 'Value' kutusuna adını değil, Supabase > Project Settings > API sayfasındaki 'Project URL' değerini yapıştırın."
+          if ! [[ "$key" =~ ^(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)$ ]]; then
+            echo "::error::.env.production içindeki VITE_SUPABASE_ANON_KEY geçerli değil. 'service_role' / 'secret' anahtarı ASLA kullanılmamalı."
             exit 1
           fi
-          if ! [[ "$VITE_SUPABASE_ANON_KEY" =~ ^(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)$ ]]; then
-            echo "::error::VITE_SUPABASE_ANON_KEY geçerli bir anahtar değil. Supabase > Project Settings > API sayfasındaki 'anon public' (eyJ... ile başlar) veya 'publishable' (sb_publishable_ ile başlar) anahtarını yapıştırın. 'service_role' / 'secret' anahtarını ASLA kullanmayın."
+          if [[ "$key" == eyJ* ]] && printf '%s' "$key" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -q '"role":"service_role"'; then
+            echo "::error::.env.production içinde service_role anahtarı var! Hemen Supabase'den yenileyin."
             exit 1
           fi
-          if [ -z "$VITE_TMDB_API_KEY" ]; then
-            echo "::warning::VITE_TMDB_API_KEY yok: uygulamada film/dizi araması çalışmayacak."
+          # İsteğe bağlı anahtarlar: biçimi yanlışsa (ör. değer yerine adı yazılmışsa) hiç kullanılmaz
+          tmdb="$(printf '%s' "$TMDB_SECRET" | tr -d '[:space:]')"
+          if [[ "$tmdb" =~ ^([0-9a-f]{32}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$ ]]; then
+            echo "::add-mask::$tmdb"
+            echo "VITE_TMDB_API_KEY=$tmdb" >> "$GITHUB_ENV"
+          else
+            echo "::warning::VITE_TMDB_API_KEY yok veya geçersiz: bu sürümde film/dizi araması çalışmayacak."
+          fi
+          gb="$(printf '%s' "$GOOGLE_BOOKS_SECRET" | tr -d '[:space:]')"
+          if [[ "$gb" =~ ^AIza[0-9A-Za-z_-]{35}$ ]]; then
+            echo "::add-mask::$gb"
+            echo "VITE_GOOGLE_BOOKS_API_KEY=$gb" >> "$GITHUB_ENV"
+          elif [ -n "$gb" ]; then
+            echo "::warning::VITE_GOOGLE_BOOKS_API_KEY geçersiz, kullanılmıyor (kitap araması anahtarsız da çalışır)."
           fi
       - name: Taslak sürümü hazırla (v${{ needs.check.outputs.version }})
         shell: bash
@@ -109,11 +121,7 @@ jobs:
       - name: Derle ve yükle
         run: npm run release
         env:
-          # Depo ayarlarında: Settings -> Secrets and variables -> Actions
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_TMDB_API_KEY: ${{ secrets.VITE_TMDB_API_KEY }}
-          VITE_GOOGLE_BOOKS_API_KEY: ${{ secrets.VITE_GOOGLE_BOOKS_API_KEY }}
+          # Supabase değerleri .env.production'dan; TMDB / Google Books bir önceki adımdan
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Yayınla
         shell: bash
