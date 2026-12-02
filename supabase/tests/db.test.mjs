@@ -437,6 +437,9 @@ check(`başarım bildirimleri (${achN.length})`, achN.length === got.length)
 await q(`update profiles set timezone = 'Mars/Olympus' where id=$1`, [kaan.id])
 check('geçersiz saat dilimi yok sayıldı', (await q(`select timezone from profiles where id=$1`, [kaan.id]))[0].timezone === null)
 await q(`update profiles set timezone = 'Asia/Tehran' where id=$1`, [kaan.id])
+// Testin saatine bağlı kalmasın: önceki bitirmeleri öğlene çek, erken kazanılmış Gece Kuşu'nu sil
+await q(`update library_entries set completed_at = date_trunc('day', completed_at) + interval '9 hours' where user_id=$1 and completed_at is not null`, [kaan.id])
+await q(`delete from user_achievements where user_id=$1 and achievement_id='night_owl'`, [kaan.id])
 const nightWork = await as(kaan.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'movie', title: 'Gece Filmi', creators: ['Y'], year: 2020, source: 'tmdb', external_id: 'movie:1' }]))[0].id)
 await as(kaan.id, () => q(`insert into library_entries (work_id, status) values ($1, 'completed')`, [nightWork]))
 await q(`update library_entries set completed_at = '2026-11-30T23:30:00Z' where work_id=$1 and user_id=$2`, [nightWork, kaan.id]) // Tahran'da 03:00
