@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { prepareImage } from './image'
 import { emitLibraryChanged } from './events'
-import { withTmdbDetails, type ExternalWork } from './external'
+import { withDetails, type ExternalWork } from './external'
 import type { LibraryEntry, LibraryItem, Shelf, Work, WorkType } from './types'
 
 async function myId(): Promise<string> {
@@ -40,8 +40,8 @@ export async function getWork(id: string): Promise<Work> {
 /** Dış kaynaktan gelen eseri kataloğa ekler (varsa mevcut olanı döndürür) */
 export async function ensureWork(w: Work | ExternalWork, uiLang: string): Promise<Work> {
   if (!isExternal(w)) return w
-  const full = await withTmdbDetails(w, uiLang).catch(() => w)
-  const { needsDetails: _skip, ...payload } = full
+  const full = await withDetails(w, uiLang).catch(() => w)
+  const { needsDetails: _skip, creatorIds: _ids, tvmazeId: _tv, ...payload } = full
   const { data, error } = await supabase.rpc('upsert_external_work', { w: payload })
   if (error) throw error
   return getWork(data as string)

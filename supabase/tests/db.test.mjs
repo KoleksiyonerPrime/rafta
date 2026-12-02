@@ -594,6 +594,20 @@ await as(atk.id, async () => { try { for (let i = 0; i < 50; i++) { await q(`ins
 check(`dakikada en fazla 30 mesaj (${msgs})`, msgs === 30)
 await expectFail('sınır aşılınca açık hata mesajı', () => as(atk.id, () => q(`insert into post_comments (post_id, body) select $1, 'x' from generate_series(1, 25)`, [apost])))
 
+// Film/dizi kaynakları: Wikidata ve TVmaze (afişler Vikipedi/Commons ve TVmaze'den)
+console.log('--- Wikidata / TVmaze')
+const wdFilm = await as(vic.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'movie', title: 'Bir Ayrılık', original_title: 'جدایی نادر از سیمین',
+  alt_titles: ['A Separation'], original_language: 'fa', creators: ['Asghar Farhadi'], year: 2011, source: 'wikidata', external_id: 'Q640561',
+  cover_url: 'https://upload.wikimedia.org/wikipedia/en/4/41/A_Separation_%282011_film_poster%29.png' }]))[0].id)
+const tvShow = await as(vic.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'series', title: 'Muhteşem Yüzyıl', alt_titles: [],
+  original_language: 'tr', creators: [], year: 2011, episode_count: 139, source: 'tvmaze', external_id: '1234',
+  cover_url: 'https://static.tvmaze.com/uploads/images/medium_portrait/1/1.jpg' }]))[0].id)
+const commons = await as(vic.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'movie', title: 'Nosferatu', alt_titles: [], creators: [],
+  source: 'wikidata', external_id: 'Q151895', cover_url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Nosferatu.jpg?width=342' }]))[0].id)
+const covers = await q(`select source::text, cover_url from works where id = any($1) order by source`, [[wdFilm, tvShow, commons]])
+check(`Wikidata ve TVmaze eserleri afişleriyle eklendi (${covers.map((c) => c.source + ':' + (c.cover_url ? 'afiş' : 'YOK'))})`, covers.length === 3 && covers.every((c) => c.cover_url))
+check('başka bir Commons sayfası kapak olarak kabul edilmez', !(await q(`select public.is_allowed_image_url('https://commons.wikimedia.org/wiki/User:x') as ok`))[0].ok)
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)

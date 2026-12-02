@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, MailCheck } from 'lucide-react'
-import { AUTH_REDIRECT, supabase } from '../lib/supabase'
+import { AUTH_REDIRECT, enabledProviders, supabase } from '../lib/supabase'
 import { errorKey } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { APP_NAME } from '../config'
@@ -34,6 +34,9 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [googleWaiting, setGoogleWaiting] = useState(false)
+  // Google girişi Supabase'de açık değilse düğme hiç gösterilmez (yoksa tarayıcıda hata sayfası açılıyordu)
+  const [googleEnabled, setGoogleEnabled] = useState(false)
+  useEffect(() => { enabledProviders().then((p) => setGoogleEnabled(p.google)) }, [])
 
   const switchMode = (m: Mode) => { setMode(m); setError(null); setNotice(null) }
 
@@ -120,7 +123,7 @@ export default function AuthPage() {
             </div>
           ) : (
             <>
-              {mode !== 'forgot' && (
+              {mode !== 'forgot' && googleEnabled && (
                 <>
                   <button onClick={google} className="btn btn-ghost w-full">
                     <GoogleIcon /> {t('auth.google')}

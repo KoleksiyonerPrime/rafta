@@ -256,7 +256,6 @@
     "noResults": "No results.",
     "notFound": "Can't find it?",
     "manual": "Add manually",
-    "needTmdb": "Add a TMDB key (VITE_TMDB_API_KEY) to .env to search movies and series.",
     "error": "{{source}} is not responding right now.",
     "hint": "↑↓ select · Enter open · Esc close",
     "shortcut": "Search or add",
@@ -301,8 +300,7 @@
     "skipped": "{{count}} were already in your library",
     "notFound": "{{count}} could not be found",
     "failed": "{{count}} failed",
-    "ratingNote": "Ratings are converted to a 10-point scale (★★★★½ → 9). Custom shelves/tags become shelves.",
-    "needTmdb": "Letterboxd import needs a TMDB key (see README)."
+    "ratingNote": "Ratings are converted to a 10-point scale (★★★★½ → 9). Custom shelves/tags become shelves."
   },
   "discover": {
     "title": "Discover",

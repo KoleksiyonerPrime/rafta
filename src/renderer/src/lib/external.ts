@@ -16,112 +16,273 @@ export interface ExternalWork {
   isbn13?: string
   page_count?: number
   episode_count?: number
-  source: 'tmdb' | 'googlebooks' | 'openlibrary'
+  source: 'wikidata' | 'tvmaze' | 'googlebooks' | 'openlibrary'
   external_id: string
-  /** TMDB arama sonucu: yönetmen, bölüm sayısı ve çeviriler eklenirken çekilir */
+  /** Yönetmen/yaratıcı, bölüm sayısı ve diğer adlar eklenirken çekilir */
   needsDetails?: boolean
+  /** Sadece uygulama içinde: eklenirken adları çekilecek yönetmen/yaratıcı (Wikidata) */
+  creatorIds?: string[]
+  /** Sadece uygulama içinde: Wikidata dizisinin TVmaze karşılığı (kopyaları birleştirmek için) */
+  tvmazeId?: string
 }
 
-const TMDB_KEY = (import.meta.env.VITE_TMDB_API_KEY as string | undefined)?.trim()
 const GB_KEY = (import.meta.env.VITE_GOOGLE_BOOKS_API_KEY as string | undefined)?.trim()
-export const hasTmdb = Boolean(TMDB_KEY)
 
 const yearOf = (s?: string | null) => {
-  const y = parseInt((s ?? '').slice(0, 4), 10)
+  const y = parseInt((s ?? '').replace(/^\+/, '').slice(0, 4), 10)
   return Number.isFinite(y) && y > 0 ? y : undefined
 }
-const uniq = (a: (string | undefined | null)[]) => [...new Set(a.filter((x): x is string => !!x && x.trim() !== ''))]
+const uniq = (a: (string | undefined | null)[]) => [...new Set(a.filter((x): x is string => !!x && x.trim() !== '').map((x) => x.trim()))]
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function getJson<T>(url: URL, init?: RequestInit, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, { ...init, signal })
-  if (!res.ok) throw new Error(`${url.host} ${res.status}`)
-  return res.json() as Promise<T>
+  // Wikimedia ve TVmaze yoğunlukta 429 döndürür: söylenen süre kadar bekleyip birkaç kez yeniden dene
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { ...init, signal })
+    if (res.status === 429 && attempt < 3) {
+      const wait = Math.min(Number(res.headers.get('retry-after')) || 2, 10)
+      await sleep(wait * 1000)
+      continue
+    }
+    if (!res.ok) throw new Error(`${url.host} ${res.status}`)
+    return res.json() as Promise<T>
+  }
 }
 
-// ------------------------------------------------------------------ TMDB
-function tmdbUrl(path: string, params: Record<string, string>): [URL, RequestInit] {
-  const url = new URL(`https://api.themoviedb.org/3${path}`)
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
-  // v4 "Read Access Token" uzun bir JWT'dir; v3 anahtarı 32 karakter
-  if (TMDB_KEY && TMDB_KEY.length > 40) return [url, { headers: { Authorization: `Bearer ${TMDB_KEY}` } }]
-  url.searchParams.set('api_key', TMDB_KEY ?? '')
-  return [url, {}]
-}
-const tmdbLang = (ui: string) => (ui === 'tr' ? 'tr-TR' : 'en-US')
-const poster = (p?: string | null) => (p ? `https://image.tmdb.org/t/p/w342${p}` : undefined)
-
-interface TmdbResult {
-  id: number; media_type?: string; title?: string; name?: string; original_title?: string; original_name?: string
-  original_language?: string; release_date?: string; first_air_date?: string; poster_path?: string | null; overview?: string
+function apiUrl(base: string, params: Record<string, string>): URL {
+  const url = new URL(base)
+  for (const [k, v] of Object.entries({ ...params, format: 'json', origin: '*' })) url.searchParams.set(k, v)
+  return url
 }
 
-function fromTmdb(r: TmdbResult, mediaType: 'movie' | 'tv'): ExternalWork {
-  const title = (r.title ?? r.name ?? '').trim()
-  const original = (r.original_title ?? r.original_name)?.trim()
+// ------------------------------------------------------------------ Filmler: Wikidata (+ Vikipedi afişleri)
+// Anahtar gerekmez. Türkçe, Farsça, İngilizce... her dildeki adla bulunur.
+const FILM_CLASSES = [
+  'Q11424', 'Q24869', 'Q202866', 'Q29168811', 'Q20650540', 'Q506240', 'Q93204', 'Q24862', 'Q226730', 'Q17123180',
+  'Q1257444', 'Q229390', 'Q52207399', 'Q130232', 'Q157443', 'Q188473', 'Q200092', 'Q2484376', 'Q471839', 'Q859369', 'Q1146335'
+]
+const SERIES_CLASSES = ['Q5398426', 'Q1259759', 'Q63952888', 'Q526877', 'Q581714', 'Q117467246']
+const FILM_SET = new Set(FILM_CLASSES)
+const SERIES_SET = new Set(SERIES_CLASSES)
+
+// Wikidata dil öğesi -> ISO 639-1
+const WD_LANG: Record<string, string> = {
+  Q1860: 'en', Q256: 'tr', Q9168: 'fa', Q13955: 'ar', Q36368: 'ku', Q9292: 'az', Q188: 'de', Q150: 'fr', Q1321: 'es',
+  Q652: 'it', Q5146: 'pt', Q7737: 'ru', Q9129: 'el', Q7411: 'nl', Q9027: 'sv', Q809: 'pl', Q5287: 'ja', Q9176: 'ko',
+  Q7850: 'zh', Q727694: 'zh', Q9186: 'zh', Q1568: 'hi', Q1617: 'ur', Q9288: 'he', Q9035: 'da', Q9043: 'no', Q25167: 'no',
+  Q1412: 'fi', Q9056: 'cs', Q9067: 'hu', Q7913: 'ro', Q8798: 'uk', Q9217: 'th', Q9199: 'vi', Q9240: 'id', Q33578: 'ka',
+  Q8785: 'hy', Q9610: 'bn', Q5885: 'ta', Q8097: 'te', Q36236: 'ml', Q9051: 'sh', Q8748: 'hr', Q9299: 'sr', Q7918: 'bg'
+}
+
+interface WdSnak { mainsnak: { datavalue?: { value: unknown } } }
+interface WdEntity {
+  id: string
+  labels?: Record<string, { value: string }>
+  aliases?: Record<string, { value: string }[]>
+  claims?: Record<string, WdSnak[]>
+  sitelinks?: Record<string, { title: string }>
+}
+const claimValues = <T>(e: WdEntity, p: string): T[] =>
+  (e.claims?.[p] ?? []).map((c) => c.mainsnak.datavalue?.value as T).filter((v) => v !== undefined)
+const claimIds = (e: WdEntity, p: string) => claimValues<{ id: string }>(e, p).map((v) => v.id)
+
+const WIKIDATA = 'https://www.wikidata.org/w/api.php'
+
+async function wikidataSearch(q: string, classes: string[], limit: number, signal?: AbortSignal): Promise<string[]> {
+  const filter = classes.map((c) => `P31=${c}`).join('|')
+  const data = await getJson<{ query: { search: { title: string }[] } }>(
+    apiUrl(WIKIDATA, { action: 'query', list: 'search', srsearch: `${q.replace(/[|"]/g, ' ')} haswbstatement:${filter}`, srlimit: String(limit) }),
+    undefined, signal)
+  return data.query.search.map((r) => r.title)
+}
+
+async function wikidataEntities(ids: string[], props: string, signal?: AbortSignal): Promise<Record<string, WdEntity>> {
+  if (ids.length === 0) return {}
+  const data = await getJson<{ entities: Record<string, WdEntity> }>(
+    apiUrl(WIKIDATA, { action: 'wbgetentities', ids: ids.slice(0, 50).join('|'), props, languages: 'tr|en|fa|mul', sitefilter: 'enwiki|trwiki|fawiki' }),
+    undefined, signal)
+  return data.entities
+}
+
+/** Vikipedi sayfalarının ana görseli (filmlerde afiş). Telifli afişler de dahil. */
+async function wikipediaImages(wiki: 'en' | 'tr', titles: string[], signal?: AbortSignal): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  if (titles.length === 0) return out
+  const data = await getJson<{ query?: { normalized?: { from: string; to: string }[]; pages: Record<string, { title: string; thumbnail?: { source: string } }> } }>(
+    apiUrl(`https://${wiki}.wikipedia.org/w/api.php`, {
+      action: 'query', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '342', pilicense: 'any', titles: titles.slice(0, 50).join('|')
+    }), undefined, signal)
+  const back = new Map((data.query?.normalized ?? []).map((n) => [n.to, n.from]))
+  for (const p of Object.values(data.query?.pages ?? {})) {
+    if (p.thumbnail?.source) out.set(back.get(p.title) ?? p.title, p.thumbnail.source.split('?')[0])
+  }
+  return out
+}
+
+const commonsFile = (file: string) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=342`
+
+function label(e: WdEntity, uiLang: string): string | undefined {
+  // "mul": her dilde aynı yazılan ad (kişi adlarında yaygın)
+  const order = uiLang === 'tr' ? ['tr', 'mul', 'en', 'fa'] : ['en', 'mul', 'tr', 'fa']
+  for (const l of order) if (e.labels?.[l]) return e.labels[l].value
+  return undefined
+}
+
+function fromWikidata(e: WdEntity, uiLang: string, posters: Map<string, string>): ExternalWork | null {
+  const p31 = claimIds(e, 'P31')
+  const type: WorkType | null = p31.some((c) => FILM_SET.has(c)) ? 'movie' : p31.some((c) => SERIES_SET.has(c)) ? 'series' : null
+  const title = label(e, uiLang)
+  if (!type || !title) return null
+  // Yetişkin içerik aramada çıkmasın
+  if ([...p31, ...claimIds(e, 'P136')].includes('Q185529')) return null
+  // Dizilerin sezon kayıtları ("... (2. sezon)") ayrı eser değildir
+  if (type === 'series' && /\b(sezon|season|staffel|saison)\b|فصل/i.test(title)) return null
+  const original = claimValues<{ text: string }>(e, 'P1476')[0]?.text
+  const dates = claimValues<{ time: string }>(e, 'P577').map((d) => yearOf(d.time)).filter((y): y is number => !!y)
+  const startYear = yearOf(claimValues<{ time: string }>(e, 'P580')[0]?.time)
+  const poster = claimValues<string>(e, 'P3383')[0]
+  const names = [
+    ...Object.values(e.labels ?? {}).map((l) => l.value),
+    ...Object.values(e.aliases ?? {}).flat().map((a) => a.value),
+    original
+  ]
   return {
-    type: mediaType === 'movie' ? 'movie' : 'series',
+    type,
     title,
     original_title: original && original !== title ? original : undefined,
-    alt_titles: uniq([original]).filter((t) => t !== title),
-    original_language: toIso1(r.original_language),
+    alt_titles: uniq(names).filter((t) => t !== title).slice(0, 15),
+    original_language: WD_LANG[claimIds(e, 'P364')[0] ?? ''],
     creators: [],
-    year: yearOf(r.release_date ?? r.first_air_date),
-    cover_url: poster(r.poster_path),
-    description: r.overview || undefined,
-    source: 'tmdb',
-    external_id: `${mediaType}:${r.id}`,
+    year: dates.length ? Math.min(...dates) : startYear,
+    cover_url: posters.get(e.id) ?? (poster ? commonsFile(poster) : undefined),
+    source: 'wikidata',
+    external_id: e.id,
+    needsDetails: true,
+    creatorIds: claimIds(e, type === 'movie' ? 'P57' : 'P170').slice(0, 3),
+    tvmazeId: claimValues<string>(e, 'P8600')[0]
+  }
+}
+
+/** Wikidata sonuçlarını afişleriyle birlikte getirir */
+async function wikidataWorks(ids: string[], uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
+  const entities = await wikidataEntities(ids, 'labels|aliases|claims|sitelinks', signal)
+  const list = ids.map((id) => entities[id]).filter((e): e is WdEntity => !!e)
+  // Afiş: önce İngilizce, yoksa Türkçe Vikipedi
+  const posters = new Map<string, string>()
+  const byWiki = async (wiki: 'en' | 'tr') => {
+    const want = list.filter((e) => !posters.has(e.id) && e.sitelinks?.[`${wiki}wiki`])
+    const imgs = await wikipediaImages(wiki, want.map((e) => e.sitelinks![`${wiki}wiki`].title), signal).catch(() => new Map<string, string>())
+    for (const e of want) { const img = imgs.get(e.sitelinks![`${wiki}wiki`].title); if (img) posters.set(e.id, img) }
+  }
+  await byWiki('en')
+  await byWiki('tr')
+  return list.map((e) => fromWikidata(e, uiLang, posters)).filter((w): w is ExternalWork => !!w)
+}
+
+// ------------------------------------------------------------------ Diziler: TVmaze
+const TVMAZE_LANG: Record<string, string> = {
+  English: 'en', Turkish: 'tr', Persian: 'fa', Arabic: 'ar', Kurdish: 'ku', Azerbaijani: 'az', German: 'de', French: 'fr',
+  Spanish: 'es', Italian: 'it', Portuguese: 'pt', Russian: 'ru', Greek: 'el', Dutch: 'nl', Swedish: 'sv', Polish: 'pl',
+  Japanese: 'ja', Korean: 'ko', Chinese: 'zh', Mandarin: 'zh', Hindi: 'hi', Urdu: 'ur', Hebrew: 'he', Danish: 'da',
+  Norwegian: 'no', Finnish: 'fi', Czech: 'cs', Hungarian: 'hu', Romanian: 'ro', Ukrainian: 'uk', Thai: 'th'
+}
+interface TvShow {
+  id: number; name: string; language?: string | null; premiered?: string | null; summary?: string | null
+  image?: { medium?: string; original?: string } | null
+}
+const stripHtml = (h?: string | null) => (h ? h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim() || undefined : undefined)
+
+function fromTvmaze(s: TvShow): ExternalWork {
+  return {
+    type: 'series',
+    title: s.name.trim(),
+    alt_titles: [],
+    original_language: TVMAZE_LANG[s.language ?? ''],
+    creators: [],
+    year: yearOf(s.premiered),
+    cover_url: s.image?.medium ?? undefined,
+    description: stripHtml(s.summary),
+    source: 'tvmaze',
+    external_id: String(s.id),
     needsDetails: true
   }
 }
 
-export async function searchTmdb(q: string, uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
-  if (!TMDB_KEY) return []
-  const [url, init] = tmdbUrl('/search/multi', { query: q, language: tmdbLang(uiLang), include_adult: 'false' })
-  const data = await getJson<{ results: TmdbResult[] }>(url, init, signal)
-  return data.results
-    .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
-    .slice(0, 12)
-    .map((r) => fromTmdb(r, r.media_type as 'movie' | 'tv'))
+async function searchTvmaze(q: string, signal?: AbortSignal): Promise<ExternalWork[]> {
+  const url = new URL('https://api.tvmaze.com/search/shows')
+  url.searchParams.set('q', q)
+  const data = await getJson<{ show: TvShow }[]>(url, undefined, signal)
+  return data.slice(0, 8).map((r) => fromTvmaze(r.show))
+}
+
+/** Film ve dizi araması: Wikidata (film + dizi) ve TVmaze (dizi) birlikte */
+export async function searchScreen(q: string, uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
+  const [wd, tv] = await Promise.allSettled([
+    wikidataSearch(q, [...FILM_CLASSES, ...SERIES_CLASSES], 10, signal).then((ids) => wikidataWorks(ids, uiLang, signal)),
+    searchTvmaze(q, signal)
+  ])
+  if (wd.status === 'rejected' && tv.status === 'rejected') throw wd.reason
+  const films = wd.status === 'fulfilled' ? wd.value : []
+  const shows = tv.status === 'fulfilled' ? tv.value : []
+  // Aynı dizi iki kaynakta da varsa TVmaze kaydı kalır (kapak ve bölüm bilgisi daha iyi), Wikidata adları ona eklenir
+  const out = [...shows]
+  for (const w of films) {
+    const twin = w.type === 'series' && w.tvmazeId ? out.find((s) => s.source === 'tvmaze' && s.external_id === w.tvmazeId) : undefined
+    if (twin) {
+      twin.alt_titles = uniq([...twin.alt_titles, w.title, ...w.alt_titles]).filter((t) => t !== twin.title).slice(0, 15)
+      twin.original_language ??= w.original_language
+    } else {
+      out.push(w)
+    }
+  }
+  // Sıralama: adı aramayla birebir aynı olanlar, sonra adı aramayla başlayanlar, sonra diğerleri (kaynak sırası korunur)
+  const norm = (x: string) => x.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const nq = norm(q)
+  const rank = (w: ExternalWork) => {
+    const names = [w.title, w.original_title, ...w.alt_titles].filter((x): x is string => !!x).map(norm)
+    return names.includes(nq) ? 0 : names.some((n) => n.startsWith(nq)) ? 1 : 2
+  }
+  // Eşitlikte iki kaynak sırayla dönüşümlü: 1. Wikidata, 1. TVmaze, 2. Wikidata...
+  const pos = (w: ExternalWork) => (w.source === 'tvmaze' ? shows.indexOf(w) + 0.5 : films.indexOf(w))
+  return out.map((w) => ({ w, r: rank(w), i: pos(w) })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.w).slice(0, 14)
 }
 
 /** Letterboxd aktarımı için: ad + yıl ile film bul */
-export async function findTmdbMovie(name: string, year?: number, uiLang = 'tr'): Promise<ExternalWork | null> {
-  if (!TMDB_KEY) return null
-  const params: Record<string, string> = { query: name, language: tmdbLang(uiLang), include_adult: 'false' }
-  if (year) params.year = String(year)
-  const [url, init] = tmdbUrl('/search/movie', params)
-  const data = await getJson<{ results: TmdbResult[] }>(url, init)
-  const hit = data.results[0]
-  return hit ? fromTmdb(hit, 'movie') : null
+export async function findMovie(name: string, year?: number, uiLang = 'tr'): Promise<ExternalWork | null> {
+  const ids = await wikidataSearch(name, FILM_CLASSES, 5, undefined)
+  const works = (await wikidataWorks(ids, uiLang)).filter((w) => w.type === 'movie')
+  return works.find((w) => !year || !w.year || Math.abs(w.year - year) <= 1) ?? null
 }
 
-interface TmdbTranslations { translations: { iso_639_1: string; data: { title?: string; name?: string } }[] }
-
-/** Yönetmen/yaratıcı, bölüm sayısı ve diğer dillerdeki adları ekler */
-export async function withTmdbDetails(w: ExternalWork, uiLang: string): Promise<ExternalWork> {
-  if (w.source !== 'tmdb' || !w.needsDetails || !TMDB_KEY) return w
-  const [kind, id] = w.external_id.split(':')
-  const [url, init] = tmdbUrl(`/${kind}/${id}`, { language: tmdbLang(uiLang), append_to_response: kind === 'movie' ? 'credits,translations' : 'translations' })
-  const d = await getJson<{
-    credits?: { crew: { job: string; name: string }[] }
-    created_by?: { name: string }[]
-    number_of_episodes?: number
-    translations?: TmdbTranslations
-  }>(url, init)
-  const creators = kind === 'movie'
-    ? uniq((d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name))
-    : uniq((d.created_by ?? []).map((c) => c.name))
-  // Türkçe, İngilizce ve Farsça adlar aramada bulunabilsin
-  const translated = (d.translations?.translations ?? [])
-    .filter((t) => ['tr', 'en', 'fa'].includes(t.iso_639_1))
-    .map((t) => t.data.title || t.data.name)
-  return {
-    ...w,
-    creators,
-    episode_count: d.number_of_episodes || undefined,
-    alt_titles: uniq([...w.alt_titles, ...translated]).filter((t) => t !== w.title),
-    needsDetails: false
+/** Eklenirken: yönetmen/yaratıcı, bölüm sayısı, dizinin diğer adları */
+export async function withDetails(w: ExternalWork, uiLang: string): Promise<ExternalWork> {
+  if (!w.needsDetails) return w
+  if (w.source === 'wikidata') {
+    const people = await wikidataEntities(w.creatorIds ?? [], 'labels')
+    return { ...w, creators: uniq((w.creatorIds ?? []).map((id) => people[id] && label(people[id], uiLang))), needsDetails: false }
   }
+  if (w.source === 'tvmaze') {
+    const url = new URL(`https://api.tvmaze.com/shows/${w.external_id}`)
+    url.searchParams.append('embed[]', 'akas')
+    url.searchParams.append('embed[]', 'crew')
+    url.searchParams.append('embed[]', 'episodes')
+    const d = await getJson<{ _embedded?: {
+      akas?: { name: string; country?: { code: string } | null }[]
+      crew?: { type: string; person: { name: string } }[]
+      episodes?: unknown[]
+    } }>(url)
+    const akas = (d._embedded?.akas ?? [])
+      .filter((a) => !a.country || ['TR', 'IR', 'US', 'GB', 'AF', 'AZ'].includes(a.country.code))
+      .map((a) => a.name)
+    return {
+      ...w,
+      creators: uniq((d._embedded?.crew ?? []).filter((c) => c.type === 'Creator').map((c) => c.person.name)),
+      episode_count: d._embedded?.episodes?.length || undefined,
+      alt_titles: uniq([...w.alt_titles, ...akas]).filter((t) => t !== w.title).slice(0, 15),
+      needsDetails: false
+    }
+  }
+  return w
 }
 
 // ------------------------------------------------------------------ Google Books
@@ -236,6 +397,8 @@ export async function lookupIsbn(isbn13: string, signal?: AbortSignal): Promise<
 export function sourceUrl(source: string, externalId: string | null): string | null {
   if (!externalId) return null
   if (source === 'tmdb') { const [k, id] = externalId.split(':'); return `https://www.themoviedb.org/${k}/${id}` }
+  if (source === 'wikidata') return `https://www.wikidata.org/wiki/${externalId}`
+  if (source === 'tvmaze') return `https://www.tvmaze.com/shows/${externalId}`
   if (source === 'googlebooks') return `https://books.google.com/books?id=${externalId}`
   if (source === 'openlibrary') return `https://openlibrary.org/works/${externalId}`
   return null

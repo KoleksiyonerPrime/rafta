@@ -256,7 +256,6 @@
     "noResults": "Sonuç bulunamadı.",
     "notFound": "Aradığını bulamadın mı?",
     "manual": "Elle ekle",
-    "needTmdb": "Film/dizi araması için .env dosyasına TMDB anahtarı (VITE_TMDB_API_KEY) eklenmeli.",
     "error": "{{source}} şu an cevap vermiyor.",
     "hint": "↑↓ seç · Enter aç · Esc kapat",
     "shortcut": "Ara veya ekle",
@@ -301,8 +300,7 @@
     "skipped": "{{count}} eser zaten kütüphanendeydi",
     "notFound": "{{count}} eser bulunamadı",
     "failed": "{{count}} eserde hata oluştu",
-    "ratingNote": "Puanlar 10 üzerinden çevrilir (★★★★½ → 9). Özel raflar/etiketler raf olarak oluşturulur.",
-    "needTmdb": "Letterboxd aktarımı için TMDB anahtarı gerekli (README)."
+    "ratingNote": "Puanlar 10 üzerinden çevrilir (★★★★½ → 9). Özel raflar/etiketler raf olarak oluşturulur."
   },
   "discover": {
     "title": "Keşfet",

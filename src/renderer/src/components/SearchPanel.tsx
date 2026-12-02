@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, PenLine, Search } from 'lucide-react'
 import { searchWorks } from '../lib/api'
-import { hasTmdb, lookupIsbn, searchBooks, searchTmdb, type ExternalWork } from '../lib/external'
+import { lookupIsbn, searchBooks, searchScreen, type ExternalWork } from '../lib/external'
 import { normalizeIsbn } from '../lib/isbn'
 import type { LibraryEntry, Work, WorkType } from '../lib/types'
 import WorkCover from './WorkCover'
@@ -11,7 +11,7 @@ import { STATUS_PILL } from './status'
 type Filter = 'all' | WorkType
 type Candidate = Work | ExternalWork
 
-const SOURCE_LABEL: Record<string, string> = { tmdb: 'TMDB', googlebooks: 'Google Books', openlibrary: 'Open Library', manual: '' }
+const SOURCE_LABEL: Record<string, string> = { tmdb: 'TMDB', wikidata: 'Wikidata', tvmaze: 'TVmaze', googlebooks: 'Google Books', openlibrary: 'Open Library', manual: '' }
 
 interface Section {
   key: 'isbn' | 'catalog' | 'books' | 'screen'
@@ -68,9 +68,9 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
           searchBooks(query, ctrl.signal).then((items) => update('books', { items })).catch(() => update('books', { error: 'Google Books / Open Library' }))
         }
         if (wantScreen) {
-          searchTmdb(query, i18n.language, ctrl.signal)
+          searchScreen(query, i18n.language, ctrl.signal)
             .then((items) => update('screen', { items: filter === 'all' ? items : items.filter((w) => w.type === filter) }))
-            .catch(() => update('screen', { error: 'TMDB' }))
+            .catch(() => update('screen', { error: 'Wikidata / TVmaze' }))
         }
       }
     }, 350)
@@ -170,7 +170,6 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
           )
         })}
         {!loading && q.trim().length >= 2 && flat.length === 0 && <p className="p-4 text-sm text-muted">{t('search.noResults')}</p>}
-        {!hasTmdb && filter !== 'book' && q.trim().length >= 2 && <p className="px-3 py-2 text-xs text-muted">{t('search.needTmdb')}</p>}
       </div>
 
       <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-xs text-muted">

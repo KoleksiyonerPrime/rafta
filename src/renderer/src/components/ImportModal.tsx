@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, FileUp, Loader2 } from 'lucide-react'
 import Modal from './Modal'
-import { hasTmdb } from '../lib/external'
 import { parseGoodreads, parseLetterboxd, runImport, type ImportRow, type ImportSummary } from '../lib/importers'
 
 type Source = 'goodreads' | 'letterboxd'
@@ -34,7 +33,6 @@ export default function ImportModal({ onClose }: { onClose: () => void }) {
   }
 
   const running = progress !== null
-  const blocked = source === 'letterboxd' && !hasTmdb
 
   return (
     <Modal title={t('import.title')} onClose={() => { abort.current?.abort(); onClose() }} wide>
@@ -66,10 +64,9 @@ export default function ImportModal({ onClose }: { onClose: () => void }) {
           </div>
           <p className="text-sm text-muted">{source === 'goodreads' ? t('import.goodreadsHint') : t('import.letterboxdHint')}</p>
           <p className="text-xs text-muted">{t('import.ratingNote')}</p>
-          {blocked && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-sm text-amber-200">{t('import.needTmdb')}</p>}
 
           <input ref={fileRef} type="file" accept=".csv,text/csv" multiple={source === 'letterboxd'} hidden onChange={(e) => pick(e.target.files)} />
-          <button disabled={running || blocked} onClick={() => fileRef.current?.click()}
+          <button disabled={running} onClick={() => fileRef.current?.click()}
             className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line p-6 text-sm text-muted transition hover:border-accent hover:text-text disabled:opacity-50">
             <FileUp size={22} />
             {fileNames.length ? fileNames.join(', ') : t('import.pick')}
@@ -89,7 +86,7 @@ export default function ImportModal({ onClose }: { onClose: () => void }) {
             {running
               ? <button className="btn btn-ghost" onClick={() => abort.current?.abort()}>{t('import.cancel')}</button>
               : <button className="btn btn-ghost" onClick={onClose}>{t('common.cancel')}</button>}
-            <button className="btn btn-primary" disabled={!rows?.length || running || blocked} onClick={start}>
+            <button className="btn btn-primary" disabled={!rows?.length || running} onClick={start}>
               {running && <Loader2 size={16} className="animate-spin" />}{t('import.start')}
             </button>
           </div>

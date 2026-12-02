@@ -27,3 +27,16 @@ export const supabase: SupabaseClient = isSupabaseConfigured
       }
     })
   : (null as unknown as SupabaseClient)
+
+/** Supabase panelinde açık olan giriş yöntemleri (kapalı olanın düğmesi gösterilmez) */
+export async function enabledProviders(): Promise<{ google: boolean }> {
+  if (!isSupabaseConfigured) return { google: false }
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: anonKey } })
+    if (!res.ok) return { google: false }
+    const s = (await res.json()) as { external?: Record<string, boolean> }
+    return { google: s.external?.google === true }
+  } catch {
+    return { google: false }
+  }
+}

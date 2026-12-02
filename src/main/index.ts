@@ -200,6 +200,9 @@ ipcMain.on('update:install', () => {
 })
 ipcMain.handle('app:version', () => app.getVersion())
 
+// Wikidata / Vikipedi / TVmaze uygulamayı tanıyabilsin (Wikimedia kullanım kuralı)
+app.userAgentFallback = `${app.userAgentFallback} Rafta/${app.getVersion()} (+https://github.com/KoleksiyonerPrime/rafta)`
+
 app.whenReady().then(() => {
   app.setAppUserModelId('com.rafta.app')
   createWindow()

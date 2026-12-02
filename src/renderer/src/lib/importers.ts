@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { norm, type ImportRow } from './importParsers'
-import { findTmdbMovie, lookupIsbn, searchBooks } from './external'
+import { findMovie, lookupIsbn, searchBooks } from './external'
 import { createManualWork, createShelf, ensureWork, getLibrary, getShelves } from './library'
 import { searchWorks } from './api'
 import { emitLibraryChanged } from './events'
@@ -45,7 +45,7 @@ async function resolveWork(row: ImportRow, uiLang: string): Promise<Work | null>
     })
   }
 
-  const movie = await findTmdbMovie(row.title, row.year, uiLang)
+  const movie = await findMovie(row.title, row.year, uiLang)
   return movie ? ensureWork(movie, uiLang) : null
 }
 
