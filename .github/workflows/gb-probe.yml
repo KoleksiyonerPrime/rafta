@@ -16,22 +16,25 @@ jobs:
         run: |
           cat > p.mjs <<'JS'
           const key = (process.env.KEY || '').trim()
-          const qs = [['Dune inpublisher:İthaki','tr'],['Dune','tr'],['Vakıf Asimov','tr'],['Açlık Oyunları','tr'],['inpublisher:Pegasus','tr'],['Kürk Mantolu Madonna','tr']]
-          for (const [q, lang] of qs) {
+          const isbns = ['9786052653067','9786053755319','9786053756026','9786052654613','9786257737159','9786050930672','9789755749013']
+          const probe = async (label, url) => {
+            const r = await fetch(url, { redirect: 'follow' }).catch((e) => ({ status: 'ERR ' + e.message, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(0), url }))
+            const b = await r.arrayBuffer()
+            console.log(`   ${label}: ${r.status} ${r.headers.get?.('content-type') ?? ''} ${b.byteLength}B ${r.url !== url ? '-> ' + r.url : ''}`)
+          }
+          for (const isbn of isbns) {
+            console.log('== ' + isbn)
+            await probe('openlibrary', `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`)
+            const u = new URL('https://www.googleapis.com/books/v1/volumes'); u.searchParams.set('q', 'isbn:' + isbn); if (key) u.searchParams.set('key', key)
+            const d = await (await fetch(u)).json()
+            console.log(`   google isbn: ${(d.items ?? []).map((i) => i.id + ':' + (i.volumeInfo.imageLinks ? 'kapak' : 'yok')).join(' ')}`)
+          }
+          for (const q of ['intitle:Dune inauthor:Herbert', 'Dune Frank Herbert']) {
             const u = new URL('https://www.googleapis.com/books/v1/volumes')
-            u.searchParams.set('q', q); u.searchParams.set('maxResults', '8'); u.searchParams.set('printType', 'books'); u.searchParams.set('langRestrict', lang)
-            if (key) u.searchParams.set('key', key)
-            const r = await fetch(u); const d = await r.json()
-            console.log(`== ${q} status=${r.status} total=${d.totalItems} err=${d.error?.message ?? ''}`)
-            for (const it of d.items ?? []) {
-              const v = it.volumeInfo
-              const th = v.imageLinks?.thumbnail
-              let img = '-'
-              const probe = th ?? `https://books.google.com/books/content?id=${it.id}&printsec=frontcover&img=1&zoom=1`
-              const ir = await fetch(probe.replace(/^http:/, 'https:')).catch(() => null)
-              if (ir) { const b = await ir.arrayBuffer(); img = `${ir.status} ${ir.headers.get('content-type')} ${b.byteLength}B` }
-              console.log(`  ${it.id} | ${v.title} | ${v.publisher ?? '-'} | ${v.publishedDate ?? ''} | links=${Object.keys(v.imageLinks ?? {}).join(',') || 'YOK'} | ${th ? 'thumb' : 'id-ile'}: ${img} | isbn=${(v.industryIdentifiers ?? []).map(i => i.identifier).join(',')}`)
-            }
+            u.searchParams.set('q', q); u.searchParams.set('langRestrict', 'tr'); u.searchParams.set('filter', 'ebooks'); u.searchParams.set('maxResults', '10'); if (key) u.searchParams.set('key', key)
+            const d = await (await fetch(u)).json()
+            console.log(`== ebooks ${q}: ${d.totalItems}`)
+            for (const it of d.items ?? []) console.log(`   ${it.volumeInfo.title} | ${it.volumeInfo.publisher ?? '-'} | ${it.volumeInfo.imageLinks ? 'kapak' : 'yok'}`)
           }
           JS
           node p.mjs
