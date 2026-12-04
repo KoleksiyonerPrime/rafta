@@ -1,0 +1,37 @@
+name: gb-probe
+on:
+  push:
+    branches: [claude/gb-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Google Books kapak kontrolü
+        env:
+          KEY: ${{ secrets.VITE_GOOGLE_BOOKS_API_KEY }}
+        run: |
+          cat > p.mjs <<'JS'
+          const key = (process.env.KEY || '').trim()
+          const qs = [['Dune inpublisher:İthaki','tr'],['Dune','tr'],['Vakıf Asimov','tr'],['Açlık Oyunları','tr'],['inpublisher:Pegasus','tr'],['Kürk Mantolu Madonna','tr']]
+          for (const [q, lang] of qs) {
+            const u = new URL('https://www.googleapis.com/books/v1/volumes')
+            u.searchParams.set('q', q); u.searchParams.set('maxResults', '8'); u.searchParams.set('printType', 'books'); u.searchParams.set('langRestrict', lang)
+            if (key) u.searchParams.set('key', key)
+            const r = await fetch(u); const d = await r.json()
+            console.log(`== ${q} status=${r.status} total=${d.totalItems} err=${d.error?.message ?? ''}`)
+            for (const it of d.items ?? []) {
+              const v = it.volumeInfo
+              const th = v.imageLinks?.thumbnail
+              let img = '-'
+              const probe = th ?? `https://books.google.com/books/content?id=${it.id}&printsec=frontcover&img=1&zoom=1`
+              const ir = await fetch(probe.replace(/^http:/, 'https:')).catch(() => null)
+              if (ir) { const b = await ir.arrayBuffer(); img = `${ir.status} ${ir.headers.get('content-type')} ${b.byteLength}B` }
+              console.log(`  ${it.id} | ${v.title} | ${v.publisher ?? '-'} | ${v.publishedDate ?? ''} | links=${Object.keys(v.imageLinks ?? {}).join(',') || 'YOK'} | ${th ? 'thumb' : 'id-ile'}: ${img} | isbn=${(v.industryIdentifiers ?? []).map(i => i.identifier).join(',')}`)
+            }
+          }
+          JS
+          node p.mjs
