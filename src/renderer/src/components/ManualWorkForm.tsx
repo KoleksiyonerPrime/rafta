@@ -28,6 +28,7 @@ export default function ManualWorkForm({ initialTitle = '', initialType = 'book'
   const [year, setYear] = useState('')
   const [language, setLanguage] = useState('')
   const [isbn, setIsbn] = useState('')
+  const [publisher, setPublisher] = useState('')
   const [count, setCount] = useState('')
   const [description, setDescription] = useState('')
   const [cover, setCover] = useState<File | null>(null)
@@ -62,6 +63,7 @@ export default function ManualWorkForm({ initialTitle = '', initialType = 'book'
         year: Number.isFinite(y) ? y : undefined,
         original_language: language || undefined,
         isbn13: type === 'book' ? isbnValue ?? undefined : undefined,
+        publisher: type === 'book' ? publisher.trim() || undefined : undefined,
         page_count: type === 'book' && n > 0 ? n : undefined,
         episode_count: type === 'series' && n > 0 ? n : undefined,
         description: description.trim() || undefined
@@ -149,10 +151,16 @@ export default function ManualWorkForm({ initialTitle = '', initialType = 'book'
             )}
           </div>
           {type === 'book' && (
-            <div>
-              <label className="label">{t('manual.isbn')}</label>
-              <input className={`input ${isbnInvalid ? 'border-red-400' : ''}`} value={isbn} onChange={(e) => setIsbn(e.target.value)} />
-              {isbnInvalid && <p className="mt-1 text-xs text-red-300">{t('manual.invalidIsbn')}</p>}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label">{t('manual.publisher')}</label>
+                <input className="input bidi" maxLength={200} placeholder={t('manual.publisherHint')} value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+              </div>
+              <div>
+                <label className="label">{t('manual.isbn')}</label>
+                <input className={`input ${isbnInvalid ? 'border-red-400' : ''}`} value={isbn} onChange={(e) => setIsbn(e.target.value)} />
+                {isbnInvalid && <p className="mt-1 text-xs text-red-300">{t('manual.invalidIsbn')}</p>}
+              </div>
             </div>
           )}
           <div>

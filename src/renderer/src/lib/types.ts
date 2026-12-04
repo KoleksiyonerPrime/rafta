@@ -38,6 +38,7 @@ export interface Work {
   isbn13: string | null
   page_count: number | null
   episode_count: number | null
+  publisher?: string | null
   source: WorkSource
   external_id: string | null
 }

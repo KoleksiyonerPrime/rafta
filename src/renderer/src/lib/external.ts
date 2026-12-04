@@ -16,6 +16,8 @@ export interface ExternalWork {
   isbn13?: string
   page_count?: number
   episode_count?: number
+  /** Kitaplarda yayınevi (Google Books) */
+  publisher?: string
   source: 'wikidata' | 'tvmaze' | 'googlebooks' | 'openlibrary'
   external_id: string
   /** Yönetmen/yaratıcı, bölüm sayısı ve diğer adlar eklenirken çekilir */
@@ -35,11 +37,11 @@ const yearOf = (s?: string | null) => {
 const uniq = (a: (string | undefined | null)[]) => [...new Set(a.filter((x): x is string => !!x && x.trim() !== '').map((x) => x.trim()))]
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function getJson<T>(url: URL, init?: RequestInit, signal?: AbortSignal): Promise<T> {
+async function getJson<T>(url: URL, init?: RequestInit, signal?: AbortSignal, retries = 3): Promise<T> {
   // Wikimedia ve TVmaze yoğunlukta 429 döndürür: söylenen süre kadar bekleyip birkaç kez yeniden dene
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, { ...init, signal })
-    if (res.status === 429 && attempt < 3) {
+    if (res.status === 429 && attempt < retries) {
       const wait = Math.min(Number(res.headers.get('retry-after')) || 2, 10)
       await sleep(wait * 1000)
       continue
@@ -62,8 +64,11 @@ const FILM_CLASSES = [
   'Q1257444', 'Q229390', 'Q52207399', 'Q130232', 'Q157443', 'Q188473', 'Q200092', 'Q2484376', 'Q471839', 'Q859369', 'Q1146335'
 ]
 const SERIES_CLASSES = ['Q5398426', 'Q1259759', 'Q63952888', 'Q526877', 'Q581714', 'Q117467246']
+// Kitaplar: edebi eser, yazılı eser, roman, kitap, öykü, öykü kitabı
+const BOOK_CLASSES = ['Q7725634', 'Q47461344', 'Q8261', 'Q571', 'Q49084', 'Q1279564']
 const FILM_SET = new Set(FILM_CLASSES)
 const SERIES_SET = new Set(SERIES_CLASSES)
+const BOOK_SET = new Set(BOOK_CLASSES)
 
 // Wikidata dil öğesi -> ISO 639-1
 const WD_LANG: Record<string, string> = {
@@ -130,7 +135,9 @@ function label(e: WdEntity, uiLang: string): string | undefined {
 
 function fromWikidata(e: WdEntity, uiLang: string, posters: Map<string, string>): ExternalWork | null {
   const p31 = claimIds(e, 'P31')
-  const type: WorkType | null = p31.some((c) => FILM_SET.has(c)) ? 'movie' : p31.some((c) => SERIES_SET.has(c)) ? 'series' : null
+  const type: WorkType | null = p31.some((c) => FILM_SET.has(c)) ? 'movie'
+    : p31.some((c) => SERIES_SET.has(c)) ? 'series'
+    : p31.some((c) => BOOK_SET.has(c)) ? 'book' : null
   const title = label(e, uiLang)
   if (!type || !title) return null
   // Yetişkin içerik aramada çıkmasın
@@ -151,14 +158,14 @@ function fromWikidata(e: WdEntity, uiLang: string, posters: Map<string, string>)
     title,
     original_title: original && original !== title ? original : undefined,
     alt_titles: uniq(names).filter((t) => t !== title).slice(0, 15),
-    original_language: WD_LANG[claimIds(e, 'P364')[0] ?? ''],
+    original_language: WD_LANG[claimIds(e, type === 'book' ? 'P407' : 'P364')[0] ?? ''],
     creators: [],
     year: dates.length ? Math.min(...dates) : startYear,
     cover_url: posters.get(e.id) ?? (poster ? commonsFile(poster) : undefined),
     source: 'wikidata',
     external_id: e.id,
     needsDetails: true,
-    creatorIds: claimIds(e, type === 'movie' ? 'P57' : 'P170').slice(0, 3),
+    creatorIds: claimIds(e, type === 'movie' ? 'P57' : type === 'book' ? 'P50' : 'P170').slice(0, 3),
     tvmazeId: claimValues<string>(e, 'P8600')[0]
   }
 }
@@ -215,6 +222,17 @@ async function searchTvmaze(q: string, signal?: AbortSignal): Promise<ExternalWo
   return data.slice(0, 8).map((r) => fromTvmaze(r.show))
 }
 
+const norm = (x: string) => x.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** Sıralama: adı aramayla birebir aynı olanlar (0), adı aramayla başlayanlar (1), diğerleri (2) */
+function matchRank(q: string): (w: ExternalWork) => number {
+  const nq = norm(q)
+  return (w) => {
+    const names = [w.title, w.original_title, ...w.alt_titles].filter((x): x is string => !!x).map(norm)
+    return names.includes(nq) ? 0 : names.some((n) => n.startsWith(nq)) ? 1 : 2
+  }
+}
+
 /** Film ve dizi araması: Wikidata (film + dizi) ve TVmaze (dizi) birlikte */
 export async function searchScreen(q: string, uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
   const [wd, tv] = await Promise.allSettled([
@@ -222,7 +240,7 @@ export async function searchScreen(q: string, uiLang: string, signal?: AbortSign
     searchTvmaze(q, signal)
   ])
   if (wd.status === 'rejected' && tv.status === 'rejected') throw wd.reason
-  const films = wd.status === 'fulfilled' ? wd.value : []
+  const films = wd.status === 'fulfilled' ? wd.value.filter((w) => w.type !== 'book') : []
   const shows = tv.status === 'fulfilled' ? tv.value : []
   // Aynı dizi iki kaynakta da varsa TVmaze kaydı kalır (kapak ve bölüm bilgisi daha iyi), Wikidata adları ona eklenir
   const out = [...shows]
@@ -235,13 +253,7 @@ export async function searchScreen(q: string, uiLang: string, signal?: AbortSign
       out.push(w)
     }
   }
-  // Sıralama: adı aramayla birebir aynı olanlar, sonra adı aramayla başlayanlar, sonra diğerleri (kaynak sırası korunur)
-  const norm = (x: string) => x.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-  const nq = norm(q)
-  const rank = (w: ExternalWork) => {
-    const names = [w.title, w.original_title, ...w.alt_titles].filter((x): x is string => !!x).map(norm)
-    return names.includes(nq) ? 0 : names.some((n) => n.startsWith(nq)) ? 1 : 2
-  }
+  const rank = matchRank(q)
   // Eşitlikte iki kaynak sırayla dönüşümlü: 1. Wikidata, 1. TVmaze, 2. Wikidata...
   const pos = (w: ExternalWork) => (w.source === 'tvmaze' ? shows.indexOf(w) + 0.5 : films.indexOf(w))
   return out.map((w) => ({ w, r: rank(w), i: pos(w) })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.w).slice(0, 14)
@@ -289,7 +301,7 @@ export async function withDetails(w: ExternalWork, uiLang: string): Promise<Exte
 interface GbItem {
   id: string
   volumeInfo: {
-    title?: string; subtitle?: string; authors?: string[]; publishedDate?: string; language?: string; description?: string
+    title?: string; subtitle?: string; authors?: string[]; publisher?: string; publishedDate?: string; language?: string; description?: string
     pageCount?: number; imageLinks?: { thumbnail?: string; smallThumbnail?: string }
     industryIdentifiers?: { type: string; identifier: string }[]
   }
@@ -312,18 +324,22 @@ function fromGoogle(it: GbItem): ExternalWork | null {
     description: v.description,
     isbn13: isbn,
     page_count: v.pageCount || undefined,
+    publisher: v.publisher?.trim() || undefined,
     source: 'googlebooks',
     external_id: it.id
   }
 }
 
-async function googleBooks(q: string, signal?: AbortSignal): Promise<ExternalWork[]> {
+/** lang verilirse sadece o dildeki baskılar (ör. 'tr': İthaki, Pegasus, YKY... baskıları) */
+async function googleBooks(q: string, signal?: AbortSignal, lang?: string): Promise<ExternalWork[]> {
   const url = new URL('https://www.googleapis.com/books/v1/volumes')
   url.searchParams.set('q', q)
   url.searchParams.set('maxResults', '20')
   url.searchParams.set('printType', 'books')
+  if (lang) url.searchParams.set('langRestrict', lang)
   if (GB_KEY) url.searchParams.set('key', GB_KEY)
-  const data = await getJson<{ items?: GbItem[] }>(url, undefined, signal)
+  // Google'ın 429'u günlük kota demektir, beklemek işe yaramaz: hemen diğer kaynaklarla devam
+  const data = await getJson<{ items?: GbItem[] }>(url, undefined, signal, 0)
   return (data.items ?? []).map(fromGoogle).filter((x): x is ExternalWork => !!x)
 }
 
@@ -373,6 +389,10 @@ function mergeBooks(lists: ExternalWork[][]): ExternalWork[] {
       dup.isbn13 ??= w.isbn13
       dup.page_count ??= w.page_count
       dup.original_language ??= w.original_language
+      dup.publisher ??= w.publisher
+      dup.description ??= w.description
+      dup.year ??= w.year
+      if (dup.creators.length === 0) dup.creators = w.creators
     } else {
       out.push({ ...w })
     }
@@ -380,11 +400,34 @@ function mergeBooks(lists: ExternalWork[][]): ExternalWork[] {
   return out
 }
 
-export async function searchBooks(q: string, signal?: AbortSignal): Promise<ExternalWork[]> {
-  const results = await Promise.allSettled([googleBooks(q, signal), openLibrary({ q }, signal)])
+/** Wikidata'daki edebi eserler: Türkçe adlarıyla (Suç ve Ceza, Vakıf...) ve yazarlarıyla */
+async function wikidataBooks(q: string, uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
+  const ids = await wikidataSearch(q, BOOK_CLASSES, 8, signal)
+  const books = (await wikidataWorks(ids, uiLang, signal)).filter((w) => w.type === 'book')
+  const people = await wikidataEntities(uniq(books.flatMap((w) => w.creatorIds ?? [])), 'labels', signal).catch(() => ({} as Record<string, WdEntity>))
+  return books.map((w) => ({
+    ...w,
+    creators: uniq((w.creatorIds ?? []).map((id) => people[id] && label(people[id], uiLang))),
+    needsDetails: false
+  }))
+}
+
+/**
+ * Kitap araması. Sıra önemli (aynı kitap birden çok kaynakta varsa ilk gelen kalır, eksikleri diğerlerinden tamamlanır):
+ * 1) Google Books Türkçe baskılar (yayınevi, ISBN, kapak), 2) Wikidata (Türkçe adlar), 3) Google Books tüm diller, 4) Open Library
+ */
+export async function searchBooks(q: string, signal?: AbortSignal, uiLang = 'tr', withWikidata = true): Promise<ExternalWork[]> {
+  const results = await Promise.allSettled([
+    googleBooks(q, signal, 'tr'),
+    withWikidata ? wikidataBooks(q, uiLang, signal) : Promise.resolve([]),
+    googleBooks(q, signal),
+    openLibrary({ q }, signal)
+  ])
   const ok = results.filter((r): r is PromiseFulfilledResult<ExternalWork[]> => r.status === 'fulfilled').map((r) => r.value)
   if (ok.length === 0) throw (results[0] as PromiseRejectedResult).reason
-  return mergeBooks(ok).slice(0, 20)
+  const merged = mergeBooks(ok)
+  const rank = matchRank(q)
+  return merged.map((w, i) => ({ w, r: rank(w), i })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.w).slice(0, 24)
 }
 
 export async function lookupIsbn(isbn13: string, signal?: AbortSignal): Promise<ExternalWork[]> {

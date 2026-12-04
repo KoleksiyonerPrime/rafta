@@ -35,7 +35,7 @@ async function resolveWork(row: ImportRow, uiLang: string): Promise<Work | null>
       if (byIsbn) return ensureWork(byIsbn, uiLang)
     }
     // 3) Başlık + yazar ile
-    const found = await searchBooks(`${row.title.replace(/\(.*?\)/g, '')} ${row.creator ?? ''}`).catch(() => [])
+    const found = await searchBooks(`${row.title.replace(/\(.*?\)/g, '')} ${row.creator ?? ''}`, undefined, uiLang, false).catch(() => [])
     const best = found.find((w) => norm(w.title).startsWith(t) || t.startsWith(norm(w.title)))
     if (best) return ensureWork(best, uiLang)
     // 4) Hiçbir yerde yoksa elle oluştur

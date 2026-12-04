@@ -65,7 +65,7 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
         lookupIsbn(isbn, ctrl.signal).then((items) => update('isbn', { items })).catch(() => update('isbn', { error: 'ISBN' }))
       } else {
         if (wantBooks) {
-          searchBooks(query, ctrl.signal).then((items) => update('books', { items })).catch(() => update('books', { error: 'Google Books / Open Library' }))
+          searchBooks(query, ctrl.signal, i18n.language).then((items) => update('books', { items })).catch(() => update('books', { error: 'Google Books / Wikidata / Open Library' }))
         }
         if (wantScreen) {
           searchScreen(query, i18n.language, ctrl.signal)
@@ -152,7 +152,7 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
                     <div className="min-w-0 flex-1">
                       <div className="bidi truncate text-sm font-medium">{w.title}</div>
                       <div className="truncate text-xs text-muted">
-                        {[w.original_title && w.original_title !== w.title ? w.original_title : null, w.creators.slice(0, 2).join(', '), w.year]
+                        {[w.original_title && w.original_title !== w.title ? w.original_title : null, w.creators.slice(0, 2).join(', '), w.publisher, w.year]
                           .filter(Boolean).join(' · ')}
                       </div>
                     </div>

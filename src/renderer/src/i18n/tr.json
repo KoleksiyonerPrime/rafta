@@ -277,6 +277,8 @@
     "year": "Yıl",
     "language": "Orijinal dil",
     "isbn": "ISBN",
+    "publisher": "Yayınevi",
+    "publisherHint": "ör. İthaki",
     "pages": "Sayfa sayısı",
     "episodes": "Bölüm sayısı",
     "description": "Açıklama",

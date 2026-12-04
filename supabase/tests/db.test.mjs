@@ -614,6 +614,22 @@ const covers = await q(`select source::text, cover_url from works where id = any
 check(`Wikidata ve TVmaze eserleri afişleriyle eklendi (${covers.map((c) => c.source + ':' + (c.cover_url ? 'afiş' : 'YOK'))})`, covers.length === 3 && covers.every((c) => c.cover_url))
 check('başka bir Commons sayfası kapak olarak kabul edilmez', !(await q(`select public.is_allowed_image_url('https://commons.wikimedia.org/wiki/User:x') as ok`))[0].ok)
 
+// Kitaplarda yayınevi: dış kaynaktan gelir, boşsa sonradan tamamlanır, katalog aramasında bulunur
+console.log('--- Yayınevi')
+const dune = await as(vic.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'book', title: 'Dune', alt_titles: [], creators: ['Frank Herbert'],
+  year: 1965, isbn13: '9786053754794', source: 'wikidata', external_id: 'Q190192' }]))[0].id)
+const dune2 = await as(atk.id, async () => (await q(`select upsert_external_work($1) as id`, [{ type: 'book', title: 'Dune', alt_titles: [], creators: ['Frank Herbert'],
+  isbn13: '9786053754794', publisher: '  İthaki Yayınları ', source: 'googlebooks', external_id: 'gb-dune-tr' }]))[0].id)
+check('aynı ISBN tek eser, eksik yayınevi tamamlandı', dune === dune2 && (await q(`select publisher from works where id=$1`, [dune]))[0].publisher === 'İthaki Yayınları')
+const byPub = await as(vic.id, async () => (await q(`select id from search_works('dune ithaki', 'book', 20)`)).map((r) => r.id))
+check('katalog aramasında yayınevi de bulunur ("dune ithaki")', byPub.includes(dune))
+const manualPub = await as(vic.id, async () => (await q(`insert into works (type, title, publisher, source, created_by) values ('book', 'Elle Kitap', 'Pegasus', 'manual', $1) returning id`, [vic.id]))[0].id)
+await as(vic.id, () => q(`update works set publisher = 'Pegasus Yayınları' where id = $1`, [manualPub]))
+check('elle eklenen kitabın yayınevini sahibi düzeltebilir', (await q(`select publisher from works where id=$1`, [manualPub]))[0].publisher === 'Pegasus Yayınları')
+await as(atk.id, () => q(`update works set publisher = 'Sahte' where id = $1`, [dune]))
+check('dış kaynaklı eserin yayınevini kimse değiştiremez', (await q(`select publisher from works where id=$1`, [dune]))[0].publisher === 'İthaki Yayınları')
+check('Vikipedi küçük resim adresi (thumb.wikimedia.org) kapak olarak kabul edilir', (await q(`select public.is_allowed_image_url('https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/x.jpg/500px-x.jpg') as ok`))[0].ok)
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)

@@ -58,6 +58,7 @@ export interface ManualWorkInput {
   isbn13?: string
   page_count?: number
   episode_count?: number
+  publisher?: string
   description?: string
 }
 

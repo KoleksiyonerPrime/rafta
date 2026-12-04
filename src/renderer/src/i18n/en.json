@@ -277,6 +277,8 @@
     "year": "Year",
     "language": "Original language",
     "isbn": "ISBN",
+    "publisher": "Publisher",
+    "publisherHint": "e.g. Penguin",
     "pages": "Pages",
     "episodes": "Episodes",
     "description": "Description",

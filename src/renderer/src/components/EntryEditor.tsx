@@ -134,6 +134,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
             <h3 className="bidi font-semibold leading-snug">{work.title}</h3>
             {work.original_title && <div className="bidi text-xs text-muted">{work.original_title}</div>}
             <div className="mt-1 text-xs text-muted">{work.creators.join(', ')}</div>
+            {work.publisher && <div className="mt-0.5 text-xs text-muted/80">{work.publisher}</div>}
             <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-muted">
               <span className="rounded-md bg-panel-2 px-1.5 py-0.5">{t(`type.${work.type}`)}</span>
               {work.year && <span className="rounded-md bg-panel-2 px-1.5 py-0.5">{work.year}</span>}
