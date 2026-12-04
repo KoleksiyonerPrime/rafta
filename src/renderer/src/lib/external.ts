@@ -222,7 +222,7 @@ async function searchTvmaze(q: string, signal?: AbortSignal): Promise<ExternalWo
   return data.slice(0, 8).map((r) => fromTvmaze(r.show))
 }
 
-const norm = (x: string) => x.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+const norm = (x: string) => x.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** Sıralama: adı aramayla birebir aynı olanlar (0), adı aramayla başlayanlar (1), diğerleri (2) */
 function matchRank(q: string): (w: ExternalWork) => number {
@@ -412,21 +412,70 @@ async function wikidataBooks(q: string, uiLang: string, signal?: AbortSignal): P
   }))
 }
 
+// Türk yayınevleri: aramada yayınevi adı yazılırsa ("dune ithaki") kitap adından ayrılır ve yayınevine göre aranır
+const PUBLISHERS = [
+  // Sadece kitap adında geçmesi pek olası olmayan adlar ("Martı", "Yabancı" gibi kitap adları burada yok)
+  'ithaki', 'pegasus', 'yky', 'yapi kredi', 'iletisim', 'everest', 'metis', 'ayrinti', 'kronik', 'timas', 'epsilon',
+  'domingo', 'koridor', 'remzi', 'yediveren', 'monokl', 'is bankasi', 'kirmizi kedi', 'dogan egmont', 'dogan kitap',
+  'altin kitaplar', 'can yayinlari', 'alfa yayinlari', 'sel yayincilik', 'marti yayinlari', 'destek yayinlari',
+  'beyaz balina', 'tudem', 'otuken', 'ketebe', 'kultur yayinlari'
+].sort((a, b) => b.length - a.length)
+const GENERIC = new Set(['yayinlari', 'yayinevi', 'yayincilik', 'yayin', 'kitap', 'kitaplari', 'baski'])
+
+/** "Dune İthaki Yayınları" -> { rest: 'Dune', publisher: 'İthaki' } */
+function splitPublisher(q: string): { rest: string; publisher?: string } {
+  const words = q.trim().split(/\s+/)
+  const nw = words.map(norm)
+  if (words.length < 2) return { rest: q.trim() }
+  for (const pub of PUBLISHERS) {
+    const len = pub.split(' ').length
+    for (let i = 0; i + len <= nw.length; i++) {
+      if (nw.slice(i, i + len).join(' ') !== pub) continue
+      const rest = [...words.slice(0, i), ...words.slice(i + len)].filter((w) => !GENERIC.has(norm(w)))
+      if (rest.length === 0) return { rest: q.trim() }
+      return { rest: rest.join(' '), publisher: words.slice(i, i + len).join(' ') }
+    }
+  }
+  return { rest: q.trim() }
+}
+
+/**
+ * Kitap sıralaması: kitap adı aramadaki adla birebir aynı (0), onunla başlıyor (1), tüm kelimeleri içeriyor (2), diğerleri (3).
+ * Eşitlikte istenen yayınevinden olan, sonra kapağı olan önce gelir.
+ */
+function bookRank(rest: string, publisher?: string): (w: ExternalWork) => number {
+  const nq = norm(rest)
+  const tokens = nq.split(' ').filter(Boolean)
+  const np = publisher ? norm(publisher) : ''
+  return (w) => {
+    const names = [w.title, w.original_title, ...w.alt_titles].filter((x): x is string => !!x).map(norm)
+    const r = names.includes(nq) ? 0 : names.some((n) => n.startsWith(nq)) ? 1 : names.some((n) => tokens.every((t) => n.includes(t))) ? 2 : 3
+    const pubMiss = np && !(w.publisher && norm(w.publisher).includes(np)) ? 0.5 : 0
+    const noCover = w.cover_url ? 0 : 0.25
+    return r + pubMiss + noCover
+  }
+}
+
 /**
  * Kitap araması. Sıra önemli (aynı kitap birden çok kaynakta varsa ilk gelen kalır, eksikleri diğerlerinden tamamlanır):
- * 1) Google Books Türkçe baskılar (yayınevi, ISBN, kapak), 2) Wikidata (Türkçe adlar), 3) Google Books tüm diller, 4) Open Library
+ * 0) yayınevi yazıldıysa o yayınevinin kitapları, 1) Google Books Türkçe baskılar (yayınevi, ISBN, kapak),
+ * 2) Wikidata (Türkçe adlar), 3) Google Books tüm diller, 4) Open Library
  */
 export async function searchBooks(q: string, signal?: AbortSignal, uiLang = 'tr', withWikidata = true): Promise<ExternalWork[]> {
+  const { rest, publisher } = splitPublisher(q)
   const results = await Promise.allSettled([
-    googleBooks(q, signal, 'tr'),
-    withWikidata ? wikidataBooks(q, uiLang, signal) : Promise.resolve([]),
-    googleBooks(q, signal),
-    openLibrary({ q }, signal)
+    publisher ? googleBooks(`${rest} inpublisher:${publisher}`, signal, 'tr') : Promise.resolve([]),
+    googleBooks(publisher ? rest : q, signal, 'tr'),
+    withWikidata ? wikidataBooks(rest, uiLang, signal) : Promise.resolve([]),
+    googleBooks(rest, signal),
+    openLibrary({ q: rest }, signal)
   ])
   const ok = results.filter((r): r is PromiseFulfilledResult<ExternalWork[]> => r.status === 'fulfilled').map((r) => r.value)
-  if (ok.length === 0) throw (results[0] as PromiseRejectedResult).reason
+  if (ok.every((list) => list.length === 0) && results.some((r) => r.status === 'rejected')) {
+    throw (results.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason
+  }
   const merged = mergeBooks(ok)
-  const rank = matchRank(q)
+  const rank = bookRank(rest, publisher)
   return merged.map((w, i) => ({ w, r: rank(w), i })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.w).slice(0, 24)
 }
 
