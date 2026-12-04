@@ -139,6 +139,7 @@ function createTray(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Aç / Open', click: showWindow },
+      { label: 'Güncellemeleri denetle / Check for updates', click: () => checkForUpdate(true) },
       { type: 'separator' },
       { label: 'Çıkış / Quit', click: () => { quitting = true; app.quit() } }
     ])
@@ -189,9 +190,18 @@ function setupAutoUpdate(): void {
     win?.webContents.send('update:ready', info.version)
   })
   autoUpdater.on('error', () => { /* çevrimdışıyken vb. sessizce geç */ })
-  const check = () => autoUpdater.checkForUpdates().catch(() => {})
-  setTimeout(check, 10_000)
-  setInterval(check, 4 * 60 * 60 * 1000) // 4 saatte bir
+  setTimeout(() => checkForUpdate(true), 10_000)
+  setInterval(() => checkForUpdate(true), 60 * 60 * 1000) // saatte bir
+  // Uygulama genelde tepside açık kalır: pencere her öne geldiğinde de (en fazla 15 dakikada bir) bak
+  app.on('browser-window-focus', () => checkForUpdate(false))
+}
+
+let lastUpdateCheck = 0
+function checkForUpdate(force: boolean): void {
+  if (!app.isPackaged) return
+  if (!force && Date.now() - lastUpdateCheck < 15 * 60 * 1000) return
+  lastUpdateCheck = Date.now()
+  autoUpdater.checkForUpdates().catch(() => {})
 }
 
 ipcMain.on('update:install', () => {
