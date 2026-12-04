@@ -96,13 +96,14 @@ jobs:
           if [[ "$tmdb" =~ ^([0-9a-f]{32}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$ ]]; then
             echo "::add-mask::$tmdb"
             echo "VITE_TMDB_API_KEY=$tmdb" >> "$GITHUB_ENV"
-          else
-            echo "::warning::VITE_TMDB_API_KEY yok veya geçersiz: bu sürümde film/dizi araması çalışmayacak."
           fi
           gb="$(printf '%s' "$GOOGLE_BOOKS_SECRET" | tr -d '[:space:]')"
           if [[ "$gb" =~ ^AIza[0-9A-Za-z_-]{35}$ ]]; then
             echo "::add-mask::$gb"
             echo "VITE_GOOGLE_BOOKS_API_KEY=$gb" >> "$GITHUB_ENV"
+            echo "Google Books anahtarı bu sürüme eklendi."
+          elif [ -z "$gb" ]; then
+            echo "::warning::VITE_GOOGLE_BOOKS_API_KEY yok: kitap araması anahtarsız (kotası düşük) çalışacak."
           elif [ -n "$gb" ]; then
             echo "::warning::VITE_GOOGLE_BOOKS_API_KEY geçersiz, kullanılmıyor (kitap araması anahtarsız da çalışır)."
           fi
