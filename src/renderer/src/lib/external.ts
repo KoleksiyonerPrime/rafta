@@ -307,6 +307,21 @@ interface GbItem {
   }
 }
 
+// Google'da kapağı olmayan Türkçe baskıların çoğunun kapağı ISBN ile Open Library'de var (yoksa 404 döner)
+const isbnCover = (isbn: string) => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`
+export const isGuessedCover = (url?: string | null) => !!url && url.startsWith('https://covers.openlibrary.org/b/isbn/')
+
+/** Resim gerçekten var mı (tahmini kapak katalogya yazılmadan önce denenir) */
+export function imageExists(url: string, timeoutMs = 8000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    const timer = setTimeout(() => resolve(false), timeoutMs)
+    img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth > 1) }
+    img.onerror = () => { clearTimeout(timer); resolve(false) }
+    img.src = url
+  })
+}
+
 function fromGoogle(it: GbItem): ExternalWork | null {
   const v = it.volumeInfo
   if (!v.title) return null
@@ -320,7 +335,7 @@ function fromGoogle(it: GbItem): ExternalWork | null {
     original_language: toIso1(v.language),
     creators: v.authors ?? [],
     year: yearOf(v.publishedDate),
-    cover_url: thumb?.replace(/^http:/, 'https:').replace('&edge=curl', ''),
+    cover_url: thumb ? thumb.replace(/^http:/, 'https:').replace('&edge=curl', '') : isbn ? isbnCover(isbn) : undefined,
     description: v.description,
     isbn13: isbn,
     page_count: v.pageCount || undefined,
@@ -385,7 +400,8 @@ function mergeBooks(lists: ExternalWork[][]): ExternalWork[] {
   for (const w of lists.flat()) {
     const dup = out.find((o) => (o.isbn13 && o.isbn13 === w.isbn13) || bookKey(o) === bookKey(w))
     if (dup) {
-      dup.cover_url ??= w.cover_url
+      // Gerçek kapak, ISBN'den tahmin edilen kapaktan iyidir
+      if (!dup.cover_url || (isGuessedCover(dup.cover_url) && w.cover_url && !isGuessedCover(w.cover_url))) dup.cover_url = w.cover_url ?? dup.cover_url
       dup.isbn13 ??= w.isbn13
       dup.page_count ??= w.page_count
       dup.original_language ??= w.original_language
