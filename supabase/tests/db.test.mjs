@@ -11,8 +11,9 @@ await db.exec(`
   create schema extensions; create schema auth;
   create role anon; create role authenticated;
   grant usage on schema public, extensions to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on functions to anon, authenticated;
+  -- Supabase'in kendi kurduğu eklentiler ve auth/storage fonksiyonları herkese açıktır
+  create extension if not exists pg_trgm with schema extensions;
+  create extension if not exists unaccent with schema extensions;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon;
@@ -23,6 +24,8 @@ await db.exec(`
   create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
   grant usage on schema storage to authenticated; grant all on storage.objects to authenticated;
   alter table storage.objects enable row level security;
+  -- Yeni Supabase projeleri gibi: public şemasındaki tablolar ve fonksiyonlar API rollerine otomatik açılmaz
+  alter default privileges revoke execute on functions from public;
 `)
 for (const f of process.argv.slice(2)) await db.exec(readFileSync(f, 'utf8'))
 console.log('✓ migration uygulandı')
@@ -617,6 +620,27 @@ check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK
 const badDefiner = await q(`select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
                               and not exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%')`)
 check(`tüm yetkili (security definer) fonksiyonlarda search_path sabit${badDefiner.length ? ': EKSİK ' + badDefiner.map(r => r.proname) : ''}`, badDefiner.length === 0)
+// Uygulama tepki/oy/mesaj tepkisini API'nin upsert'üyle yazar: ON CONFLICT DO UPDATE tüm sütunları günceller
+console.log('--- Upsert (API ile aynı biçim)')
+const upPost = await as(vic.id, async () => (await q(`select create_post('upsert testi', null, null, null, null, array['a','b']) as id`))[0].id)
+const upOpt = (await q(`select id from poll_options where post_id=$1 order by position`, [upPost])).map((r) => r.id)
+await as(vic.id, () => q(`insert into post_reactions (post_id, user_id, emoji) values ($1, $2, '🔥') on conflict (post_id, user_id) do update set post_id = excluded.post_id, user_id = excluded.user_id, emoji = excluded.emoji`, [upPost, vic.id]))
+await as(vic.id, () => q(`insert into post_reactions (post_id, user_id, emoji) values ($1, $2, '❤️') on conflict (post_id, user_id) do update set post_id = excluded.post_id, user_id = excluded.user_id, emoji = excluded.emoji`, [upPost, vic.id]))
+check('emoji tepki upsert ile eklenip değiştirildi', (await q(`select emoji from post_reactions where post_id=$1 and user_id=$2`, [upPost, vic.id]))[0]?.emoji === '❤️')
+for (const opt of upOpt) await as(vic.id, () => q(`insert into poll_votes (post_id, option_id, user_id) values ($1, $2, $3) on conflict (post_id, user_id) do update set post_id = excluded.post_id, option_id = excluded.option_id, user_id = excluded.user_id`, [upPost, opt, vic.id]))
+check('anket oyu upsert ile değiştirildi', (await q(`select option_id from poll_votes where post_id=$1 and user_id=$2`, [upPost, vic.id]))[0]?.option_id === upOpt[1])
+const upConv = await as(vic.id, async () => (await q(`select start_direct_conversation($1) as c`, [atk.id]))[0].c)
+if ((await q(`select status from conversation_members where conversation_id=$1 and user_id=$2`, [upConv, vic.id]))[0].status === 'request') {
+  await as(vic.id, () => q(`select answer_conversation_request($1, true)`, [upConv]))
+}
+const upMsg = await as(vic.id, async () => (await q(`insert into messages (conversation_id, body) values ($1, 'selam') returning id`, [upConv]))[0].id)
+await as(vic.id, () => q(`insert into message_reactions (message_id, user_id, emoji) values ($1, $2, '👍') on conflict (message_id, user_id) do update set message_id = excluded.message_id, user_id = excluded.user_id, emoji = excluded.emoji`, [upMsg, vic.id]))
+check('mesaj tepkisi upsert ile eklendi', (await q(`select count(*)::int n from message_reactions where message_id=$1`, [upMsg]))[0].n === 1)
+await expectFail('tepki görülemeyen bir paylaşıma taşınamaz', () => as(vic.id, () => q(`update post_reactions set post_id = (select id from posts p where not exists (select 1 from profiles a where a.id = p.author_id and not a.is_private) limit 1) where user_id = $1 and post_id = $2`, [vic.id, upPost])))
+
+const noRead = await q(`select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+                          and not has_table_privilege('authenticated', c.oid, 'select')`)
+check(`giriş yapan kullanıcı her tabloyu okuyabilir (satırlar RLS ile süzülür)${noRead.length ? ': İZİN YOK ' + noRead.map(r => r.relname) : ''}`, noRead.length === 0)
 const anonFns = await q(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
                            and has_function_privilege('anon', p.oid, 'execute')`)
 check(`giriş yapmadan çağrılabilen tek fonksiyon kullanıcı adı kontrolü (${anonFns.map(r => r.proname)})`, anonFns.length === 1 && anonFns[0].proname === 'is_username_available')
