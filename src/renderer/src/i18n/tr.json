@@ -992,5 +992,13 @@
     "spoilerMovie": "Spoiler olabilir: filmi izleyenler için. Göster",
     "deletePost": "Mesajı sil",
     "deletePostConfirm": "Mesaj silinsin mi?"
+  },
+  "cover": {
+    "add": "Kapak ekle",
+    "change": "Kapağı değiştir",
+    "hint": "Bu eserin kapağı yok. Ekleyerek herkes için rafları güzelleştir!",
+    "community": "Topluluk kapağı",
+    "byYou": "Bu kapağı sen ekledin",
+    "remove": "Kaldır"
   }
 }

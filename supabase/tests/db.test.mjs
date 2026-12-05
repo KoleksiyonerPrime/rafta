@@ -739,6 +739,32 @@ console.log('--- Kulüpler')
   check('sahip kulübü sildi', (await as(c2, async () => (await q(`select j from list_clubs('mine') j`)))).length === 1)
 }
 
+// Topluluk kapakları
+console.log('--- Topluluk kapakları')
+{
+  const k1 = (await q(`insert into auth.users (email) values ('k1@x.com') returning id`))[0].id
+  const k2 = (await q(`insert into auth.users (email) values ('k2@x.com') returning id`))[0].id
+  const nw = await as(k2, async () => (await q(`insert into works (type, title, created_by) values ('book', 'Kapaksız Kitap', $1) returning id`, [k2]))[0].id)
+  const withCover = await as(k2, async () => (await q(`insert into works (type, title, created_by, cover_url) values ('book', 'Kapaklı', $1, 'https://covers.openlibrary.org/b/id/1-M.jpg') returning id`, [k2]))[0].id)
+  const f1 = `${k1}/${crypto.randomUUID()}.webp`
+  await as(k1, () => q(`insert into storage.objects (bucket_id, name) values ('work-covers', $1)`, [f1]))
+  const url = (f) => `https://abc.supabase.co/storage/v1/object/public/work-covers/${f}`
+  await expectFail('başkasının dosyası kapak yapılamaz', () => as(k2, () => q(`select set_community_cover($1, $2)`, [nw, url(f1)])))
+  await expectFail('yüklenmemiş dosya kapak yapılamaz', () => as(k1, () => q(`select set_community_cover($1, $2)`, [nw, url(`${k1}/${crypto.randomUUID()}.webp`)])))
+  await expectFail('dış adres kapak yapılamaz', () => as(k1, () => q(`select set_community_cover($1, $2)`, [nw, 'https://evil.example/x.webp'])))
+  await expectFail('kapağı olan esere topluluk kapağı eklenemez', () => as(k1, () => q(`select set_community_cover($1, $2)`, [withCover, url(f1)])))
+  await as(k1, () => q(`select set_community_cover($1, $2)`, [nw, url(f1)]))
+  const cw = (await q(`select cover_url, cover_by from works where id = $1`, [nw]))[0]
+  check('kapaksız esere topluluk kapağı eklendi', cw.cover_url === url(f1) && cw.cover_by === k1)
+  const f2 = `${k2}/${crypto.randomUUID()}.webp`
+  await as(k2, () => q(`insert into storage.objects (bucket_id, name) values ('work-covers', $1)`, [f2]))
+  await expectFail('başkasının topluluk kapağı değiştirilemez', () => as(k2, () => q(`select set_community_cover($1, $2)`, [nw, url(f2)])))
+  await expectFail('başkasının topluluk kapağı kaldırılamaz', () => as(k2, () => q(`select remove_community_cover($1)`, [nw])))
+  await expectFail('cover_by elle değiştirilemez', () => as(k2, () => q(`update works set cover_by = $1 where id = $2`, [k2, nw])))
+  await as(k1, () => q(`select remove_community_cover($1)`, [nw]))
+  check('yükleyen kendi kapağını kaldırdı', (await q(`select cover_url from works where id = $1`, [nw]))[0].cover_url === null)
+}
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)

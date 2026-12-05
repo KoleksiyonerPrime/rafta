@@ -992,5 +992,13 @@
     "spoilerMovie": "Possible spoiler for those who watched. Show",
     "deletePost": "Delete message",
     "deletePostConfirm": "Delete this message?"
+  },
+  "cover": {
+    "add": "Add cover",
+    "change": "Change cover",
+    "hint": "This title has no cover. Add one to make everyone's shelves prettier!",
+    "community": "Community cover",
+    "byYou": "You added this cover",
+    "remove": "Remove"
   }
 }

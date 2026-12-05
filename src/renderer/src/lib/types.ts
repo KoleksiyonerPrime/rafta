@@ -34,6 +34,8 @@ export interface Work {
   creators: string[]
   year: number | null
   cover_url: string | null
+  /** topluluk kapağını yükleyen */
+  cover_by?: string | null
   description: string | null
   isbn13: string | null
   page_count: number | null

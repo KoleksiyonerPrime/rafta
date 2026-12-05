@@ -81,6 +81,30 @@ export async function createManualWork(input: ManualWorkInput, cover?: File): Pr
   return data
 }
 
+/** Kapağı olmayan bir esere topluluk kapağı yükle (yeni kapak adresini döndürür) */
+export async function uploadCommunityCover(workId: string, file: File): Promise<string> {
+  const uid = await myId()
+  const blob = await prepareImage(file, 400, 600)
+  const path = `${uid}/${crypto.randomUUID()}.webp`
+  const { error } = await supabase.storage.from('work-covers').upload(path, blob, { contentType: 'image/webp' })
+  if (error) throw error
+  const url = supabase.storage.from('work-covers').getPublicUrl(path).data.publicUrl
+  const { error: e2 } = await supabase.rpc('set_community_cover', { work: workId, url })
+  if (e2) {
+    await supabase.storage.from('work-covers').remove([path])
+    throw e2
+  }
+  emitLibraryChanged()
+  return url
+}
+
+/** Kendi yüklediğin topluluk kapağını kaldır */
+export async function removeCommunityCover(workId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_community_cover', { work: workId })
+  if (error) throw error
+  emitLibraryChanged()
+}
+
 export type EntryInput = Partial<Omit<LibraryEntry, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'times_completed'>> & {
   work_id: string
 }

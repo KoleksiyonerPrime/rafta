@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2 } from 'lucide-react'
 import QuotesModal from './QuotesModal'
 import SimilarWorks from './SimilarWorks'
+import CoverUpload from './CoverUpload'
 import { useNavigate } from 'react-router-dom'
 import { openWorkRoom, workRoomInfo } from '../lib/chat'
 import { MIN_WORDS, reviewQuality } from '../lib/reviewQuality'
 import { refreshPointsAfter, usePoints } from '../lib/points'
 import Modal from './Modal'
-import WorkCover from './WorkCover'
 import RatingInput from './RatingInput'
 import ReviewText from './ReviewText'
 import { STATUS_PILL } from './status'
@@ -133,7 +133,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
       <div className="grid grid-cols-[180px_1fr] gap-6" onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey && !readOnly) save() }}>
         {/* Eser bilgisi */}
         <div className="flex flex-col gap-3">
-          <WorkCover work={work} className="shadow-xl shadow-black/40" />
+          <CoverUpload work={work} className="shadow-xl shadow-black/40" />
           <div>
             <h3 className="bidi font-semibold leading-snug">{work.title}</h3>
             {work.original_title && <div className="bidi text-xs text-muted">{work.original_title}</div>}
