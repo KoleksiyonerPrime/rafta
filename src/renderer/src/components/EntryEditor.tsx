@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Hash, Heart, Loader2, Lock, Plus, Trash2 } from 'lucide-react'
+import { ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2 } from 'lucide-react'
+import QuotesModal from './QuotesModal'
 import { useNavigate } from 'react-router-dom'
 import { openWorkRoom, workRoomInfo } from '../lib/chat'
 import { MIN_WORDS, reviewQuality } from '../lib/reviewQuality'
@@ -54,6 +55,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
   // Eserin tartışma odası (kaç kişi var?)
   const navigate = useNavigate()
   const [room, setRoom] = useState<{ members: number; joined: boolean } | null>(null)
+  const [quotesOpen, setQuotesOpen] = useState(false)
   useEffect(() => { workRoomInfo(work.id).then((r) => setRoom(r ?? { members: 0, joined: false })).catch(() => {}) }, [work.id])
   async function goToRoom() {
     const id = await openWorkRoom(work.id)
@@ -126,6 +128,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
 
   return (
     <Modal title={readOnly ? t('entry.readOnlyTitle', { name: ownerName }) : entry ? work.title : t('entry.add')} onClose={onClose} wide="xl">
+      {quotesOpen && <QuotesModal work={work} onClose={() => setQuotesOpen(false)} />}
       <div className="grid grid-cols-[180px_1fr] gap-6" onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey && !readOnly) save() }}>
         {/* Eser bilgisi */}
         <div className="flex flex-col gap-3">
@@ -150,6 +153,11 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
               <ExternalLink size={12} />{t('entry.openSource')}
             </button>
           )}
+          <button type="button" onClick={() => setQuotesOpen(true)}
+            className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-left text-xs transition hover:border-accent/60">
+            <Quote size={14} className="text-accent" />
+            <span className="flex-1 font-medium">{t('quotes.open')}</span>
+          </button>
           {room && (
             <button type="button" onClick={goToRoom}
               className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-left text-xs transition hover:border-accent-2/60">

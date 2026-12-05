@@ -29,7 +29,7 @@ export default function ProfilePage() {
   const [goals, setGoals] = useState<YearlyGoal[]>([])
   const [editing, setEditing] = useState(false)
   const [followBusy, setFollowBusy] = useState(false)
-  const [tab, setTab] = useState<'library' | 'posts'>('library')
+  const [tab, setTab] = useState<'library' | 'posts' | 'quotes'>('library')
   const year = new Date().getFullYear()
 
   const load = useCallback(async () => {
@@ -191,18 +191,22 @@ export default function ProfilePage() {
             {/* Kütüphane / Paylaşımlar */}
             <section className="col-span-3 mt-2">
               <div className="mb-5 flex gap-6 border-b border-line">
-                {(['library', 'posts'] as const).map((x) => (
+                {(['library', 'posts', 'quotes'] as const).map((x) => (
                   <button key={x} onClick={() => setTab(x)}
                     className={`-mb-px border-b-2 pb-2.5 text-sm font-medium transition ${tab === x ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text'}`}>
-                    {x === 'library' ? t('profile.library') : t('feed.posts')}
+                    {x === 'library' ? t('profile.library') : x === 'posts' ? t('feed.posts') : t('quotes.tab')}
                   </button>
                 ))}
               </div>
               {tab === 'library' ? (
                 <LibraryBrowser key={profile.id} userId={profile.id} ownerName={profile.display_name ?? profile.username} editable={isMe} layout="embedded" />
-              ) : (
+              ) : tab === 'posts' ? (
                 <div className="max-w-2xl">
                   <PostList key={profile.id} mode="user" target={profile.id} empty={<div className="card text-sm text-muted">{t('feed.userEmpty')}</div>} />
+                </div>
+              ) : (
+                <div className="max-w-2xl">
+                  <PostList key={`q-${profile.id}`} mode="quotes" target={profile.id} empty={<div className="card text-sm text-muted">{t('quotes.userEmpty')}</div>} />
                 </div>
               )}
             </section>

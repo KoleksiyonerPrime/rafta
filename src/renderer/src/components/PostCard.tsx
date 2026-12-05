@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, MessageCircle, MoreHorizontal, Repeat2, Send, SmilePlus, Trash2 } from 'lucide-react'
+import { Check, Copy, Download, MessageCircle, MoreHorizontal, Repeat2, Send, SmilePlus, Trash2 } from 'lucide-react'
 import Avatar from './Avatar'
 import RichText from './RichText'
 import WorkCover from './WorkCover'
@@ -16,6 +16,7 @@ import { useLibraryActions } from './LibraryActions'
 import { useAuth } from '../lib/auth'
 import { createPost, deletePost, react, REACTIONS, undoRepost, vote, type FeedPost, type Poll, type Reaction } from '../lib/feed'
 import { fullDate, timeAgo, timeLeft } from '../lib/time'
+import { copyImage, downloadBlob, renderQuoteImage, safeFilename } from '../lib/quoteImage'
 import type { Work } from '../lib/types'
 
 export default function PostCard({ post, defaultOpenComments = false }: { post: FeedPost; defaultOpenComments?: boolean }) {
@@ -132,7 +133,7 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
       <div className="mt-3 flex flex-col gap-3 pl-[52px]">
         {post.body && <RichText text={post.body} className="text-[15px] leading-relaxed" />}
         {post.achievement && <AchievementCard a={post.achievement} />}
-        {post.quote_text && post.work && <QuoteCard text={post.quote_text} page={post.quote_page} work={post.work} />}
+        {post.quote_text && post.work && <QuoteCard text={post.quote_text} page={post.quote_page} work={post.work} username={post.author.username} />}
         {post.work && !post.quote_text && <WorkChip work={post.work} />}
         {post.poll && <PollView poll={post.poll} mine={mine} onVote={castVote} />}
         {post.repost_of && (post.repost ? <Embedded post={post.repost} /> : <Unavailable />)}
@@ -230,11 +231,27 @@ function RepostButton({ post, canRepost, onRepost, onQuote }: { post: FeedPost; 
   )
 }
 
-function QuoteCard({ text, page, work }: { text: string; page: number | null; work: Work }) {
+export function QuoteCard({ text, page, work, username }: { text: string; page: number | null; work: Work; username?: string }) {
   const { t } = useTranslation()
   const { openWork } = useLibraryActions()
+  const [done, setDone] = useState<'saved' | 'copied' | null>(null)
+  async function image(action: 'save' | 'copy') {
+    const blob = await renderQuoteImage({ text, title: work.title, author: work.creators[0], page, pageLabel: t('quotes.pageShort'), username })
+    if (action === 'save') downloadBlob(blob, `${safeFilename(work.title)}-alinti.png`)
+    else await copyImage(blob)
+    setDone(action === 'save' ? 'saved' : 'copied')
+    setTimeout(() => setDone(null), 2000)
+  }
   return (
-    <figure className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-accent/10 via-panel-2 to-accent-2/5 px-6 pb-4 pt-7">
+    <figure className="group relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-accent/10 via-panel-2 to-accent-2/5 px-6 pb-4 pt-7">
+      <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition group-hover:opacity-100">
+        {done ? <span className="rounded-lg bg-panel px-2 py-1 text-[11px] text-accent-2">{t(`quotes.${done}`)}</span> : (
+          <>
+            <button type="button" title={t('quotes.saveImage')} onClick={() => image('save')} className="rounded-lg bg-panel/80 p-1.5 text-muted hover:text-text"><Download size={14} /></button>
+            <button type="button" title={t('quotes.copyImage')} onClick={() => image('copy').catch(() => {})} className="rounded-lg bg-panel/80 p-1.5 text-muted hover:text-text"><Copy size={14} /></button>
+          </>
+        )}
+      </div>
       <span className="pointer-events-none absolute left-4 top-0 font-serif text-6xl leading-none text-accent/40">“</span>
       <blockquote className="bidi whitespace-pre-line font-serif text-lg italic leading-relaxed">{text}</blockquote>
       <figcaption className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">

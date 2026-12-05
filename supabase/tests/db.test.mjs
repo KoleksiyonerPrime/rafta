@@ -630,6 +630,17 @@ await as(atk.id, () => q(`update works set publisher = 'Sahte' where id = $1`, [
 check('dış kaynaklı eserin yayınevini kimse değiştiremez', (await q(`select publisher from works where id=$1`, [dune]))[0].publisher === 'İthaki Yayınları')
 check('Vikipedi küçük resim adresi (thumb.wikimedia.org) kapak olarak kabul edilir', (await q(`select public.is_allowed_image_url('https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/x.jpg/500px-x.jpg') as ok`))[0].ok)
 
+// Alıntılar: profil sekmesi ve eserin alıntıları (gizli hesapların alıntıları sadece takipçilere)
+console.log('--- Alıntılar')
+await as(vic.id, () => q(`select create_post(null, $1, 'Korku zihin öldürücüdür.', 12)`, [dune]))
+await as(ali.id, () => q(`select create_post(null, $1, 'Gizli hesabın alıntısı', 50)`, [dune]))
+const vicQuotes = await as(atk.id, async () => (await q(`select t.j as j from get_posts('quotes', $1) t(j)`, [vic.id])).map((r) => r.j))
+check('profilin alıntıları listeleniyor', vicQuotes.length === 1 && vicQuotes[0].quote_text === 'Korku zihin öldürücüdür.' && vicQuotes[0].quote_page === 12)
+const wqAtk = await as(atk.id, async () => (await q(`select t.j as j from get_posts('work_quotes', $1) t(j)`, [dune])).map((r) => r.j.quote_text))
+check(`eserin alıntıları; gizli hesabınki yabancıya görünmez (${wqAtk})`, wqAtk.includes('Korku zihin öldürücüdür.') && !wqAtk.includes('Gizli hesabın alıntısı'))
+const wqSara = await as(sara.id, async () => (await q(`select t.j as j from get_posts('work_quotes', $1) t(j)`, [dune])).map((r) => r.j.quote_text))
+check('takipçi gizli hesabın alıntısını görür', wqSara.includes('Gizli hesabın alıntısı'))
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)

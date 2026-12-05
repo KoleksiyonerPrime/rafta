@@ -800,5 +800,21 @@
     "synthwave": "Neon Sinema",
     "starlit": "Yıldızlı Kütüphane",
     "nebula": "Nebula"
+  },
+  "quotes": {
+    "tab": "Alıntılar",
+    "open": "Alıntılar",
+    "title": "Alıntılar · {{title}}",
+    "placeholder": "Sevdiğin pasajı yaz…",
+    "page": "Sayfa",
+    "note": "Düşüncen (isteğe bağlı)",
+    "share": "Alıntıyı paylaş",
+    "empty": "Bu eserden henüz alıntı yok. İlkini sen paylaş!",
+    "userEmpty": "Henüz alıntı paylaşılmamış.",
+    "pageShort": "s.",
+    "saveImage": "Görsel olarak kaydet",
+    "copyImage": "Görseli kopyala",
+    "saved": "Kaydedildi",
+    "copied": "Kopyalandı"
   }
 }

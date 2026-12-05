@@ -800,5 +800,21 @@
     "synthwave": "Neon Cinema",
     "starlit": "Starlit Library",
     "nebula": "Nebula"
+  },
+  "quotes": {
+    "tab": "Quotes",
+    "open": "Quotes",
+    "title": "Quotes · {{title}}",
+    "placeholder": "Write the passage you loved…",
+    "page": "Page",
+    "note": "Your thoughts (optional)",
+    "share": "Share quote",
+    "empty": "No quotes from this title yet. Be the first!",
+    "userEmpty": "No quotes shared yet.",
+    "pageShort": "p.",
+    "saveImage": "Save as image",
+    "copyImage": "Copy image",
+    "saved": "Saved",
+    "copied": "Copied"
   }
 }

@@ -34,7 +34,7 @@ export interface FeedPost {
   repost?: FeedPost | null
 }
 
-export type FeedMode = 'following' | 'explore' | 'user' | 'post'
+export type FeedMode = 'following' | 'explore' | 'user' | 'post' | 'quotes' | 'work_quotes'
 
 async function myId(): Promise<string> {
   const { data } = await supabase.auth.getSession()
