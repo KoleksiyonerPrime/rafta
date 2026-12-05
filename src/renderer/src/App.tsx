@@ -7,6 +7,8 @@ import RecoveryPage from './pages/RecoveryPage'
 import ProfilePage from './pages/ProfilePage'
 import LibraryPage from './pages/LibraryPage'
 import DiscoverPage from './pages/DiscoverPage'
+import ClubsPage from './pages/ClubsPage'
+import ClubPage from './pages/ClubPage'
 import FeedPage from './pages/FeedPage'
 import PostPage from './pages/PostPage'
 import ChatPage from './pages/ChatPage'
@@ -42,6 +44,8 @@ function Gate() {
           <Route path="post/:id" element={<PostPage />} />
           <Route path="library" element={<LibraryPage />} />
           <Route path="discover" element={<DiscoverPage />} />
+          <Route path="clubs" element={<ClubsPage />} />
+          <Route path="clubs/:id" element={<ClubPage />} />
           <Route path="shop" element={<ShopPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="chat" element={<ChatPage />} />

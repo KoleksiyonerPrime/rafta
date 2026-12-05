@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Coins, Compass, House, LogOut, MessageCircle, Search, Settings, Store, UserRound } from 'lucide-react'
+import { BookOpen, Coins, Compass, House, LogOut, MessageCircle, Search, Settings, Store, UserRound, UsersRound } from 'lucide-react'
 import { APP_NAME } from '../config'
 import { useAuth } from '../lib/auth'
 import { updateProfile } from '../lib/api'
@@ -21,6 +21,7 @@ const items = [
   { to: '/feed', key: 'nav.feed', icon: House },
   { to: '/library', key: 'nav.library', icon: BookOpen },
   { to: '/discover', key: 'nav.discover', icon: Compass },
+  { to: '/clubs', key: 'nav.clubs', icon: UsersRound },
   { to: '/chat', key: 'nav.chat', icon: MessageCircle },
   { to: '/profile', key: 'nav.profile', icon: UserRound },
   { to: '/shop', key: 'nav.shop', icon: Store }

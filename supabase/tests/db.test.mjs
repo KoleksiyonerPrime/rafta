@@ -686,6 +686,59 @@ check('arkadaşların şu an: gizli hesap onaylayınca görünür', (await as(r1
 check('öneri: onaylı takipçiye gizli hesabın zevki de katılır', (await as(r1, async () => (await q(`select j->>'id' as id from recommend_for_me() j`)).map((r) => r.id))).includes(W[5]))
 }
 
+// Kulüpler
+console.log('--- Kulüpler')
+{
+  const cu = []
+  for (const e of ['c1@x.com', 'c2@x.com', 'c3@x.com']) cu.push((await q(`insert into auth.users (email) values ($1) returning id`, [e]))[0].id)
+  const [c1, c2, c3] = cu
+  const cw = await as(c1, async () => (await q(`insert into works (type, title, page_count, created_by) values ('book', 'Kulüp Kitabı', 400, $1) returning id`, [c1]))[0].id)
+  const pub = await as(c1, async () => (await q(`select create_club('Dune Okuyanlar', 'Birlikte okuyoruz', $1, true) as id`, [cw]))[0].id)
+  const priv = await as(c1, async () => (await q(`select create_club('Gizli Kulüp', null, $1, false) as id`, [cw]))[0].id)
+  check('kulüp kuruldu, kurucu sahibi', (await as(c1, async () => (await q(`select get_club($1) as j`, [pub]))[0].j)).me?.role === 'owner')
+  check('herkese açık kulüp keşfette görünür', (await as(c2, async () => (await q(`select j->>'id' as id from list_clubs('discover') j`)).map((r) => r.id))).includes(pub))
+  check('gizli kulüp yabancıya görünmez', !(await as(c2, async () => (await q(`select j->>'id' as id from list_clubs('discover') j`)).map((r) => r.id))).includes(priv)
+    && (await as(c2, async () => (await q(`select get_club($1) as j`, [priv]))[0].j)) === null
+    && (await as(c2, () => q(`select * from clubs where id = $1`, [priv]))).length === 0)
+  await expectFail('gizli kulübe kodsuz katılınamaz', () => as(c2, () => q(`select join_club($1)`, [priv])))
+  await expectFail('gizli kulübe yanlış kodla katılınamaz', () => as(c2, () => q(`select join_club($1, 'yanlis')`, [priv])))
+  check('davet kodu yabancıya görünmez', (await as(c2, () => q(`select * from club_invites where club_id = $1`, [priv]))).length === 0)
+  const code = (await as(c1, async () => (await q(`select get_club($1) as j`, [priv]))[0].j)).invite_code
+  check('kodla kulüp önizlemesi', (await as(c2, async () => (await q(`select club_by_code($1) as j`, [code]))[0].j))?.id === priv)
+  await as(c2, () => q(`select join_club($1, $2)`, [priv, code]))
+  check('davet koduyla gizli kulübe katıldı', (await as(c2, async () => (await q(`select get_club($1) as j`, [priv]))[0].j)).me?.role === 'member')
+  await as(c2, () => q(`select join_club($1)`, [pub]))
+  await as(c3, () => q(`select join_club($1)`, [pub]))
+  await expectFail('üye olmayan mesaj yazamaz', () => as(c3, () => q(`select post_club_message($1, 'selam')`, [priv])))
+  await expectFail('mesaj tablosuna doğrudan yazılamaz', () => as(c2, () => q(`insert into club_posts (club_id, author_id, body) values ($1, $2, 'x')`, [pub, c2])))
+  await as(c2, () => q(`select set_club_progress($1, 250)`, [pub]))
+  await as(c2, () => q(`select post_club_message($1, 'Sayfa 250 olayına inanamıyorum!')`, [pub]))
+  const posts3 = await as(c3, async () => (await q(`select j from get_club_posts($1) j`, [pub])).map((r) => r.j))
+  check('mesaj yazıldığı sayfayı taşır (spoiler koruması için)', posts3.length === 1 && posts3[0].at_progress === 250)
+  check('üye olmayan sohbeti okuyamaz', (await as(c3, async () => (await q(`select j from get_club_posts($1) j`, [priv])))).length === 0
+    && (await as(c3, () => q(`select * from club_posts where club_id = $1`, [priv]))).length === 0)
+  await expectFail('başkasının ilerlemesi değiştirilemez', () => as(c3, () => q(`update club_members set progress = 999 where user_id = $1`, [c2])))
+  const members = (await as(c3, async () => (await q(`select get_club($1) as j`, [pub]))[0].j)).members
+  check('üyeler ilerlemeye göre sıralı', members.length === 3 && members[0].user.id === c2 && members[0].progress === 250)
+  await expectFail('sahip kulüpten ayrılamaz (siler)', async () => {
+    const r = await as(c1, () => q(`delete from club_members where club_id = $1 and user_id = $2 returning 1`, [pub, c1]))
+    if (!r.length) throw new Error('0 satır (RLS)')
+  })
+  await as(c1, () => q(`delete from club_members where club_id = $1 and user_id = $2`, [pub, c3]))
+  check('sahip üye çıkarabilir', !(await as(c1, async () => (await q(`select get_club($1) as j`, [pub]))[0].j)).members.some((m) => m.user.id === c3))
+  await as(c3, () => q(`select join_club($1)`, [pub]))
+  await as(c3, () => q(`delete from club_members where club_id = $1 and user_id = $2`, [pub, c3]))
+  check('üye kendi isteğiyle ayrıldı', !(await as(c1, async () => (await q(`select get_club($1) as j`, [pub]))[0].j)).members.some((m) => m.user.id === c3))
+  const cw2 = await as(c1, async () => (await q(`insert into works (type, title, created_by) values ('book', 'Sonraki Kitap', $1) returning id`, [c1]))[0].id)
+  await expectFail('üye kulübü düzenleyemez', () => as(c2, () => q(`select update_club($1, 'x', null, $2, true)`, [pub, cw2])))
+  await as(c1, () => q(`select update_club($1, 'Dune Okuyanlar', 'Yeni kitap', $2, true)`, [pub, cw2]))
+  check('yeni esere geçince ilerlemeler sıfırlandı', (await as(c2, async () => (await q(`select get_club($1) as j`, [pub]))[0].j)).me.progress === 0)
+  const newCode = await as(c1, async () => (await q(`select reset_club_invite($1) as c`, [priv]))[0].c)
+  check('davet kodu yenilendi', newCode && newCode !== code && (await as(c3, async () => (await q(`select club_by_code($1) as j`, [code]))[0].j)) === null)
+  await as(c1, () => q(`delete from clubs where id = $1`, [priv]))
+  check('sahip kulübü sildi', (await as(c2, async () => (await q(`select j from list_clubs('mine') j`)))).length === 1)
+}
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)
