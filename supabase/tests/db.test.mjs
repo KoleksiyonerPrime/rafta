@@ -748,6 +748,15 @@ console.log('--- Topluluk kapakları')
   const withCover = await as(k2, async () => (await q(`insert into works (type, title, created_by, cover_url) values ('book', 'Kapaklı', $1, 'https://covers.openlibrary.org/b/id/1-M.jpg') returning id`, [k2]))[0].id)
   const f1 = `${k1}/${crypto.randomUUID()}.webp`
   await as(k1, () => q(`insert into storage.objects (bucket_id, name) values ('work-covers', $1)`, [f1]))
+  const url0 = (f) => `https://abc.supabase.co/storage/v1/object/public/work-covers/${f}`
+  await expectFail('yeni hesap kapak yükleyemez', () => as(k1, () => q(`select set_community_cover($1, $2)`, [nw, url0(f1)])))
+  check('yükleme durumu: yeni hesap', (await as(k1, async () => (await q(`select cover_upload_status() as s`))[0].s)).reason === 'new_account')
+  await q(`update profiles set created_at = now() - interval '10 days' where id = $1`, [k1])
+  check('yükleme durumu: kütüphane boş', (await as(k1, async () => (await q(`select cover_upload_status() as s`))[0].s)).reason === 'few_entries')
+  await as(k1, async () => { for (let i = 0; i < 5; i++) { const w = (await q(`insert into works (type, title, created_by) values ('book', 'K1 kitap ' || $2, $1) returning id`, [k1, i]))[0].id; await q(`insert into library_entries (work_id, status) values ($1, 'planned')`, [w]) } })
+  check('yükleme durumu: uygun', (await as(k1, async () => (await q(`select cover_upload_status() as s`))[0].s)).allowed === true)
+  await q(`update profiles set created_at = now() - interval '10 days' where id = $1`, [k2])
+  await as(k2, async () => { for (let i = 0; i < 5; i++) { const w = (await q(`insert into works (type, title, created_by) values ('book', 'K2 kitap ' || $2, $1) returning id`, [k2, i]))[0].id; await q(`insert into library_entries (work_id, status) values ($1, 'planned')`, [w]) } })
   const url = (f) => `https://abc.supabase.co/storage/v1/object/public/work-covers/${f}`
   await expectFail('başkasının dosyası kapak yapılamaz', () => as(k2, () => q(`select set_community_cover($1, $2)`, [nw, url(f1)])))
   await expectFail('yüklenmemiş dosya kapak yapılamaz', () => as(k1, () => q(`select set_community_cover($1, $2)`, [nw, url(`${k1}/${crypto.randomUUID()}.webp`)])))
@@ -763,6 +772,48 @@ console.log('--- Topluluk kapakları')
   await expectFail('cover_by elle değiştirilemez', () => as(k2, () => q(`update works set cover_by = $1 where id = $2`, [k2, nw])))
   await as(k1, () => q(`select remove_community_cover($1)`, [nw]))
   check('yükleyen kendi kapağını kaldırdı', (await q(`select cover_url from works where id = $1`, [nw]))[0].cover_url === null)
+}
+
+// Kapak kötüye kullanımı
+console.log('--- Kapak denetimi')
+{
+  const mk = async (e, days = 10) => { const id = (await q(`insert into auth.users (email) values ($1) returning id`, [e]))[0].id; await q(`update profiles set created_at = now() - make_interval(days => $2) where id = $1`, [id, days]); return id }
+  const bad = await mk('bad@x.com'), r1 = await mk('rp1@x.com'), r2 = await mk('rp2@x.com'), r3 = await mk('rp3@x.com'), fresh = await mk('fresh@x.com', 0), adm = await mk('adm@x.com')
+  for (const u of [bad, r1]) await as(u, async () => { for (let i = 0; i < 5; i++) { const w = (await q(`insert into works (type, title, created_by) values ('book', 'Uygun ' || $2, $1) returning id`, [u, i]))[0].id; await q(`insert into library_entries (work_id, status) values ($1, 'planned')`, [w]) } })
+  const W = await as(r1, async () => (await q(`insert into works (type, title, created_by) select 'book', 'Hedef ' || g, $1 from generate_series(1, 5) g returning id`, [r1])).map((r) => r.id))
+  const up = async (uid, work) => { const f = `${uid}/${crypto.randomUUID()}.webp`; await as(uid, () => q(`insert into storage.objects (bucket_id, name) values ('work-covers', $1)`, [f])); await as(uid, () => q(`select set_community_cover($1, $2)`, [work, `https://abc.supabase.co/storage/v1/object/public/work-covers/${f}`])) }
+  const coverOf = async (w) => (await q(`select cover_url, cover_by from works where id = $1`, [w]))[0]
+  const report = async (uid, w, why) => (await as(uid, async () => (await q(`select report_community_cover($1, $2) as r`, [w, why]))[0].r))
+
+  await up(bad, W[0])
+  await expectFail('kendi kapağını bildiremez', () => report(bad, W[0], 'wrong'))
+  await expectFail('yeni hesap bildiremez (sahte hesapla kapak düşürme)', () => report(fresh, W[0], 'inappropriate'))
+  check('1 bildirim kapağı kaldırmaz', (await report(r1, W[0], 'wrong')) === false && (await coverOf(W[0])).cover_by === bad)
+  await report(r1, W[0], 'wrong')
+  check('aynı kişi iki kez sayılmaz', (await q(`select count(*)::int n from cover_reports where work_id = $1`, [W[0]]))[0].n === 1)
+  await up(bad, W[0])
+  check('kapağı değiştirmek bildirimleri sıfırlamaz', (await q(`select count(*)::int n from cover_reports where work_id = $1 and uploader_id = $2`, [W[0], bad]))[0].n === 1)
+  await report(r2, W[0], 'low_quality')
+  check('3 farklı bildirimde kapak kalkar', (await report(r3, W[0], 'wrong')) === true && (await coverOf(W[0])).cover_url === null)
+  check('yükleyene ihlal yazıldı (kendisi görebilir)', (await as(bad, () => q(`select * from cover_strikes`))).length === 1 && (await as(r1, () => q(`select * from cover_strikes`))).length === 0)
+  await expectFail('kaldırılan esere aynı kişi tekrar yükleyemez', () => up(bad, W[0]))
+  await up(bad, W[1])
+  await report(r1, W[1], 'inappropriate')
+  check('"uygunsuz" diyen 2 kişide kapak kalkar', (await report(r2, W[1], 'inappropriate')) === true && (await coverOf(W[1])).cover_url === null)
+  await up(bad, W[2])
+  await expectFail('yönetici olmayan kapağı kaldıramaz', () => as(r1, () => q(`select moderate_cover($1)`, [W[2]])))
+  await expectFail('ihlal fonksiyonu doğrudan çağrılamaz', () => as(r1, () => q(`select strike_cover($1, 'x')`, [W[2]])))
+  await q(`insert into app_admins (user_id) values ($1)`, [adm])
+  check('yönetici olduğunu görebilir', (await as(adm, async () => (await q(`select is_app_admin() as a`))[0].a)) === true && (await as(r1, async () => (await q(`select is_app_admin() as a`))[0].a)) === false)
+  await as(adm, () => q(`select moderate_cover($1)`, [W[2]]))
+  check('yönetici kapağı kaldırdı; 3. ihlalde yükleyen yasaklandı', (await coverOf(W[2])).cover_url === null
+    && (await as(bad, async () => (await q(`select cover_upload_status() as s`))[0].s)).reason === 'banned')
+  await expectFail('yasaklı kullanıcı kapak yükleyemez', () => up(bad, W[3]))
+  await up(r1, W[3])
+  await as(adm, () => q(`select moderate_cover($1, true)`, [W[3]]))
+  check('yönetici tek seferde yasaklayabilir', (await as(r1, async () => (await q(`select cover_upload_status() as s`))[0].s)).reason === 'banned')
+  await expectFail('kullanıcı kendini yönetici yapamaz', () => as(r2, () => q(`insert into app_admins (user_id) values ($1)`, [r2])))
+  await expectFail('kullanıcı yasağını kaldıramaz', () => as(r1, async () => { const r = await q(`delete from cover_bans where user_id = $1 returning 1`, [r1]); if (!r.length) throw new Error('0 satır') }))
 }
 
 // Genel denetim: yeni eklenen her şey için otomatik kontrol

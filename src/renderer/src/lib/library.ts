@@ -105,6 +105,37 @@ export async function removeCommunityCover(workId: string): Promise<void> {
   emitLibraryChanged()
 }
 
+export type CoverUploadStatus = { allowed: true } | { allowed: false; reason: 'banned' | 'new_account' | 'few_entries' | 'limit' }
+
+export async function coverUploadStatus(): Promise<CoverUploadStatus> {
+  const { data, error } = await supabase.rpc('cover_upload_status')
+  if (error) throw error
+  return data as CoverUploadStatus
+}
+
+export type CoverReportReason = 'inappropriate' | 'wrong' | 'low_quality'
+
+/** Topluluk kapağını bildir; true dönerse kapak bildirimlerle kaldırıldı */
+export async function reportCover(workId: string, reason: CoverReportReason): Promise<boolean> {
+  const { data, error } = await supabase.rpc('report_community_cover', { work: workId, reason })
+  if (error) throw error
+  if (data) emitLibraryChanged()
+  return !!data
+}
+
+let adminCache: Promise<boolean> | null = null
+export function isAppAdmin(): Promise<boolean> {
+  adminCache ??= Promise.resolve(supabase.rpc('is_app_admin')).then(({ data }) => !!data, () => false)
+  return adminCache
+}
+
+/** Yönetici: topluluk kapağını hemen kaldır, isterse yükleyeni yasakla */
+export async function moderateCover(workId: string, ban: boolean): Promise<void> {
+  const { error } = await supabase.rpc('moderate_cover', { work: workId, ban })
+  if (error) throw error
+  emitLibraryChanged()
+}
+
 export type EntryInput = Partial<Omit<LibraryEntry, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'times_completed'>> & {
   work_id: string
 }

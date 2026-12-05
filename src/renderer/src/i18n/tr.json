@@ -999,7 +999,30 @@
     "hint": "Bu eserin kapağı yok. Ekleyerek herkes için rafları güzelleştir!",
     "community": "Topluluk kapağı",
     "byYou": "Bu kapağı sen ekledin",
-    "remove": "Kaldır"
+    "remove": "Kaldır",
+    "reportWhy": "Neden bildiriyorsun?",
+    "report": "Bildir",
+    "reasons": {
+      "inappropriate": "Uygunsuz / rahatsız edici",
+      "wrong": "Yanlış kitap ya da film",
+      "low_quality": "Kalitesiz, bulanık"
+    },
+    "reported": "Teşekkürler. Bildirildi; bu kapak senin için gizlendi.",
+    "reportRemoved": "Teşekkürler. Yeterli bildirim geldiği için kapak kaldırıldı.",
+    "admin": "Yönetici",
+    "moderate": "Kapağı kaldır",
+    "moderateBan": "Kaldır ve yükleyeni yasakla",
+    "moderateConfirm": "Bu topluluk kapağı kaldırılsın mı?",
+    "banConfirm": "Kapak kaldırılsın ve yükleyen kişi bir daha kapak yükleyemesin mi?",
+    "moderated": "Kapak kaldırıldı.",
+    "notAllowed": {
+      "new_account": "Kapak eklemek için hesabın en az 3 günlük olmalı.",
+      "few_entries": "Kapak eklemek için kütüphanende en az 5 eser olmalı.",
+      "limit": "Bugünlük kapak ekleme sınırına ulaştın (10). Yarın tekrar dene.",
+      "banned": "Kapakların kurallara aykırı bulunduğu için kapak ekleyemiyorsun."
+    },
+    "showCommunity": "Topluluk kapaklarını göster",
+    "showCommunityHint": "Kullanıcıların yüklediği kapaklar. Kapatırsan sadece resmi kaynakların kapakları görünür."
   },
   "scanner": {
     "open": "Kamerayla ISBN okut",

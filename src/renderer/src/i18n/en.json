@@ -999,7 +999,30 @@
     "hint": "This title has no cover. Add one to make everyone's shelves prettier!",
     "community": "Community cover",
     "byYou": "You added this cover",
-    "remove": "Remove"
+    "remove": "Remove",
+    "reportWhy": "Why are you reporting it?",
+    "report": "Report",
+    "reasons": {
+      "inappropriate": "Inappropriate / offensive",
+      "wrong": "Wrong book or film",
+      "low_quality": "Low quality, blurry"
+    },
+    "reported": "Thanks. Reported; this cover is now hidden for you.",
+    "reportRemoved": "Thanks. The cover got enough reports and was removed.",
+    "admin": "Moderator",
+    "moderate": "Remove cover",
+    "moderateBan": "Remove and ban uploader",
+    "moderateConfirm": "Remove this community cover?",
+    "banConfirm": "Remove the cover and stop this person from uploading covers?",
+    "moderated": "Cover removed.",
+    "notAllowed": {
+      "new_account": "Your account must be at least 3 days old to add covers.",
+      "few_entries": "You need at least 5 titles in your library to add covers.",
+      "limit": "You reached today's cover limit (10). Try again tomorrow.",
+      "banned": "You can't add covers because your covers broke the rules."
+    },
+    "showCommunity": "Show community covers",
+    "showCommunityHint": "Covers uploaded by users. Turn off to only see covers from official sources."
   },
   "scanner": {
     "open": "Scan ISBN with camera",

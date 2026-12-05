@@ -1,20 +1,22 @@
 import { useState } from 'react'
 import { BookOpen, Clapperboard, Tv } from 'lucide-react'
 import type { WorkType } from '../lib/types'
+import { coverVisible, useCoverPrefs } from '../lib/coverPrefs'
 
 const icons = { book: BookOpen, movie: Clapperboard, series: Tv }
 
 /** Kapak resmi; yoksa (veya yüklenemezse) türüne göre ikonlu, başlıklı bir yer tutucu */
 export default function WorkCover({ work, className = '', small = false }: {
-  work: { type: WorkType; title: string; cover_url?: string | null }
+  work: { type: WorkType; title: string; cover_url?: string | null; cover_by?: string | null }
   className?: string
   small?: boolean
 }) {
   const [broken, setBroken] = useState(false)
-  if (work.cover_url && !broken) {
+  const prefs = useCoverPrefs()
+  if (coverVisible(prefs, work.cover_url, work.cover_by) && !broken) {
     return (
       <img
-        src={work.cover_url}
+        src={work.cover_url!}
         alt={work.title}
         loading="lazy"
         onError={() => setBroken(true)}
