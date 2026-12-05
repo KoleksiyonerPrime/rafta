@@ -37,13 +37,38 @@ html, body, #root { height: 100%; }
   --color-bg: #140b10; --color-panel: #1c1017; --color-panel-2: #261620; --color-line: #3a2230;
   --color-text: #f6e6ee; --color-muted: #b08a9c; --color-accent: #f0609e; --color-accent-2: #f5a65b;
 }
+:root[data-theme='midnight'] {
+  --color-bg: #000000; --color-panel: #0a0a0c; --color-panel-2: #141417; --color-line: #222227;
+  --color-text: #f2f2f5; --color-muted: #8a8a96; --color-accent: #a78bfa; --color-accent-2: #34d399;
+}
+:root[data-theme='lavender'] {
+  --color-bg: #110e1a; --color-panel: #181425; --color-panel-2: #221c33; --color-line: #342b4a;
+  --color-text: #ede8fa; --color-muted: #9d93b8; --color-accent: #b18cff; --color-accent-2: #ff9ecd;
+}
+:root[data-theme='sunset'] {
+  --color-bg: #160d0a; --color-panel: #20130e; --color-panel-2: #2c1a13; --color-line: #43281d;
+  --color-text: #fbe9dd; --color-muted: #b9927d; --color-accent: #ff7a45; --color-accent-2: #ffc145;
+}
+:root[data-theme='nord'] {
+  --color-bg: #242933; --color-panel: #2e3440; --color-panel-2: #3b4252; --color-line: #4c566a;
+  --color-text: #eceff4; --color-muted: #a3adbf; --color-accent: #88c0d0; --color-accent-2: #a3be8c;
+}
+:root[data-theme='mocha'] {
+  --color-bg: #15110f; --color-panel: #1e1916; --color-panel-2: #29221e; --color-line: #3d332c;
+  --color-text: #efe4da; --color-muted: #a8988a; --color-accent: #c8936b; --color-accent-2: #9bbf9b;
+}
+:root[data-theme='mint'] {
+  --color-bg: #eef5f1; --color-panel: #fbfefc; --color-panel-2: #e2eee7; --color-line: #c7dbcf;
+  --color-text: #17271f; --color-muted: #5d7568; --color-accent: #0f8a62; --color-accent-2: #6b5bd6;
+  color-scheme: light;
+}
 /* Koyu temalarda vurgu renginin açık tonu (ör. "Okudum" etiketi) */
 .text-accent-soft { color: color-mix(in srgb, var(--color-accent) 62%, white); }
-:root[data-theme='paper'] .text-accent-soft { color: var(--color-accent); }
+:root[data-theme='paper'] .text-accent-soft, :root[data-theme='mint'] .text-accent-soft { color: var(--color-accent); }
 /* Açık temada soluk uyarı renkleri okunabilir olsun */
-:root[data-theme='paper'] .text-red-300 { color: #b42318; }
-:root[data-theme='paper'] .text-amber-200, :root[data-theme='paper'] .text-amber-300 { color: #9a5b00; }
-:root[data-theme='paper'] .text-emerald-400 { color: #0f7a4a; }
+:root[data-theme='paper'] .text-red-300, :root[data-theme='mint'] .text-red-300 { color: #b42318; }
+:root[data-theme='paper'] .text-amber-200, :root[data-theme='paper'] .text-amber-300, :root[data-theme='mint'] .text-amber-200, :root[data-theme='mint'] .text-amber-300 { color: #9a5b00; }
+:root[data-theme='paper'] .text-emerald-400, :root[data-theme='mint'] .text-emerald-400 { color: #0f7a4a; }
 
 /* Yazı boyutu: tüm arayüz rem ile ölçeklenir */
 :root[data-scale='sm'] { font-size: 14px; }
@@ -61,7 +86,14 @@ html, body, #root { height: 100%; }
 .wp-drift { animation: drift 40s ease-in-out infinite; }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(3deg); } }
 .wp-float { animation: float 9s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .wp-twinkle, .wp-twinkle-slow, .wp-drift, .wp-float { animation: none; } }
+@keyframes fall { from { background-position: 0 0; } to { background-position: 0 var(--fy, 300px); } }
+.wp-fall { animation: fall 1s linear infinite; }
+@keyframes hover { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(18px, -14px); } 66% { transform: translate(-12px, 10px); } }
+.wp-hover { animation: hover 14s ease-in-out infinite; }
+.wp-hover-slow { animation: hover 22s ease-in-out infinite reverse; }
+@keyframes sway { 0%, 100% { transform: translateX(-14px); } 50% { transform: translateX(14px); } }
+.wp-sway { animation: sway 7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wp-twinkle, .wp-twinkle-slow, .wp-drift, .wp-float, .wp-fall, .wp-hover, .wp-hover-slow, .wp-sway { animation: none; } }
 body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); }
 
 /* Farsça/Arapça başlıklar karışık yönlü metinde doğru görünsün */

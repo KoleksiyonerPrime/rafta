@@ -785,7 +785,13 @@
       "paper": "Paper (light)",
       "forest": "Forest",
       "ocean": "Ocean",
-      "rose": "Rose"
+      "rose": "Rose",
+      "midnight": "Midnight (pure black)",
+      "lavender": "Lavender",
+      "sunset": "Sunset",
+      "nord": "Nord",
+      "mocha": "Mocha",
+      "mint": "Mint (light)"
     },
     "discord": "Discord status",
     "discordHint": "Show what you're reading or watching on your Discord profile (the Discord desktop app must be running).",
@@ -803,7 +809,21 @@
     "istanbul": "Istanbul Evening",
     "synthwave": "Neon Cinema",
     "starlit": "Starlit Library",
-    "nebula": "Nebula"
+    "nebula": "Nebula",
+    "notebook": "Notebook Page",
+    "terrazzo": "Terrazzo",
+    "retro": "Retro 70s",
+    "coffee": "Coffee Break",
+    "cappadocia": "Cappadocia Morning",
+    "pines": "Misty Pines",
+    "dunes": "Desert Night",
+    "halftone": "Comic Book",
+    "lighthouse": "Lighthouse",
+    "pixelcity": "Pixel City",
+    "ephesus": "Ephesus Sunset",
+    "rain": "Rainy Night",
+    "fireflies": "Fireflies",
+    "snowfall": "Snowfall"
   },
   "quotes": {
     "tab": "Quotes",

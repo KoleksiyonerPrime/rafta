@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 
-export type ThemeId = 'night' | 'library' | 'paper' | 'forest' | 'ocean' | 'rose'
+export type ThemeId = 'night' | 'library' | 'paper' | 'forest' | 'ocean' | 'rose' | 'midnight' | 'lavender' | 'sunset' | 'nord' | 'mocha' | 'mint'
 export type Scale = 'sm' | 'md' | 'lg'
 
 /** Önizleme renkleri (asıl değerler index.css içinde) */
@@ -10,7 +10,13 @@ export const THEMES: { id: ThemeId; bg: string; panel: string; accent: string; a
   { id: 'paper',   bg: '#f3eee4', panel: '#fffdf8', accent: '#a3354a', accent2: '#2e7d6b', text: '#2a2219', light: true },
   { id: 'forest',  bg: '#0b120e', panel: '#16241b', accent: '#4fbf7a', accent2: '#d6c25a', text: '#e4efe6' },
   { id: 'ocean',   bg: '#08111a', panel: '#132232', accent: '#3aa0ff', accent2: '#2fd3c6', text: '#e3eef8' },
-  { id: 'rose',    bg: '#140b10', panel: '#261620', accent: '#f0609e', accent2: '#f5a65b', text: '#f6e6ee' }
+  { id: 'rose',    bg: '#140b10', panel: '#261620', accent: '#f0609e', accent2: '#f5a65b', text: '#f6e6ee' },
+  { id: 'midnight', bg: '#000000', panel: '#141417', accent: '#a78bfa', accent2: '#34d399', text: '#f2f2f5' },
+  { id: 'lavender', bg: '#110e1a', panel: '#221c33', accent: '#b18cff', accent2: '#ff9ecd', text: '#ede8fa' },
+  { id: 'sunset',   bg: '#160d0a', panel: '#2c1a13', accent: '#ff7a45', accent2: '#ffc145', text: '#fbe9dd' },
+  { id: 'nord',     bg: '#242933', panel: '#3b4252', accent: '#88c0d0', accent2: '#a3be8c', text: '#eceff4' },
+  { id: 'mocha',    bg: '#15110f', panel: '#29221e', accent: '#c8936b', accent2: '#9bbf9b', text: '#efe4da' },
+  { id: 'mint',     bg: '#eef5f1', panel: '#fbfefc', accent: '#0f8a62', accent2: '#6b5bd6', text: '#17271f', light: true }
 ]
 
 /** Temayı ve yazı boyutunu hemen uygular; açılışta yanıp sönmesin diye yerelde de saklar */

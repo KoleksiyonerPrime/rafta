@@ -785,7 +785,13 @@
       "paper": "Kâğıt (açık)",
       "forest": "Orman",
       "ocean": "Okyanus",
-      "rose": "Gül"
+      "rose": "Gül",
+      "midnight": "Gece Yarısı (tam siyah)",
+      "lavender": "Lavanta",
+      "sunset": "Gün Batımı",
+      "nord": "Kuzey",
+      "mocha": "Mocha",
+      "mint": "Nane (açık)"
     },
     "discord": "Discord durumu",
     "discordHint": "Okuduğun ya da izlediğin eser Discord profilinde görünsün (Discord masaüstü uygulaması açık olmalı).",
@@ -803,7 +809,21 @@
     "istanbul": "İstanbul Akşamı",
     "synthwave": "Neon Sinema",
     "starlit": "Yıldızlı Kütüphane",
-    "nebula": "Nebula"
+    "nebula": "Nebula",
+    "notebook": "Defter Sayfası",
+    "terrazzo": "Terrazzo",
+    "retro": "Retro 70'ler",
+    "coffee": "Kahve Molası",
+    "cappadocia": "Kapadokya Sabahı",
+    "pines": "Sisli Çam Ormanı",
+    "dunes": "Çöl Gecesi",
+    "halftone": "Çizgi Roman",
+    "lighthouse": "Deniz Feneri",
+    "pixelcity": "Piksel Şehir",
+    "ephesus": "Efes Gün Batımı",
+    "rain": "Yağmurlu Gece",
+    "fireflies": "Ateş Böcekleri",
+    "snowfall": "Kar Yağışı"
   },
   "quotes": {
     "tab": "Alıntılar",

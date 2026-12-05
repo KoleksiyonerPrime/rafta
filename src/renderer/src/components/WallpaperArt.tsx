@@ -137,6 +137,239 @@ const ink = svg(1600, 900, `<defs><filter id='b'><feGaussianBlur stdDeviation='6
 const bookSil = (x: number, y: number, s: number, rot: number) =>
   `<g transform='translate(${x} ${y}) rotate(${rot}) scale(${s})' fill='#c7d2fe' opacity='.22'><path d='M0 0 Q30 -12 60 0 L60 70 Q30 58 0 70Z'/><path d='M60 0 Q90 -12 120 0 L120 70 Q90 58 60 70Z'/></g>`
 
+
+// ---------- 0020: yeni duvar kağıtları ----------
+
+const notebookTile = (() => {
+  const lines = Array.from({ length: 15 }, (_, i) => `<line x1='0' y1='${32 + i * 32}' x2='600' y2='${32 + i * 32}' stroke='#9cb8e0' stroke-width='1.2' opacity='.75'/>`).join('')
+  return svg(600, 480, `<rect width='600' height='480' fill='#fbf7ee'/>${lines}
+    <line x1='76' y1='0' x2='76' y2='480' stroke='#e57373' stroke-width='1.6'/>
+    <g fill='none' stroke='#2b4a9b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.55'>
+      <path d='M180 140 l8 -20 l8 20 l-20 -12 h24 z'/>
+      <path d='M420 330 c 0 -12 18 -12 18 0 s -26 18 -30 0 s 36 -30 42 0 s -44 36 -54 0'/>
+      <path d='M470 110 q 30 -20 60 0 m -10 -8 l 10 8 l -12 6'/>
+      <path d='M150 380 q 10 -18 20 0 t 20 0 t 20 0 t 20 0'/>
+      <circle cx='300' cy='230' r='5'/><path d='M300 210 v-8 M300 250 v8 M280 230 h-8 M320 230 h8'/>
+    </g>`)
+})()
+
+const terrazzoTile = (() => {
+  const r = rng(29)
+  const cols = ['#e07a5f', '#3d405b', '#81b29a', '#f2cc8f', '#c9ada7', '#264653', '#e9c46a']
+  let chips = ''
+  for (let i = 0; i < 46; i++) {
+    const cx = r() * 300, cy = r() * 300, sz = 3 + r() * 11, n = 3 + Math.floor(r() * 3), rot = r() * Math.PI
+    const pts = Array.from({ length: n }, (_, k) => {
+      const a = rot + (Math.PI * 2 * k) / n, d = sz * (0.6 + r() * 0.6)
+      return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`
+    }).join(' ')
+    chips += `<polygon points='${pts}' fill='${cols[Math.floor(r() * cols.length)]}' opacity='${(0.7 + r() * 0.3).toFixed(2)}'/>`
+  }
+  return svg(300, 300, `<rect width='300' height='300' fill='#efe6d8'/>${chips}`)
+})()
+
+const retro = svg(1600, 900, `<rect width='1600' height='900' fill='#f4e4c1'/>
+  ${['#4a2c2a', '#a0442c', '#d9732f', '#ecaa3a', '#f4d06f'].map((c, i) => `<circle cx='0' cy='900' r='${1150 - i * 150}' fill='${c}'/>`).join('')}
+  <circle cx='0' cy='900' r='400' fill='#f4e4c1'/>
+  ${['#4a2c2a', '#a0442c', '#d9732f', '#ecaa3a'].map((c, i) => `<circle cx='1600' cy='0' r='${520 - i * 110}' fill='${c}'/>`).join('')}
+  <circle cx='1600' cy='0' r='90' fill='#f4e4c1'/>`, "preserveAspectRatio='xMidYMid slice'")
+
+const coffee = (() => {
+  const r = rng(41)
+  let beans = ''
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 1600, y = r() * 900, rot = r() * 180
+    beans += `<g transform='translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${rot.toFixed(0)})'><ellipse rx='15' ry='10' fill='#3b2314'/><path d='M-12 0 Q0 -5 12 0' stroke='#1c0f08' stroke-width='2.4' fill='none'/></g>`
+  }
+  const ring = (x: number, y: number, rr: number) => `<circle cx='${x}' cy='${y}' r='${rr}' fill='none' stroke='#6b3e1f' stroke-width='9' opacity='.25'/><circle cx='${x + 6}' cy='${y - 4}' r='${rr - 4}' fill='none' stroke='#6b3e1f' stroke-width='3' opacity='.2'/>`
+  return svg(1600, 900, `<defs><radialGradient id='g' cx='.5' cy='.5' r='.75'><stop offset='0' stop-color='#8a5a36'/><stop offset='1' stop-color='#3a2214'/></radialGradient>
+      <radialGradient id='c' cx='.45' cy='.4' r='.6'><stop offset='0' stop-color='#b07040'/><stop offset='.5' stop-color='#5a2f14'/><stop offset='1' stop-color='#2b1408'/></radialGradient></defs>
+    <rect width='1600' height='900' fill='url(#g)'/>
+    ${Array.from({ length: 18 }, (_, i) => `<rect y='${i * 50}' width='1600' height='2' fill='#2a170c' opacity='.25'/>`).join('')}
+    ${ring(300, 220, 90)}${ring(1300, 700, 80)}${ring(520, 760, 70)}
+    <ellipse cx='1060' cy='380' rx='240' ry='240' fill='#000' opacity='.25'/>
+    <circle cx='1040' cy='360' r='230' fill='#f5efe6'/><circle cx='1040' cy='360' r='175' fill='#e8dfd2'/>
+    <circle cx='1040' cy='360' r='150' fill='url(#c)'/>
+    <path d='M1040 300 c -40 0 -52 40 -30 64 l30 34 l30 -34 c 22 -24 10 -64 -30 -64z' fill='#e9c9a0' opacity='.85'/>
+    <path d='M1270 330 q 90 0 90 50 t -90 50' fill='none' stroke='#f5efe6' stroke-width='30' stroke-linecap='round'/>
+    ${beans}`, "preserveAspectRatio='xMidYMid slice'")
+})()
+
+const balloon = (x: number, y: number, s: number, c1: string, c2: string) =>
+  `<g transform='translate(${x} ${y}) scale(${s})'>
+    <path d='M0 -60 C 40 -60 48 -20 30 10 L 12 34 L -12 34 L -30 10 C -48 -20 -40 -60 0 -60Z' fill='${c1}'/>
+    <path d='M0 -60 C 16 -60 20 -20 12 10 L 5 34 L -5 34 L -12 10 C -20 -20 -16 -60 0 -60Z' fill='${c2}'/>
+    <path d='M-10 34 L-8 46 M10 34 L8 46' stroke='#3a2a2a' stroke-width='1.5'/><rect x='-9' y='46' width='18' height='12' rx='2' fill='#6b4226'/></g>`
+
+const cappadocia = (() => {
+  const r = rng(53)
+  const palette = [['#e63946', '#f1faee'], ['#f4a261', '#e76f51'], ['#2a9d8f', '#e9c46a'], ['#ffb703', '#fb8500'], ['#8338ec', '#ff006e'], ['#219ebc', '#ffb703']]
+  let balloons = ''
+  for (let i = 0; i < 16; i++) {
+    const [a, b] = palette[i % palette.length]
+    balloons += balloon(80 + r() * 1440, 120 + r() * 420, 0.35 + r() * 0.9, a, b)
+  }
+  const chimney = (x: number, w: number, h: number) => `<path d='M${x} 900 L${x} ${900 - h + 40} Q${x} ${900 - h} ${x + w / 2} ${900 - h - 10} Q${x + w} ${900 - h} ${x + w} ${900 - h + 40} L${x + w} 900Z'/><path d='M${x - 8} ${900 - h + 6} Q${x + w / 2} ${900 - h - 60} ${x + w + 8} ${900 - h + 6}Z'/>`
+  return svg(1600, 900, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#5b7db1'/><stop offset='.55' stop-color='#f2b5a0'/><stop offset='1' stop-color='#ffd9a0'/></linearGradient></defs>
+    <rect width='1600' height='900' fill='url(#s)'/>
+    <circle cx='300' cy='720' r='110' fill='#fff2c9' opacity='.9'/>
+    ${balloons}
+    <path d='M0 760 Q 200 700 420 740 T 900 720 T 1600 730 L1600 900 L0 900Z' fill='#c98b6b'/>
+    <g fill='#9c5f45'>${chimney(120, 70, 230)}${chimney(230, 50, 180)}${chimney(560, 90, 260)}${chimney(700, 60, 200)}${chimney(1080, 80, 250)}${chimney(1220, 55, 190)}${chimney(1420, 75, 220)}</g>
+    <path d='M0 840 Q 400 800 800 840 T 1600 830 L1600 900 L0 900Z' fill='#7a4632'/>`, "preserveAspectRatio='xMidYMid slice'")
+})()
+
+const pineRow = (y: number, h: number, color: string, seed: number) => {
+  const r = rng(seed)
+  let x = -40, d = `M-40 900 L-40 ${y}`
+  while (x < 1660) {
+    const w = 70 + r() * 70, th = h * (0.55 + r() * 0.7)
+    d += ` L${(x + w / 2).toFixed(0)} ${(y - th).toFixed(0)} L${(x + w).toFixed(0)} ${y}`
+    x += w * (0.55 + r() * 0.4)
+  }
+  return `<path d='${d} L1660 900Z' fill='${color}'/>`
+}
+
+const pines = svg(1600, 900, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#cfd9d4'/><stop offset='1' stop-color='#eef2ec'/></linearGradient>
+    <linearGradient id='m' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#eef2ec' stop-opacity='0'/><stop offset='.65' stop-color='#eef2ec' stop-opacity='.7'/><stop offset='1' stop-color='#eef2ec' stop-opacity='0'/></linearGradient></defs>
+  <rect width='1600' height='900' fill='url(#s)'/>
+  <circle cx='1150' cy='260' r='70' fill='#fffdf2' opacity='.8'/>
+  ${pineRow(420, 120, '#a9bdb5', 61)}<rect y='340' width='1600' height='200' fill='url(#m)'/>
+  ${pineRow(540, 150, '#7f9a90', 62)}<rect y='460' width='1600' height='200' fill='url(#m)'/>
+  ${pineRow(680, 190, '#4f6e64', 63)}<rect y='600' width='1600' height='200' fill='url(#m)' opacity='.6'/>
+  ${pineRow(850, 240, '#24392f', 64)}`, "preserveAspectRatio='xMidYMid slice'")
+
+const dunes = svg(1600, 900, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0b1033'/><stop offset='.6' stop-color='#3b2a5c'/><stop offset='1' stop-color='#9a5a6e'/></linearGradient>
+    <linearGradient id='d1' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#d98e5f'/><stop offset='1' stop-color='#8c4a3a'/></linearGradient>
+    <linearGradient id='d2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#b5664a'/><stop offset='1' stop-color='#5e2d2c'/></linearGradient></defs>
+  <rect width='1600' height='900' fill='url(#s)'/>
+  ${stars(140, 1600, 520, 71, 1.2)}
+  <circle cx='1220' cy='240' r='80' fill='#fff4d6'/><circle cx='1220' cy='240' r='130' fill='#fff4d6' opacity='.08'/>
+  <path d='M0 620 C 300 520 520 560 760 640 S 1300 560 1600 600 L1600 900 L0 900Z' fill='url(#d1)'/>
+  <path d='M0 760 C 260 680 600 700 900 780 S 1400 720 1600 740 L1600 900 L0 900Z' fill='url(#d2)'/>
+  <path d='M380 640 l6 -40 l6 40 M376 616 h8 v-10 M392 622 h8 v-14' stroke='#2b1520' stroke-width='5' fill='none' stroke-linecap='round'/>
+  <g fill='#2b1520'><circle cx='1040' cy='665' r='9'/><path d='M1000 680 q 20 -40 40 -20 q 10 -20 30 0 l 0 6 l-70 0z'/><path d='M1006 680 v22 M1062 680 v22' stroke='#2b1520' stroke-width='5'/></g>`, "preserveAspectRatio='xMidYMid slice'")
+
+const halftone = svg(1600, 900, `<defs>
+    <pattern id='d' width='22' height='22' patternUnits='userSpaceOnUse' patternTransform='rotate(20)'><circle cx='11' cy='11' r='4.5' fill='#e63946'/></pattern>
+    <radialGradient id='f' cx='.5' cy='.5' r='.6'><stop offset='0' stop-color='#fff' stop-opacity='1'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient>
+    <mask id='m'><rect width='1600' height='900' fill='url(#f)'/></mask></defs>
+  <rect width='1600' height='900' fill='#ffd60a'/>
+  <g fill='#ffea70'>${Array.from({ length: 24 }, (_, i) => { const a = (Math.PI * 2 * i) / 24, b = a + Math.PI / 24; return `<path d='M800 450 L${(800 + 2000 * Math.cos(a)).toFixed(0)} ${(450 + 2000 * Math.sin(a)).toFixed(0)} L${(800 + 2000 * Math.cos(b)).toFixed(0)} ${(450 + 2000 * Math.sin(b)).toFixed(0)}Z'/>` }).join('')}</g>
+  <rect width='1600' height='900' fill='url(#d)' opacity='.55' mask='url(#m)'/>
+  <path d='M560 300 L700 330 L760 210 L820 330 L980 280 L900 400 L1060 460 L900 500 L960 640 L820 560 L760 690 L700 560 L540 620 L620 490 L470 440 L630 400Z' fill='#fff' stroke='#111' stroke-width='8' stroke-linejoin='round'/>
+  <text x='765' y='488' text-anchor='middle' font-family='Impact, Arial Black, sans-serif' font-size='96' fill='#e63946' stroke='#111' stroke-width='5' transform='rotate(-8 765 460)'>OKU!</text>
+  <rect width='1600' height='900' fill='none' stroke='#111' stroke-width='16'/>`, "preserveAspectRatio='xMidYMid slice'")
+
+const lighthouse = svg(1600, 900, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#050b1f'/><stop offset='1' stop-color='#1d3557'/></linearGradient>
+    <linearGradient id='b' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#fff3b0' stop-opacity='.55'/><stop offset='1' stop-color='#fff3b0' stop-opacity='0'/></linearGradient>
+    <linearGradient id='sea' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#14284a'/><stop offset='1' stop-color='#050b1f'/></linearGradient></defs>
+  <rect width='1600' height='900' fill='url(#s)'/>
+  ${stars(170, 1600, 600, 83, 1.2)}
+  <path d='M455 302 L1600 160 L1600 420Z' fill='url(#b)'/>
+  <rect y='640' width='1600' height='260' fill='url(#sea)'/>
+  ${Array.from({ length: 26 }, (_, i) => `<rect x='${560 + ((i * 97) % 900)}' y='${652 + i * 9}' width='${40 + ((i * 31) % 120)}' height='2' fill='#fff3b0' opacity='${(0.4 - i * 0.013).toFixed(2)}'/>`).join('')}
+  <path d='M240 900 L250 680 Q 330 620 440 650 Q 560 610 640 690 L700 900Z' fill='#0b1424'/>
+  <path d='M390 650 L405 330 L455 330 L470 650Z' fill='#eef2f7'/>
+  <path d='M398 560 L462 560 L466 610 L394 610Z M402 440 L458 440 L461 490 L399 490Z' fill='#d62828'/>
+  <rect x='398' y='318' width='64' height='14' fill='#1b2433'/><rect x='410' y='282' width='40' height='36' fill='#fff3b0'/>
+  <circle cx='430' cy='300' r='40' fill='#fff3b0' opacity='.25'/>
+  <path d='M402 282 L430 252 L458 282Z' fill='#1b2433'/>`, "preserveAspectRatio='xMidYMid slice'")
+
+const pixelcity = (() => {
+  const r = rng(97)
+  let bld = '', win = ''
+  let x = 0
+  while (x < 400) {
+    const w = 12 + Math.floor(r() * 5) * 4, h = 40 + Math.floor(r() * 18) * 6
+    bld += `<rect x='${x}' y='${225 - h}' width='${w}' height='${h}' fill='${r() < 0.5 ? '#1a1033' : '#22163f'}'/>`
+    for (let wy = 225 - h + 4; wy < 218; wy += 6) for (let wx = x + 2; wx < x + w - 2; wx += 4) if (r() < 0.35) win += `<rect x='${wx}' y='${wy}' width='2' height='3' fill='${r() < 0.8 ? '#ffd166' : '#06d6a0'}'/>`
+    x += w + (r() < 0.3 ? 2 : 0)
+  }
+  return svg(400, 225, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#2b0f54'/><stop offset='.7' stop-color='#ab1f65'/><stop offset='1' stop-color='#ff6b35'/></linearGradient></defs>
+    <rect width='400' height='225' fill='url(#s)'/>
+    ${stars(40, 400, 110, 98, 0.4)}
+    <rect x='300' y='30' width='24' height='24' fill='#ffe8b0'/><rect x='296' y='34' width='32' height='16' fill='#ffe8b0'/><rect x='308' y='36' width='6' height='6' fill='#f2d38a'/>
+    ${bld}${win}<rect y='219' width='400' height='6' fill='#0d0820'/>`, "preserveAspectRatio='xMidYMid slice' shape-rendering='crispEdges'")
+})()
+
+const ephesus = svg(1600, 900, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#2d1b3d'/><stop offset='.5' stop-color='#c0532f'/><stop offset='1' stop-color='#f6c177'/></linearGradient></defs>
+  <rect width='1600' height='900' fill='url(#s)'/>
+  <circle cx='800' cy='600' r='160' fill='#ffd98a' opacity='.85'/>
+  <g fill='#2a1620'>
+    <rect x='360' y='760' width='880' height='140'/><rect x='340' y='740' width='920' height='24'/>
+    <rect x='380' y='420' width='840' height='30'/><rect x='400' y='400' width='800' height='22'/>
+    ${Array.from({ length: 8 }, (_, i) => `<rect x='${410 + i * 108}' y='450' width='34' height='290'/><rect x='${402 + i * 108}' y='440' width='50' height='14'/><rect x='${402 + i * 108}' y='730' width='50' height='14'/>`).join('')}
+    <path d='M420 400 L560 330 L700 400Z M900 400 L1040 330 L1180 400Z'/>
+    ${Array.from({ length: 4 }, (_, i) => `<rect x='${470 + i * 200}' y='240' width='26' height='160'/><rect x='${462 + i * 200}' y='230' width='42' height='12'/>`).join('')}
+    <rect x='440' y='210' width='720' height='24'/>
+    <path d='M560 210 L800 150 L1040 210Z'/>
+    <rect x='0' y='840' width='1600' height='60'/>
+    <rect x='120' y='600' width='30' height='240'/><rect x='112' y='590' width='46' height='12'/><rect x='200' y='680' width='30' height='160'/>
+    <rect x='1400' y='640' width='30' height='200'/><rect x='1392' y='630' width='46' height='12'/><rect x='1480' y='720' width='30' height='120'/>
+  </g>
+  <g fill='#2a1620' opacity='.6'>${Array.from({ length: 3 }, (_, i) => `<rect x='${488 + i * 216}' y='560' width='70' height='180' rx='35' ry='35' fill='#ffd98a' opacity='.5'/>`).join('')}</g>`, "preserveAspectRatio='xMidYMid slice'")
+
+// Hareketli katmanlar: döşeme yüksekliği kadar kaydırılınca kesintisiz döner
+const rainTile = (w: number, h: number, n: number, seed: number, op: number) => {
+  const r = rng(seed)
+  return svg(w, h, Array.from({ length: n }, () => {
+    const x = r() * w, y = r() * h, l = 14 + r() * 22
+    return `<line x1='${x.toFixed(1)}' y1='${y.toFixed(1)}' x2='${(x - 3).toFixed(1)}' y2='${(y + l).toFixed(1)}' stroke='#cfe3ff' stroke-width='1.2' opacity='${(op * (0.5 + r() * 0.5)).toFixed(2)}' stroke-linecap='round'/>`
+  }).join(''))
+}
+
+const flakeTile = (w: number, h: number, n: number, seed: number, maxR: number) => {
+  const r = rng(seed)
+  return svg(w, h, Array.from({ length: n }, () =>
+    `<circle cx='${(r() * w).toFixed(1)}' cy='${(r() * h).toFixed(1)}' r='${(0.8 + r() * maxR).toFixed(2)}' fill='#fff' opacity='${(0.5 + r() * 0.5).toFixed(2)}'/>`).join(''))
+}
+
+const glowTile = (w: number, h: number, n: number, seed: number) => {
+  const r = rng(seed)
+  return svg(w, h, `<defs><radialGradient id='g'><stop offset='0' stop-color='#fbff9a'/><stop offset='.35' stop-color='#d8f36a' stop-opacity='.6'/><stop offset='1' stop-color='#d8f36a' stop-opacity='0'/></radialGradient></defs>` +
+    Array.from({ length: n }, () => `<circle cx='${(r() * w).toFixed(1)}' cy='${(r() * h).toFixed(1)}' r='${(6 + r() * 8).toFixed(1)}' fill='url(#g)'/>`).join(''))
+}
+
+const rainBg = (() => {
+  const r = rng(101)
+  const cols = ['#ff9f1c', '#ff4d6d', '#4cc9f0', '#f72585', '#ffd166']
+  let bokeh = ''
+  for (let i = 0; i < 34; i++) bokeh += `<circle cx='${(r() * 1600).toFixed(0)}' cy='${(380 + r() * 520).toFixed(0)}' r='${(20 + r() * 60).toFixed(0)}' fill='${cols[Math.floor(r() * cols.length)]}' opacity='${(0.15 + r() * 0.35).toFixed(2)}'/>`
+  return svg(1600, 900, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0a1020'/><stop offset='1' stop-color='#1b2440'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='14'/></filter></defs>
+    <rect width='1600' height='900' fill='url(#s)'/><g filter='url(#b)'>${bokeh}</g>
+    <rect width='1600' height='900' fill='#0a1020' opacity='.25'/>`, "preserveAspectRatio='xMidYMid slice'")
+})()
+
+const firefliesBg = (() => {
+  const tree = (x: number, s: number) => `<g transform='translate(${x} 900) scale(${s})'><rect x='-10' y='-140' width='20' height='140'/><path d='M0 -420 L-80 -260 L-40 -260 L-110 -140 L110 -140 L40 -260 L80 -260Z'/></g>`
+  return svg(1600, 900, `<defs><radialGradient id='s' cx='.5' cy='.3' r='.8'><stop offset='0' stop-color='#2a5a52'/><stop offset='.6' stop-color='#0f2a2a'/><stop offset='1' stop-color='#041312'/></radialGradient></defs>
+    <rect width='1600' height='900' fill='url(#s)'/>
+    ${stars(70, 1600, 400, 113, 0.9, '#d9f7e6')}
+    <g fill='#0b1f1d'>${tree(100, 1.3)}${tree(330, 0.9)}${tree(1300, 1.1)}${tree(1500, 1.5)}${tree(1120, 0.7)}</g>
+    <path d='M0 840 Q 400 790 800 830 T 1600 820 L1600 900 L0 900Z' fill='#051615'/>
+    <g fill='#03100f'>${tree(-20, 1.7)}${tree(1640, 1.8)}</g>`, "preserveAspectRatio='xMidYMid slice'")
+})()
+
+const snowBg = (() => {
+  const tree = (x: number, y: number, s: number) => `<g transform='translate(${x} ${y}) scale(${s})'><path d='M0 -160 L-50 -60 L-30 -60 L-70 0 L70 0 L30 -60 L50 -60Z' fill='#16324a'/><path d='M0 -160 L-22 -116 L22 -116Z M-36 -66 L-18 -82 L0 -70 L18 -82 L36 -66 L30 -60 L-30 -60Z' fill='#eaf4ff'/></g>`
+  return svg(1600, 900, `<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0d1b3a'/><stop offset='.7' stop-color='#2c4a78'/><stop offset='1' stop-color='#6f8fbf'/></linearGradient></defs>
+    <rect width='1600' height='900' fill='url(#s)'/>
+    ${stars(60, 1600, 360, 127, 0.9)}
+    <circle cx='300' cy='200' r='60' fill='#f2f6ff' opacity='.9'/>
+    <path d='M0 650 Q 400 560 800 640 T 1600 600 L1600 900 L0 900Z' fill='#b9cde6'/>
+    ${tree(1100, 640, 1)}${tree(1180, 620, 0.7)}${tree(1250, 630, 0.85)}${tree(200, 680, 0.8)}
+    <path d='M0 760 Q 500 690 1000 760 T 1600 740 L1600 900 L0 900Z' fill='#e6eff9'/>
+    ${tree(560, 770, 1.3)}${tree(680, 780, 0.9)}
+    <rect x='1380' y='700' width='120' height='80' fill='#5a3a2a'/><path d='M1366 704 L1440 650 L1514 704Z' fill='#f4f8ff'/><rect x='1410' y='722' width='26' height='22' fill='#ffcf6e'/>`, "preserveAspectRatio='xMidYMid slice'")
+})()
+
+/** Sürekli düşen/kayan katman. --fy döşeme yüksekliğine eşit olmalı. */
+const fall = (image: string, w: number, h: number, seconds: number, opacity = 1) => ({
+  backgroundImage: image, backgroundSize: `${w}px ${h}px`, opacity,
+  ['--fy' as string]: `${h}px`, animationDuration: `${seconds}s`
+}) as CSSProperties
+
 interface Art { style: CSSProperties; layers?: ReactNode }
 
 export const WALLPAPER_ART: Record<string, Art> = {
@@ -181,6 +414,44 @@ export const WALLPAPER_ART: Record<string, Art> = {
       backgroundSize: '160% 160%, 160% 160%, 160% 160%, 600px 600px'
     },
     layers: <div className="wp-twinkle absolute inset-0" style={{ backgroundImage: svg(900, 700, stars(40, 900, 700, 55, 2.2, '#e9d5ff')), backgroundSize: '900px 700px' }} />
+  },
+  notebook: { style: { backgroundImage: notebookTile, backgroundSize: '600px 480px' } },
+  terrazzo: { style: { backgroundImage: terrazzoTile, backgroundSize: '300px 300px' } },
+  retro: { style: { backgroundImage: retro, backgroundSize: 'cover', backgroundPosition: 'center' } },
+  coffee: { style: { backgroundImage: coffee, backgroundSize: 'cover', backgroundPosition: 'center' } },
+  cappadocia: { style: { backgroundImage: cappadocia, backgroundSize: 'cover', backgroundPosition: 'center bottom' } },
+  pines: { style: { backgroundImage: pines, backgroundSize: 'cover', backgroundPosition: 'center bottom' } },
+  dunes: { style: { backgroundImage: dunes, backgroundSize: 'cover', backgroundPosition: 'center bottom' } },
+  halftone: { style: { backgroundImage: halftone, backgroundSize: 'cover', backgroundPosition: 'center' } },
+  lighthouse: { style: { backgroundImage: lighthouse, backgroundSize: 'cover', backgroundPosition: 'left bottom' } },
+  pixelcity: { style: { backgroundImage: pixelcity, backgroundSize: 'cover', backgroundPosition: 'center bottom', imageRendering: 'pixelated' } },
+  ephesus: { style: { backgroundImage: ephesus, backgroundSize: 'cover', backgroundPosition: 'center bottom' } },
+  rain: {
+    style: { backgroundImage: rainBg, backgroundSize: 'cover', backgroundPosition: 'center' },
+    layers: (
+      <>
+        <div className="wp-fall absolute inset-0" style={fall(rainTile(300, 300, 40, 131, 0.35), 300, 300, 1.4)} />
+        <div className="wp-fall absolute inset-0" style={fall(rainTile(420, 420, 30, 137, 0.6), 420, 420, 0.9)} />
+      </>
+    )
+  },
+  fireflies: {
+    style: { backgroundImage: firefliesBg, backgroundSize: 'cover', backgroundPosition: 'center bottom' },
+    layers: (
+      <>
+        <div className="wp-hover absolute -inset-8"><div className="wp-twinkle absolute inset-0" style={{ backgroundImage: glowTile(420, 320, 10, 141), backgroundSize: '420px 320px' }} /></div>
+        <div className="wp-hover-slow absolute -inset-8"><div className="wp-twinkle-slow absolute inset-0" style={{ backgroundImage: glowTile(560, 440, 9, 149), backgroundSize: '560px 440px' }} /></div>
+      </>
+    )
+  },
+  snowfall: {
+    style: { backgroundImage: snowBg, backgroundSize: 'cover', backgroundPosition: 'center bottom' },
+    layers: (
+      <>
+        <div className="wp-fall absolute inset-0" style={fall(flakeTile(400, 400, 50, 151, 1.4), 400, 400, 14, 0.7)} />
+        <div className="wp-sway absolute -inset-x-8 inset-y-0"><div className="wp-fall absolute inset-0" style={fall(flakeTile(600, 600, 30, 157, 3), 600, 600, 9)} /></div>
+      </>
+    )
   }
 }
 

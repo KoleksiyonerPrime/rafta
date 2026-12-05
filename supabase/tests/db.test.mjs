@@ -816,6 +816,16 @@ console.log('--- Kapak denetimi')
   await expectFail('kullanıcı yasağını kaldıramaz', () => as(r1, async () => { const r = await q(`delete from cover_bans where user_id = $1 returning 1`, [r1]); if (!r.length) throw new Error('0 satır') }))
 }
 
+{
+  // 0020: yeni duvar kağıtları ve temalar
+  const n = (await q(`select count(*)::int c from shop_items`))[0].c
+  check('dükkanda 26 duvar kağıdı var', n === 26)
+  const u = (await q(`select id from profiles order by created_at limit 1`))[0]
+  await as(u.id, () => q(`update profiles set ui_theme='lavender' where id=$1`, [u.id]))
+  check('yeni tema kaydedilebilir', (await q(`select ui_theme from profiles where id=$1`, [u.id]))[0].ui_theme === 'lavender')
+  await expectFail('bilinmeyen tema reddedilir', () => as(u.id, () => q(`update profiles set ui_theme='hacker' where id=$1`, [u.id])))
+}
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)
