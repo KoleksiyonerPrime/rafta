@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2 } from 'lucide-react'
+import { BookOpenText, ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2 } from 'lucide-react'
 import QuotesModal from './QuotesModal'
 import SimilarWorks from './SimilarWorks'
 import CoverUpload from './CoverUpload'
@@ -133,7 +133,17 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
       <div className="grid grid-cols-[180px_1fr] gap-6" onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey && !readOnly) save() }}>
         {/* Eser bilgisi */}
         <div className="flex flex-col gap-3">
-          <CoverUpload work={work} className="shadow-xl shadow-black/40" />
+          {work.source === 'rafta' ? (
+            <>
+              {work.cover_url ? <img src={work.cover_url} alt={work.title} className="aspect-[2/3] w-full rounded-xl object-cover shadow-xl shadow-black/40" referrerPolicy="no-referrer" />
+                : <div className="font-display grid aspect-[2/3] w-full place-items-center rounded-xl bg-gradient-to-br from-accent/60 to-accent-2/50 p-3 text-center text-lg font-semibold text-white">{work.title}</div>}
+              <button type="button" className="btn btn-primary py-2 text-sm" onClick={() => { onClose(); navigate(`/read/${work.external_id}`) }}>
+                <BookOpenText size={15} />{t('writing.readOnRafta')}
+              </button>
+            </>
+          ) : (
+            <CoverUpload work={work} className="shadow-xl shadow-black/40" />
+          )}
           <div>
             <h3 className="bidi font-semibold leading-snug">{work.title}</h3>
             {work.original_title && <div className="bidi text-xs text-muted">{work.original_title}</div>}

@@ -138,5 +138,8 @@ export function errorKey(e: unknown): string {
   if (msg.toLowerCase().includes('password')) return 'errors.weakPassword'
   if (msg.includes('rate limit') || err?.status === 429) return 'errors.rateLimit'
   if (msg.includes('Failed to fetch')) return 'errors.network'
+  if (msg.includes('empty writing')) return 'writing.errors.empty'
+  if (msg.includes('no published chapter')) return 'writing.errors.noChapter'
+  if (msg.includes('too many chapters')) return 'writing.errors.tooMany'
   return 'errors.generic'
 }

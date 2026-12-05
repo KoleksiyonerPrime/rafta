@@ -5,7 +5,7 @@ export type Scale = 'sm' | 'md' | 'lg'
 
 /** Önizleme renkleri (asıl değerler index.css içinde) */
 export const THEMES: { id: ThemeId; bg: string; panel: string; accent: string; accent2: string; text: string; light?: boolean }[] = [
-  { id: 'night',   bg: '#0b0d12', panel: '#191d26', accent: '#7c6cff', accent2: '#22c3a6', text: '#e8eaf0' },
+  { id: 'night',   bg: '#151311', panel: '#25211e', accent: '#9b87f5', accent2: '#e8a96a', text: '#f2ede6' },
   { id: 'library', bg: '#14100b', panel: '#261e16', accent: '#d4943b', accent2: '#8fb36b', text: '#f2e7d5' },
   { id: 'paper',   bg: '#f3eee4', panel: '#fffdf8', accent: '#a3354a', accent2: '#2e7d6b', text: '#2a2219', light: true },
   { id: 'forest',  bg: '#0b120e', panel: '#16241b', accent: '#4fbf7a', accent2: '#d6c25a', text: '#e4efe6' },

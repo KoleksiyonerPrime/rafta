@@ -6,6 +6,7 @@ import WallpaperArt from '../components/WallpaperArt'
 import { useAuth } from '../lib/auth'
 import { updateProfile } from '../lib/api'
 import { myItems, onPointsChanged, setWallpaper } from '../lib/points'
+import { setShowMature, showMature } from '../lib/writing'
 import { saveAppearance, THEMES, type Scale, type ThemeId } from '../lib/theme'
 import { discordAvailable, isDiscordEnabled, setDiscordEnabled } from '../lib/discord'
 import { setShowCommunityCovers, useCoverPrefs } from '../lib/coverPrefs'
@@ -83,6 +84,7 @@ export default function SettingsPage() {
 
       <DiscordSection />
       <CommunityCoverSection />
+      <MatureSection />
 
       <section className="card">
         <div className="mb-4 flex items-center justify-between">
@@ -148,6 +150,25 @@ function CommunityCoverSection() {
         <button role="switch" aria-checked={show} onClick={() => setShowCommunityCovers(!show)}
           className={`relative h-6 w-11 shrink-0 rounded-full transition ${show ? 'bg-accent' : 'bg-line'}`}>
           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${show ? 'left-[1.375rem]' : 'left-0.5'}`} />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function MatureSection() {
+  const { t } = useTranslation()
+  const [on, setOn] = useState(showMature)
+  return (
+    <section className="card mb-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">{t('writing.showMature')}</h2>
+          <p className="mt-1 text-sm text-muted">{t('writing.showMatureHint')}</p>
+        </div>
+        <button role="switch" aria-checked={on} onClick={() => { setShowMature(!on); setOn(!on) }}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? 'bg-accent' : 'bg-line'}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-[1.375rem]' : 'left-0.5'}`} />
         </button>
       </div>
     </section>

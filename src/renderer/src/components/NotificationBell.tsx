@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Bell, CheckCheck } from 'lucide-react'
 import Avatar from './Avatar'
+import { navItemClass } from './navItemClass'
 import { answerFollowRequest } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { getNotifications, markAllRead, subscribeNotifications, unreadCount, type AppNotification } from '../lib/feed'
@@ -40,6 +41,7 @@ export default function NotificationBell() {
   function go(n: AppNotification) {
     setOpen(false)
     if (n.kind === 'achievement') navigate('/profile')
+    else if (n.writing_id) navigate(n.chapter_id ? `/read/${n.writing_id}/${n.chapter_id}` : `/read/${n.writing_id}`)
     else if (n.post_id) navigate(`/post/${n.post_id}`)
     else navigate(`/u/${n.actor.username}`)
   }
@@ -49,14 +51,14 @@ export default function NotificationBell() {
     setAnswered((a) => ({ ...a, [n.id]: accept ? 'accepted' : 'declined' }))
   }
 
-  const snippet = (n: AppNotification) => n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
+  const snippet = (n: AppNotification) => n.writing?.title ?? n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
 
   return (
     <>
       <button onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${open ? 'bg-panel-2 text-text' : 'text-muted hover:bg-panel-2/60 hover:text-text'}`}>
+        className={navItemClass(open)}>
         <span className="relative">
-          <Bell size={18} />
+          <Bell size={17} strokeWidth={1.9} />
           {count > 0 && (
             <span className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
               {count > 99 ? '99+' : count}
@@ -69,9 +71,9 @@ export default function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="fixed bottom-4 left-[248px] top-4 z-50 flex w-[400px] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
+          <div className="modal-panel fixed bottom-4 left-[248px] top-4 z-50 flex w-[400px] flex-col overflow-hidden rounded-[1.5rem] border border-line/70 bg-panel" style={{ boxShadow: 'var(--shadow-lift)' }}>
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <h2 className="font-semibold">{t('notifications.title')}</h2>
+              <h2 className="font-display text-lg font-semibold">{t('notifications.title')}</h2>
               <button onClick={() => markAllRead().then(() => { setCount(0); setItems((cur) => cur?.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })) ?? null) })}
                 className="flex items-center gap-1 text-xs text-muted hover:text-text"><CheckCheck size={14} />{t('notifications.markAll')}</button>
             </div>

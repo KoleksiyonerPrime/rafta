@@ -11,6 +11,7 @@ import EditProfileModal from '../components/EditProfileModal'
 import FollowRequests from '../components/FollowRequests'
 import LibraryBrowser from '../components/LibraryBrowser'
 import PostList from '../components/PostList'
+import UserWritings from '../components/writing/UserWritings'
 import AchievementsPanel from '../components/AchievementsPanel'
 import { useWallpaperOverride } from '../components/WallpaperContext'
 import { languageName } from '../lib/languages'
@@ -31,7 +32,7 @@ export default function ProfilePage() {
   const [goals, setGoals] = useState<YearlyGoal[]>([])
   const [editing, setEditing] = useState(false)
   const [followBusy, setFollowBusy] = useState(false)
-  const [tab, setTab] = useState<'library' | 'posts' | 'quotes'>('library')
+  const [tab, setTab] = useState<'library' | 'posts' | 'quotes' | 'writings'>('library')
   const year = new Date().getFullYear()
   const reviewYear = seasonalReviewYear() ?? year
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -201,15 +202,17 @@ export default function ProfilePage() {
             {/* Kütüphane / Paylaşımlar */}
             <section className="col-span-3 mt-2">
               <div className="mb-5 flex gap-6 border-b border-line">
-                {(['library', 'posts', 'quotes'] as const).map((x) => (
+                {(['library', 'writings', 'posts', 'quotes'] as const).map((x) => (
                   <button key={x} onClick={() => setTab(x)}
                     className={`-mb-px border-b-2 pb-2.5 text-sm font-medium transition ${tab === x ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text'}`}>
-                    {x === 'library' ? t('profile.library') : x === 'posts' ? t('feed.posts') : t('quotes.tab')}
+                    {x === 'library' ? t('profile.library') : x === 'writings' ? t('writing.profileTab') : x === 'posts' ? t('feed.posts') : t('quotes.tab')}
                   </button>
                 ))}
               </div>
               {tab === 'library' ? (
                 <LibraryBrowser key={profile.id} userId={profile.id} ownerName={profile.display_name ?? profile.username} editable={isMe} layout="embedded" />
+              ) : tab === 'writings' ? (
+                <UserWritings key={`w-${profile.id}`} userId={profile.id} isMe={isMe} />
               ) : tab === 'posts' ? (
                 <div className="max-w-2xl">
                   <PostList key={profile.id} mode="user" target={profile.id} empty={<div className="card text-sm text-muted">{t('feed.userEmpty')}</div>} />

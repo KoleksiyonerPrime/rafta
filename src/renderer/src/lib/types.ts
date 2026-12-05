@@ -1,7 +1,7 @@
 // supabase/migrations ile birebir eşleşen tipler
 export type WorkType = 'book' | 'movie' | 'series'
 export type EntryStatus = 'in_progress' | 'completed' | 'planned' | 'dropped'
-export type WorkSource = 'tmdb' | 'wikidata' | 'tvmaze' | 'openlibrary' | 'googlebooks' | 'manual'
+export type WorkSource = 'tmdb' | 'wikidata' | 'tvmaze' | 'openlibrary' | 'googlebooks' | 'manual' | 'rafta'
 export type FollowStatus = 'pending' | 'accepted'
 
 export const WORK_TYPES: WorkType[] = ['book', 'movie', 'series']

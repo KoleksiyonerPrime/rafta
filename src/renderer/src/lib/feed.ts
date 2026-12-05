@@ -140,7 +140,7 @@ export async function deleteComment(id: string): Promise<void> {
 }
 
 // ------------------------------------------------------------------ Bildirimler
-export type NotificationKind = 'reaction' | 'comment' | 'reply' | 'mention' | 'repost' | 'follow' | 'follow_request' | 'follow_accepted' | 'achievement'
+export type NotificationKind = 'reaction' | 'comment' | 'reply' | 'mention' | 'repost' | 'follow' | 'follow_request' | 'follow_accepted' | 'achievement' | 'writing_like' | 'writing_comment' | 'new_chapter'
 
 export interface AppNotification {
   id: string
@@ -153,12 +153,15 @@ export interface AppNotification {
   achievement_id: string | null
   actor: MiniProfile
   post: { id: string; body: string | null; quote_text: string | null; work: { title: string } | null } | null
+  writing_id: string | null
+  chapter_id: string | null
+  writing: { id: string; title: string } | null
 }
 
 export async function getNotifications(): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from('notifications')
-    .select('id, kind, emoji, post_id, comment_id, read_at, created_at, achievement_id, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), post:posts(id, body, quote_text, work:works(title))')
+    .select('id, kind, emoji, post_id, comment_id, read_at, created_at, achievement_id, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), post:posts(id, body, quote_text, work:works(title)), writing_id, chapter_id, writing:writings(id, title)')
     .order('created_at', { ascending: false })
     .limit(60)
   if (error) throw error

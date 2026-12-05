@@ -34,20 +34,21 @@ export default function Modal({ title, onClose, children, wide = false, top = fa
   const width = wide === 'xl' ? 'max-w-4xl' : wide ? 'max-w-2xl' : 'max-w-md'
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-center bg-black/60 p-6 backdrop-blur-sm ${top ? 'items-start pt-[10vh]' : 'items-center'}`}
+      className={`modal-in fixed inset-0 z-50 flex justify-center bg-black/55 p-6 backdrop-blur-[6px] ${top ? 'items-start pt-[10vh]' : 'items-center'}`}
       onMouseDown={onClose}
     >
       <div
-        className={`flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl ${width}`}
+        className={`modal-panel flex max-h-full w-full flex-col overflow-hidden rounded-[1.5rem] border border-line/70 bg-panel ${width}`}
+        style={{ boxShadow: 'var(--shadow-lift)' }}
         onMouseDown={(e) => e.stopPropagation()}
       >
         {!bare && (
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h2 className="font-semibold">{title}</h2>
-            <button onClick={onClose} className="rounded-lg p-1 text-muted hover:bg-panel-2 hover:text-text"><X size={18} /></button>
+          <div className="flex items-center justify-between border-b border-line/60 px-6 py-4">
+            <h2 className="modal-title text-lg">{title}</h2>
+            <button onClick={onClose} className="rounded-full p-1.5 text-muted transition hover:bg-panel-2 hover:text-text"><X size={18} /></button>
           </div>
         )}
-        <div className={bare ? 'flex min-h-0 flex-col' : 'overflow-y-auto p-5'}>{children}</div>
+        <div className={bare ? 'flex min-h-0 flex-col' : 'overflow-y-auto p-6'}>{children}</div>
       </div>
     </div>
   )
