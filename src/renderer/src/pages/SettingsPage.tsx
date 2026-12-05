@@ -10,6 +10,7 @@ import { setShowMature, showMature } from '../lib/writing'
 import { saveAppearance, THEMES, type Scale, type ThemeId } from '../lib/theme'
 import { discordAvailable, isDiscordEnabled, setDiscordEnabled } from '../lib/discord'
 import { setShowCommunityCovers, useCoverPrefs } from '../lib/coverPrefs'
+import { NowPlayingSection, PeopleSafetySection } from '../components/safety/SafetySettings'
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -83,8 +84,10 @@ export default function SettingsPage() {
       </section>
 
       <DiscordSection />
+      <NowPlayingSection />
       <CommunityCoverSection />
       <MatureSection />
+      <PeopleSafetySection />
 
       <section className="card">
         <div className="mb-4 flex items-center justify-between">

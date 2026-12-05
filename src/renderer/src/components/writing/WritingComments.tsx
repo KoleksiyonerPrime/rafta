@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Loader2, MessageSquare, Send, Trash2 } from 'lucide-react'
+import { Flag, Loader2, MessageSquare, Send, Trash2 } from 'lucide-react'
+import ReportModal from '../safety/ReportModal'
 import Avatar from '../Avatar'
 import { useAuth } from '../../lib/auth'
 import { errorKey } from '../../lib/api'
@@ -16,6 +17,7 @@ export default function WritingComments({ chapterId, authorId, onCount }: { chap
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reporting, setReporting] = useState<string | null>(null)
 
   const load = () => getComments(chapterId).then((c) => { setItems(c); onCount?.(c.length) }).catch(() => setItems([]))
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,10 +68,15 @@ export default function WritingComments({ chapterId, authorId, onCount }: { chap
                     <Link to={`/u/${c.author.username}`} className="font-semibold hover:underline"><bdi>{c.author.display_name || c.author.username}</bdi></Link>
                     {c.author.id === authorId && <span className="rounded-full bg-accent/15 px-2 text-[10px] font-semibold uppercase tracking-wider text-accent">{t('writing.authorBadge')}</span>}
                     <span className="text-xs text-muted">{timeAgo(c.created_at, i18n.language)}</span>
-                    {canDelete && (
-                      <button onClick={() => confirm(t('writing.deleteCommentConfirm')) && deleteComment(c.id).then(load)}
-                        className="ml-auto text-muted opacity-0 transition hover:text-red-300 group-hover:opacity-100" title={t('writing.deleteComment')}><Trash2 size={13} /></button>
-                    )}
+                    <span className="ml-auto flex gap-2 opacity-0 transition group-hover:opacity-100">
+                      {profile && c.author.id !== profile.id && (
+                        <button onClick={() => setReporting(c.id)} className="text-muted hover:text-red-300" title={t('safety.report')}><Flag size={13} /></button>
+                      )}
+                      {canDelete && (
+                        <button onClick={() => confirm(t('writing.deleteCommentConfirm')) && deleteComment(c.id).then(load)}
+                          className="text-muted hover:text-red-300" title={t('writing.deleteComment')}><Trash2 size={13} /></button>
+                      )}
+                    </span>
                   </div>
                   <p className="bidi mt-0.5 whitespace-pre-line text-sm leading-relaxed">{c.body}</p>
                 </div>
@@ -78,6 +85,7 @@ export default function WritingComments({ chapterId, authorId, onCount }: { chap
           })}
         </ul>
       )}
+      {reporting && <ReportModal kind="writing_comment" id={reporting} onClose={() => setReporting(null)} />}
     </section>
   )
 }

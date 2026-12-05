@@ -18,6 +18,7 @@ import StoriesPage from './pages/StoriesPage'
 import WriteDeskPage from './pages/WriteDeskPage'
 import WritingStudioPage from './pages/WritingStudioPage'
 import ReadPage from './pages/ReadPage'
+import AdminReportsPage from './pages/AdminReportsPage'
 import { configProblem, isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
 import { APP_NAME } from './config'
@@ -58,6 +59,7 @@ function Gate() {
           <Route path="read/:id/:chapterId" element={<ReadPage />} />
           <Route path="shop" element={<ShopPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="admin/reports" element={<AdminReportsPage />} />
           <Route path="chat" element={<ChatPage />} />
           <Route path="chat/:id" element={<ChatPage />} />
           <Route path="profile" element={<ProfilePage />} />

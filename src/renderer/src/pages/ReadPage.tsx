@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  ArrowLeft, Bell, BellOff, BookOpen, BookPlus, Check, ChevronLeft, ChevronRight, Eye, Heart, Loader2, MessageSquare, Minus, PenLine, Plus, ShieldAlert, Type
+  ArrowLeft, Bell, BellOff, BookOpen, BookPlus, Check, ChevronLeft, ChevronRight, Eye, Flag, Heart, Loader2, MessageSquare, Minus, PenLine, Plus, ShieldAlert, Type
 } from 'lucide-react'
 import Avatar from '../components/Avatar'
 import Prose from '../components/writing/Prose'
 import WritingCover from '../components/writing/WritingCover'
 import LicenseBadge from '../components/writing/LicenseBadge'
 import WritingComments from '../components/writing/WritingComments'
+import ReportModal from '../components/safety/ReportModal'
+import { ReadAlong } from '../components/music/ChapterMusic'
 import { useLibraryActions } from '../components/LibraryActions'
 import { useAuth } from '../lib/auth'
 import { getWork } from '../lib/library'
@@ -107,6 +109,7 @@ function BookOverview({ w, update }: { w: WritingDetail; update: (p: Partial<Wri
   const first = w.chapter_list[0]
   const resume = w.my_chapter && w.chapter_list.find((c) => c.id === w.my_chapter)
   const resumeIndex = resume ? w.chapter_list.indexOf(resume) : -1
+  const [reporting, setReporting] = useState(false)
 
   return (
     <div className="relative">
@@ -155,6 +158,7 @@ function BookOverview({ w, update }: { w: WritingDetail; update: (p: Partial<Wri
               )}
               {!mine && <LibraryButton w={w} />}
               {mine && <Link to={`/write/${w.id}`} className="btn btn-ghost"><PenLine size={15} />{t('writing.edit')}</Link>}
+              {!mine && <button className="btn btn-ghost px-3 text-muted" onClick={() => setReporting(true)} title={t('safety.reportWriting')}><Flag size={15} /></button>}
             </div>
             {w.tags.length > 0 && <div className="mt-5 flex flex-wrap gap-1.5">{w.tags.map((tag) => <span key={tag} className="chip">#{tag}</span>)}</div>}
           </div>
@@ -183,6 +187,7 @@ function BookOverview({ w, update }: { w: WritingDetail; update: (p: Partial<Wri
           <aside><div className="card"><h3 className="label mb-3">{t('writing.rights')}</h3><LicenseBadge license={w.license} detailed /></div></aside>
         </div>
       </div>
+      {reporting && <ReportModal kind="writing" id={w.id} onClose={() => setReporting(false)} />}
     </div>
   )
 }
@@ -199,6 +204,7 @@ function Reader({ w, chapterId, update }: { w: WritingDetail; chapterId: string;
   const [prefs, setPrefs] = useState<ReaderPrefs>(readerPrefs)
   const [showPrefs, setShowPrefs] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [reporting, setReporting] = useState(false)
   const index = w.chapter_list.findIndex((c) => c.id === chapterId)
   const prev = index > 0 ? w.chapter_list[index - 1] : null
   const next = index >= 0 && index < w.chapter_list.length - 1 ? w.chapter_list[index + 1] : null
@@ -310,6 +316,7 @@ function Reader({ w, chapterId, update }: { w: WritingDetail; chapterId: string;
           <div className={noCopy ? 'no-copy' : ''} onCopy={noCopy ? (e) => e.preventDefault() : undefined}
             onCut={noCopy ? (e) => e.preventDefault() : undefined} onContextMenu={noCopy ? (e) => e.preventDefault() : undefined}
             onDragStart={noCopy ? (e) => e.preventDefault() : undefined}>
+            <ReadAlong tracks={chapter.music ?? []} />
             <Prose text={chapter.body} poem={poem} style={proseStyle} />
           </div>
         )}
@@ -330,6 +337,9 @@ function Reader({ w, chapterId, update }: { w: WritingDetail; chapterId: string;
                 <button onClick={toggleFollow} className="flex items-center gap-1.5 text-xs text-muted hover:text-accent"><Bell size={13} />{t('writing.followPrompt')}</button>
               )}
               {!mine && w.work_id && <LibraryButton w={w} />}
+              {!mine && isStory && (
+                <button onClick={() => setReporting(true)} className="flex items-center gap-1.5 text-xs text-muted hover:text-red-300"><Flag size={12} />{t('safety.reportWriting')}</button>
+              )}
             </div>
             {!isStory && (
               <div className="mt-10 grid grid-cols-2 gap-3">
@@ -352,6 +362,7 @@ function Reader({ w, chapterId, update }: { w: WritingDetail; chapterId: string;
             <div className="mt-14"><WritingComments chapterId={chapter.id} authorId={w.author.id} /></div>
           </footer>
         )}
+        {reporting && <ReportModal kind="writing" id={w.id} onClose={() => setReporting(false)} />}
       </article>
     </div>
   )

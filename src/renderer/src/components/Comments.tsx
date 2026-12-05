@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CornerDownRight, Loader2, Send, Trash2, X } from 'lucide-react'
+import { CornerDownRight, Flag, Loader2, Send, Trash2, X } from 'lucide-react'
+import ReportModal from './safety/ReportModal'
 import Avatar from './Avatar'
 import RichText from './RichText'
 import MentionInput, { type MentionInputHandle } from './MentionInput'
@@ -108,6 +109,8 @@ function CommentRow({ c, small = false, canDelete, onReply, onDelete }: {
   c: Comment; small?: boolean; canDelete: boolean; onReply: () => void; onDelete: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const { profile } = useAuth()
+  const [reporting, setReporting] = useState(false)
   return (
     <div className="group flex gap-2.5">
       <Link to={`/u/${c.author.username}`}><Avatar profile={c.author} size="sm" className={small ? '!h-6 !w-6 !text-[10px]' : ''} /></Link>
@@ -122,7 +125,11 @@ function CommentRow({ c, small = false, canDelete, onReply, onDelete }: {
           {canDelete && (
             <button onClick={onDelete} className="hidden items-center gap-1 hover:text-red-300 group-hover:flex"><Trash2 size={11} />{t('comments.delete')}</button>
           )}
+          {c.author.id !== profile?.id && (
+            <button onClick={() => setReporting(true)} className="hidden items-center gap-1 hover:text-red-300 group-hover:flex"><Flag size={11} />{t('safety.report')}</button>
+          )}
         </div>
+        {reporting && <ReportModal kind="comment" id={c.id} onClose={() => setReporting(false)} />}
       </div>
     </div>
   )

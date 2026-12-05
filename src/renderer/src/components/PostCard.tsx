@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, Copy, Download, MessageCircle, MoreHorizontal, Repeat2, Send, SmilePlus, Trash2 } from 'lucide-react'
+import { Ban, BellOff, Check, Copy, Download, Flag, MessageCircle, MoreHorizontal, Repeat2, Send, SmilePlus, Trash2 } from 'lucide-react'
+import ReportModal from './safety/ReportModal'
+import { blockUser, muteUser } from '../lib/safety'
 import Avatar from './Avatar'
 import RichText from './RichText'
 import WorkCover from './WorkCover'
@@ -57,6 +59,7 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
   const [quoting, setQuoting] = useState(false)
   const [menu, setMenu] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [reporting, setReporting] = useState(false)
   useEffect(() => setPost(initial), [initial])
 
   const mine = post.author.id === profile?.id
@@ -115,19 +118,33 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
             </div>
           )}
         </div>
-        {mine && (
-          <div className="relative">
-            <button onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text"><MoreHorizontal size={16} /></button>
-            {menu && (
-              <div className="absolute right-0 top-full z-20 mt-1 w-36 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
+        <div className="relative">
+          <button onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text"><MoreHorizontal size={16} /></button>
+          {menu && (
+            <div className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
+              {mine ? (
                 <button onClick={() => { if (confirm(t('feed.deleteConfirm'))) deletePost(post.id).then(onDeleted) }}
                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-2">
                   <Trash2 size={14} />{t('feed.delete')}
                 </button>
-              </div>
-            )}
-          </div>
-        )}
+              ) : (
+                <>
+                  <button onClick={() => { setMenu(false); setReporting(true) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2">
+                    <Flag size={14} />{t('safety.reportPost')}
+                  </button>
+                  <button onClick={() => { setMenu(false); muteUser(post.author.id, true).then(onDeleted) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2">
+                    <BellOff size={14} /><span className="truncate">{t('safety.muteUser', { name: post.author.username })}</span>
+                  </button>
+                  <button onClick={() => { setMenu(false); if (confirm(t('safety.blockConfirm', { name: post.author.display_name }))) blockUser(post.author.id).then(onDeleted) }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-2">
+                    <Ban size={14} /><span className="truncate">{t('safety.blockUser', { name: post.author.username })}</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {reporting && <ReportModal kind="post" id={post.id} onClose={() => setReporting(false)} />}
+        </div>
       </header>
 
       <div className="mt-3 flex flex-col gap-3 pl-[52px]">

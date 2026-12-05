@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, session, shell, Tray } from 'electron'
 import { join, resolve } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 import { DiscordPresence, type PresenceActivity } from './discord'
@@ -229,8 +229,29 @@ app.on('will-quit', () => discord.close())
 // Wikidata / Vikipedi / TVmaze uygulamayı tanıyabilsin (Wikimedia kullanım kuralı)
 app.userAgentFallback = `${app.userAgentFallback} Rafta/${app.getVersion()} (+https://github.com/KoleksiyonerPrime/rafta)`
 
+// Gömülü YouTube oynatıcısı file:// sayfasından yüklenince Referer olmadığı için
+// "Hata 153" verir; uygulama kimliğini Referer olarak ekliyoruz.
+function setupEmbeds(): void {
+  const ses = session.defaultSession
+  ses.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/*'] }, (d, cb) => {
+    if (!d.requestHeaders.Referer) d.requestHeaders.Referer = 'https://com.rafta.app/'
+    cb({ requestHeaders: d.requestHeaders })
+  })
+  // Mikrofon/kamera yalnızca uygulamanın kendi sayfasına; gömülü oynatıcılara değil
+  const own = (url: string) => url.startsWith('file://') || url.startsWith('http://localhost')
+  ses.setPermissionRequestHandler((wc, permission, cb, details) => {
+    if (permission === 'media') return cb(own(details.requestingUrl || wc.getURL()))
+    cb(true)
+  })
+  ses.setPermissionCheckHandler((_wc, permission, origin) => {
+    if (permission === 'media') return !/^https?:/.test(origin || '') || own(origin)
+    return true
+  })
+}
+
 app.whenReady().then(() => {
   app.setAppUserModelId('com.rafta.app')
+  setupEmbeds()
   createWindow()
   createTray()
   setupAutoUpdate()

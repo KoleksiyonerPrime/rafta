@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, BookOpenText, Coins, Compass, Feather, House, LibraryBig, LogOut, MessageCircle, Search, Settings, Store, UserRound, UsersRound } from 'lucide-react'
+import { BookOpen, BookOpenText, Coins, Compass, Feather, Headphones, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Store, UserRound, UsersRound } from 'lucide-react'
 import { APP_NAME } from '../config'
 import { useAuth } from '../lib/auth'
 import { updateProfile } from '../lib/api'
@@ -17,6 +17,11 @@ import { usePoints } from '../lib/points'
 import { ChatProvider, useChat } from './chat/ChatProvider'
 import { LibraryActionsProvider, useLibraryActions } from './LibraryActions'
 import { useDiscordPresence } from '../lib/discord'
+import { loadBlocks } from '../lib/safety'
+import { MusicProvider, useMusic } from './music/MusicProvider'
+import MusicDock from './music/MusicDock'
+import { CallProvider, useCall } from './call/CallProvider'
+import { CallOverlay } from './call/CallUI'
 
 const groups = [
   {
@@ -45,7 +50,11 @@ export default function Layout() {
   return (
     <LibraryActionsProvider>
       <ChatProvider>
-        <Shell />
+        <MusicProvider>
+          <CallProvider>
+            <Shell />
+          </CallProvider>
+        </MusicProvider>
       </ChatProvider>
     </LibraryActionsProvider>
   )
@@ -56,12 +65,16 @@ function Shell() {
   const { unreadTotal, requestCount } = useChat()
   const chatBadge = unreadTotal + requestCount
   const points = usePoints()
+  const music = useMusic()
+  const call = useCall()
   // Profil sayfası sahibinin duvar kağıdını gösterir; yoksa kendi uygulama duvar kağıdın
   const [override, setOverride] = useState<string | null | undefined>(undefined)
   const { t, i18n } = useTranslation()
   const { profile, signOut } = useAuth()
   const section = useLocation().pathname.split('/')[1] ?? ''
   useDiscordPresence(profile?.id)
+  // Engellediklerim (yerel süzgeç için)
+  useEffect(() => { if (profile?.id) loadBlocks().catch(() => {}) }, [profile?.id])
 
   const wallpaper = override !== undefined ? override : profile?.app_wallpaper ?? null
   useEffect(() => {
@@ -103,7 +116,16 @@ function Shell() {
                   )}
                 </NavLink>
               ))}
-              {gi === groups.length - 1 && <NotificationBell />}
+              {gi === groups.length - 1 && (
+                <>
+                  <button onClick={() => (music.current && !music.expanded ? music.setExpanded(true) : music.openSearch())} className={navItemClass(false)}>
+                    <Music2 size={17} strokeWidth={1.9} />
+                    <span className="flex-1 text-left">{t('nav.music')}</span>
+                    {music.playing && <span className="eq" aria-hidden><i /><i /><i /></span>}
+                  </button>
+                  <NotificationBell />
+                </>
+              )}
             </div>
           ))}
         </nav>
@@ -159,6 +181,10 @@ function Shell() {
       <PointsToast />
       <AchievementCelebration />
       <UpdateBanner />
+      <MusicDock extra={call.call && call.listenTogether ? (
+        <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent"><Headphones size={11} />{t('call.together')}</span>
+      ) : undefined} />
+      <CallOverlay />
     </div>
   )
 }

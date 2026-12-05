@@ -87,6 +87,9 @@ export interface ProfileStats {
   following: number
   can_view: boolean
   follow_status: FollowStatus | null
+  i_blocked?: boolean
+  blocked_me?: boolean
+  muted?: boolean
   year_completed?: Record<WorkType, number>
   total_completed?: number
   in_progress?: number

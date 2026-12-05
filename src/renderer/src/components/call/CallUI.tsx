@@ -1,0 +1,150 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Headphones, Loader2, Mic, MicOff, Phone, PhoneIncoming, PhoneOff, X } from 'lucide-react'
+import Avatar from '../Avatar'
+import { useAuth } from '../../lib/auth'
+import { conversationDisplay, type Conversation } from '../../lib/chat'
+import { MAX_CALL_SIZE } from '../../lib/calls'
+import { useChat } from '../chat/ChatProvider'
+import { useCall } from './CallProvider'
+
+function useElapsed(since: number | undefined): string {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!since) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [since])
+  if (!since) return ''
+  const s = Math.max(0, Math.floor((now - since) / 1000))
+  const h = Math.floor(s / 3600)
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0')
+  return `${h ? `${h}:` : ''}${mm}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** Sohbet başlığındaki ara / katıl düğmesi */
+export function CallButton({ c }: { c: Conversation }) {
+  const { t } = useTranslation()
+  const call = useCall()
+  if (c.kind === 'room' || c.my_status !== 'active') return null
+  const here = call.call?.conversationId === c.id
+  const ongoing = call.ongoing.get(c.id)
+  if (here) return null
+  if (ongoing && ongoing.participants.length > 0) {
+    return (
+      <button onClick={() => call.join(ongoing)} disabled={call.joining || !!call.call}
+        title={call.call ? t('call.alreadyInCall') : t('call.join')}
+        className="flex items-center gap-1.5 rounded-full bg-emerald-500/90 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50">
+        {call.joining ? <Loader2 size={14} className="animate-spin" /> : <Phone size={14} />}{t('call.join')}
+        <span className="opacity-80">· {ongoing.participants.length}</span>
+      </button>
+    )
+  }
+  return (
+    <button onClick={() => call.start(c.id)} disabled={call.joining || !!call.call}
+      title={call.call ? t('call.alreadyInCall') : c.kind === 'group' ? t('call.startGroup', { max: MAX_CALL_SIZE }) : t('call.start')}
+      className="rounded-lg p-2 text-muted hover:bg-panel-2 hover:text-text disabled:opacity-40">
+      {call.joining ? <Loader2 size={17} className="animate-spin" /> : <Phone size={17} />}
+    </button>
+  )
+}
+
+/** Gelen arama, süren arama çubuğu ve hata bildirimi (her sayfada) */
+export function CallOverlay() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { profile } = useAuth()
+  const { conversations } = useChat()
+  const call = useCall()
+  const elapsed = useElapsed(call.call?.startedAt)
+  if (!profile) return null
+
+  const convOf = (id: string | undefined) => conversations?.find((c) => c.id === id)
+  const memberOf = (convId: string | undefined, userId: string) => {
+    if (userId === profile.id) return profile
+    return convOf(convId)?.members.find((m) => m.id === userId) ?? null
+  }
+
+  const ringing = call.ringing
+  const ringConv = convOf(ringing?.conversation_id)
+  const active = call.call
+  const activeConv = convOf(active?.conversationId)
+
+  return (
+    <>
+      {ringing && ringConv && (
+        <div className="modal-panel fixed right-5 top-5 z-50 w-80 rounded-[1.25rem] border border-line/70 bg-panel/95 p-4 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Avatar profile={ringConv.kind === 'direct' ? memberOf(ringConv.id, ringing.started_by) : conversationDisplay(ringConv, profile.id).avatar} size="md" />
+              <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-emerald-500 text-white ring-2 ring-panel"><PhoneIncoming size={12} /></span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300">{ringConv.kind === 'group' ? t('call.groupCall') : t('call.incoming')}</div>
+              <div className="bidi truncate font-medium">{conversationDisplay(ringConv, profile.id).title}</div>
+              {ringConv.kind === 'group' && <div className="truncate text-xs text-muted">{t('call.groupCallFrom', { name: memberOf(ringConv.id, ringing.started_by)?.display_name ?? '?' })}</div>}
+            </div>
+            <button onClick={call.dismissRinging} className="self-start p-1 text-muted hover:text-text" title={t('common.close')}><X size={15} /></button>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button className="btn flex-1 bg-red-500/90 text-white hover:bg-red-500" onClick={call.dismissRinging}><PhoneOff size={15} />{t('call.decline')}</button>
+            <button className="btn flex-1 bg-emerald-500/90 text-white hover:bg-emerald-500" disabled={call.joining}
+              onClick={() => { call.join(ringing); navigate(`/chat/${ringing.conversation_id}`) }}>
+              {call.joining ? <Loader2 size={15} className="animate-spin" /> : <Phone size={15} />}{t('call.accept')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {active && (
+        <div className="modal-panel fixed bottom-4 left-64 z-40 w-[340px] rounded-[1.25rem] border border-line/70 bg-panel/95 p-3.5 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+          <button className="flex w-full items-center gap-2 text-left" onClick={() => navigate(`/chat/${active.conversationId}`)}>
+            <span className="relative grid h-2.5 w-2.5 place-items-center"><span className="absolute h-full w-full animate-ping rounded-full bg-emerald-400/60" /><span className="h-2 w-2 rounded-full bg-emerald-400" /></span>
+            <span className="bidi min-w-0 flex-1 truncate text-sm font-medium">{activeConv ? conversationDisplay(activeConv, profile.id).title : t('call.inCall')}</span>
+            <span className="text-xs tabular-nums text-muted">{elapsed}</span>
+          </button>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {call.participants.map((id) => {
+              const p = memberOf(active.conversationId, id)
+              const st = id === profile.id ? 'connected' : call.peerStates[id] ?? 'connecting'
+              const talking = call.speaking.has(id)
+              return (
+                <div key={id} className="flex flex-col items-center gap-1" title={p?.display_name ?? ''}>
+                  <div className={`rounded-full p-0.5 transition ${talking ? 'bg-emerald-400' : 'bg-transparent'} ${st !== 'connected' ? 'opacity-50' : ''}`}>
+                    <Avatar profile={p} size="sm" className="ring-2 ring-panel" />
+                  </div>
+                  <span className="max-w-14 truncate text-[10px] text-muted">
+                    {id === profile.id ? t('chat.you') : st === 'failed' ? t('call.failed') : st === 'connecting' ? t('call.connecting') : p?.display_name}
+                  </span>
+                </div>
+              )
+            })}
+            {call.participants.length <= 1 && <span className="self-center text-xs text-muted">{t('call.waiting')}</span>}
+          </div>
+
+          <div className="mt-3 flex items-center gap-2">
+            <button onClick={call.toggleMute} title={call.muted ? t('call.unmute') : t('call.mute')}
+              className={`grid h-10 w-10 place-items-center rounded-full transition ${call.muted ? 'bg-red-500/15 text-red-300' : 'bg-panel-2 text-text hover:bg-line/60'}`}>
+              {call.muted ? <MicOff size={17} /> : <Mic size={17} />}
+            </button>
+            <button onClick={() => call.setListenTogether(!call.listenTogether)} title={t('call.listenTogetherHint')}
+              className={`flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition ${call.listenTogether ? 'bg-accent/15 text-accent' : 'bg-panel-2 text-muted hover:text-text'}`}>
+              <Headphones size={15} />{t('call.listenTogether')}
+            </button>
+            <button onClick={call.leave} title={t('call.leave')}
+              className="ml-auto grid h-10 w-12 place-items-center rounded-full bg-red-500/90 text-white transition hover:bg-red-500"><PhoneOff size={17} /></button>
+          </div>
+        </div>
+      )}
+
+      {call.error && (
+        <div className="modal-panel fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-red-400/30 bg-panel/95 py-2 pl-4 pr-2 text-sm backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+          <span className="text-red-200">{t(call.error)}</span>
+          <button onClick={call.clearError} className="rounded-full p-1 text-muted hover:text-text"><X size={14} /></button>
+        </div>
+      )}
+    </>
+  )
+}

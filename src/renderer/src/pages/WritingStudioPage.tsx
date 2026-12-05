@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Eye, FilePlus2, Loader2, Maximize2, Minimize2, PenLine, Rocket, Trash2, Undo2 } from 'lucide-react'
 import ChapterEditor, { type ChapterEditorHandle } from '../components/writing/ChapterEditor'
 import WritingSettings from '../components/writing/WritingSettings'
+import { ChapterMusicEditor } from '../components/music/ChapterMusic'
 import { useAuth } from '../lib/auth'
 import { errorKey } from '../lib/api'
 import { timeAgo } from '../lib/time'
 import {
-  addChapter, chapterLabel, deleteChapter, deleteWriting, getChapter, getWriting, publishChapter, publishWriting, swapChapters,
+  addChapter, chapterLabel, deleteChapter, deleteWriting, getChapter, getWriting, publishChapter, publishWriting, saveChapter, swapChapters,
   type Chapter, type WritingDetail
 } from '../lib/writing'
 
@@ -62,6 +63,16 @@ export default function WritingStudioPage() {
     const back = w.kind === 'book' ? `/write/${w.id}` : '/write'
     const isPublished = w.kind === 'story' ? !!w.published_at : !!current?.published_at
     const publish = (on: boolean) => run(() => (w.kind === 'story' ? publishWriting(w.id, on) : publishChapter(editingId, on)))
+    // Bölüm müziği hemen kaydedilir
+    const setMusic = (music: Chapter['music']) => {
+      if (!chapter) return
+      const prevMusic = chapter.music
+      setChapter({ ...chapter, music })
+      saveChapter(chapter.id, { music }).catch((e) => { setChapter((c) => c && { ...c, music: prevMusic }); setError(t(errorKey(e))) })
+    }
+    const musicCard = chapter && (
+      <div className="card"><ChapterMusicEditor tracks={chapter.music ?? []} onChange={setMusic} /></div>
+    )
     const editorBody = chapter ? (
       <ChapterEditor key={chapter.id} ref={editor} chapter={chapter} showTitle={w.kind === 'book'} poem={poem} onWords={setWords} />
     ) : <div className="h-96 animate-pulse rounded-2xl bg-panel/60" />
@@ -103,9 +114,11 @@ export default function WritingStudioPage() {
           )}
           {error && <p className="mb-4 rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
           {editorBody}
+          {w.kind === 'book' && !focus && musicCard && <div className="mt-8">{musicCard}</div>}
         </div>
         {w.kind === 'story' && !focus && (
           <aside className="flex flex-col gap-5">
+            {musicCard}
             <WritingSettings writing={w} onChange={(p) => setW((cur) => cur && { ...cur, ...p } as WritingDetail)} />
             <DangerZone onDelete={() => run(async () => { await deleteWriting(w.id); navigate('/write') })} busy={busy} />
           </aside>

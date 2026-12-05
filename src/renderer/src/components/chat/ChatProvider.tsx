@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../lib/auth'
 import { checkAchievements } from '../../lib/achievements'
+import { isBlockedLocally } from '../../lib/safety'
 import {
   conversationDisplay, joinPresence, myConversations, subscribeAllMessages, subscribeMemberships,
   type Conversation, type Message
@@ -51,7 +52,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if (event !== 'INSERT' || m.sender_id === profile.id) return
       const conv = convRef.current.find((c) => c.id === m.conversation_id)
       // Odalar ve sessize alınanlar Windows bildirimi göstermez
-      if (!conv || conv.muted || conv.kind === 'room') return
+      if (!conv || conv.muted || conv.kind === 'room' || isBlockedLocally(m.sender_id)) return
       if (active.current === m.conversation_id && document.hasFocus()) return
       const sender = conv.members.find((x) => x.id === m.sender_id)
       const { title } = conversationDisplay(conv, profile.id)

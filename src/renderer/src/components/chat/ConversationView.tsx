@@ -5,6 +5,8 @@ import { Bell, BellOff, BookPlus, CheckCheck, Hash, Loader2, LogOut, Pencil, Sen
 import ChatAvatar from './ChatAvatar'
 import MessageBubble from './MessageBubble'
 import GroupSettingsModal from './GroupSettingsModal'
+import { CallButton } from '../call/CallUI'
+import { dmBlocked, unblockUser, useBlockedIds } from '../../lib/safety'
 import { useChat } from './ChatProvider'
 import MentionInput, { type MentionInputHandle } from '../MentionInput'
 import WorkPicker from '../WorkPicker'
@@ -46,6 +48,16 @@ export default function ConversationView({ conversation: c }: { conversation: Co
 
   const isRequest = c.my_status === 'request'
   const { title, other } = conversationDisplay(c, me.id)
+  // Birebir sohbette engel varsa yazma alanı kapanır
+  const blockedIds = useBlockedIds()
+  const [blockedDm, setBlockedDm] = useState(false)
+  const iBlocked = c.kind === 'direct' && !!other && blockedIds.has(other.id)
+  useEffect(() => {
+    if (c.kind !== 'direct') { setBlockedDm(false); return }
+    let alive = true
+    dmBlocked(c.id).then((b) => alive && setBlockedDm(b)).catch(() => {})
+    return () => { alive = false }
+  }, [c.id, c.kind, iBlocked])
   // Kalabalık odalarda üye listesi 50 kişiyle sınırlı: listede olmayan gönderenlerin profilini ayrıca çek
   const [extraSenders, setExtraSenders] = useState<Map<string, ChatMember>>(new Map())
   const memberById = useMemo(() => {
@@ -243,6 +255,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
           ) : <div className="truncate font-semibold"><bdi>{title}</bdi></div>}
           <div className={`truncate text-xs ${typingNames.length ? 'text-accent-2' : 'text-muted'}`}>{subtitle}</div>
         </div>
+        {!isRequest && !blockedDm && <CallButton c={c} />}
         {!isRequest && (
           <button title={c.muted ? t('chat.unmute') : t('chat.mute')} onClick={() => setMuted(c.id, !c.muted).then(refresh)}
             className="rounded-lg p-2 text-muted hover:bg-panel-2 hover:text-text">{c.muted ? <BellOff size={17} /> : <Bell size={17} />}</button>
@@ -312,6 +325,11 @@ export default function ConversationView({ conversation: c }: { conversation: Co
             <button className="btn btn-primary" onClick={() => answer(true)}>{t('chat.accept')}</button>
             <button className="btn btn-ghost" onClick={() => answer(false)}>{t('chat.decline')}</button>
           </div>
+        </div>
+      ) : blockedDm ? (
+        <div className="flex items-center gap-3 border-t border-line bg-panel px-5 py-4 text-sm text-muted">
+          <span className="flex-1">{iBlocked ? t('safety.dmYouBlocked', { name: other?.display_name ?? '' }) : t('safety.dmUnavailable')}</span>
+          {iBlocked && other && <button className="btn btn-ghost" onClick={() => unblockUser(other.id).then(() => setBlockedDm(false)).catch(() => {})}>{t('safety.unblock')}</button>}
         </div>
       ) : (
         <div className="border-t border-line px-5 py-3">

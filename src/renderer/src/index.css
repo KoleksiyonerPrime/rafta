@@ -220,3 +220,16 @@ main h2, .modal-title { font-weight: 600; }
 .prose-book .prose-heading { margin: 1.6em 0 0.8em; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 1.15em; }
 .prose-book strong { font-weight: 650; }
 .no-copy { user-select: none; -webkit-user-select: none; }
+
+/* ---------- Müzik ---------- */
+.range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-line) 90%, transparent); cursor: pointer; }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); transition: transform .12s; }
+.range:hover::-webkit-slider-thumb { transform: scale(1.15); }
+.range:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+/* Çalıyor ekolayzeri */
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.eq i { display: block; width: 2.5px; height: 100%; border-radius: 1px; background: currentColor; transform-origin: bottom; animation: eq-bar 0.9s ease-in-out infinite; }
+.eq i:nth-child(2) { animation-delay: -0.3s; }
+.eq i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes eq-bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .eq i { animation: none; transform: scaleY(0.7); } }

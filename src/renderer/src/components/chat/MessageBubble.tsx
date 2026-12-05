@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CornerUpLeft, Pencil, SmilePlus, Undo2 } from 'lucide-react'
+import { CornerUpLeft, Flag, Pencil, SmilePlus, Undo2 } from 'lucide-react'
+import ReportModal from '../safety/ReportModal'
+import { useBlockedIds } from '../../lib/safety'
 import Avatar from '../Avatar'
 import RichText from '../RichText'
 import WorkCover from '../WorkCover'
@@ -35,15 +37,31 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
   const { openWork } = useLibraryActions()
   const [picker, setPicker] = useState(false)
   const [post, setPost] = useState<FeedPost | null | undefined>(undefined)
+  const [reporting, setReporting] = useState(false)
+  const [reveal, setReveal] = useState(false)
   const deleted = !!m.deleted_at
+  const blocked = useBlockedIds()
+  // Gruplarda engellediğim kişinin mesajları kapalı gelir
+  const hidden = !mine && !reveal && !!m.sender_id && blocked.has(m.sender_id)
 
-  useEffect(() => { if (m.post_id) loadPost(m.post_id).then(setPost) }, [m.post_id])
+  useEffect(() => { if (m.post_id && !hidden) loadPost(m.post_id).then(setPost) }, [m.post_id, hidden])
 
   const reactions = Object.entries(
     (m.reactions ?? []).reduce<Record<string, string[]>>((acc, r) => { (acc[r.emoji] ??= []).push(r.user_id); return acc }, {})
   )
   const myReaction = m.reactions?.find((r) => r.user_id === myId)?.emoji ?? null
   const time = new Date(m.created_at).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
+
+  if (hidden) {
+    return (
+      <div className={`flex gap-2 ${showHeader ? 'mt-3' : 'mt-0.5'}`}>
+        <div className="w-8 shrink-0" />
+        <button onClick={() => setReveal(true)} className="rounded-2xl border border-dashed border-line px-3.5 py-1.5 text-xs italic text-muted hover:text-text">
+          {t('safety.hiddenMessage')}
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className={`group flex gap-2 ${mine ? 'flex-row-reverse' : ''} ${showHeader ? 'mt-3' : 'mt-0.5'}`}>
@@ -100,6 +118,7 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
               <ToolBtn title={t('chat.reply')} onClick={onReply}><CornerUpLeft size={15} /></ToolBtn>
               {mine && m.body && <ToolBtn title={t('chat.edit')} onClick={onEdit}><Pencil size={14} /></ToolBtn>}
               {mine && <ToolBtn title={t('chat.unsend')} onClick={onUnsend}><Undo2 size={15} /></ToolBtn>}
+              {!mine && <ToolBtn title={t('safety.reportMessage')} onClick={() => setReporting(true)}><Flag size={14} /></ToolBtn>}
               {picker && (
                 <div className={`absolute bottom-full z-20 mb-1 flex gap-0.5 rounded-full border border-line bg-panel p-1 shadow-2xl ${mine ? 'right-0' : 'left-0'}`}
                   onMouseLeave={() => setPicker(false)}>
@@ -126,6 +145,7 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
         {m.edited_at && !deleted && <span className="mt-0.5 px-2 text-[10px] text-muted">{t('chat.edited')}</span>}
         <span className="mt-0.5 hidden px-2 text-[10px] text-muted group-hover:block">{time}</span>
       </div>
+      {reporting && <ReportModal kind="message" id={m.id} onClose={() => setReporting(false)} />}
     </div>
   )
 }

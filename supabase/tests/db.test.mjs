@@ -18,6 +18,14 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon;
   create publication supabase_realtime;
+  create schema realtime;
+  create table realtime.messages (id bigserial primary key, topic text not null, extension text not null default 'broadcast',
+    payload jsonb, event text, private boolean default true, inserted_at timestamptz default now());
+  create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+  grant usage on schema realtime to authenticated;
+  grant select, insert on realtime.messages to authenticated;
+  grant usage on sequence realtime.messages_id_seq to authenticated;
+  alter table realtime.messages enable row level security;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
@@ -924,6 +932,167 @@ console.log('--- Kapak denetimi')
   check('eser silinince katalog ve kütüphane kaydı da gitti', (await q(`select count(*)::int n from works where id=$1`, [wk]))[0].n === 0
     && (await q(`select count(*)::int n from library_entries where work_id=$1`, [wk]))[0].n === 0)
 }
+
+
+// ---------------------------------------------------------------- 0022-0024
+console.log('--- Engelleme / sessize alma / şikayet')
+const [bora] = await q(`insert into auth.users (email, raw_user_meta_data) values ('bora@x.com', '{"username":"bora"}') returning id`)
+const [cem] = await q(`insert into auth.users (email, raw_user_meta_data) values ('cem@x.com', '{"username":"cem"}') returning id`)
+const [dila] = await q(`insert into auth.users (email, raw_user_meta_data) values ('dila@x.com', '{"username":"dila"}') returning id`)
+await as(cem.id, () => q(`insert into follows (follower_id, following_id) values ($1, $2)`, [cem.id, bora.id]))
+await as(bora.id, () => q(`insert into follows (follower_id, following_id) values ($1, $2)`, [bora.id, cem.id]))
+await as(dila.id, () => q(`insert into follows (follower_id, following_id) values ($1, $2)`, [dila.id, bora.id]))
+const bp = await as(bora.id, async () => (await q(`select create_post(body => 'bora paylaşımı') as id`))[0].id)
+const dp = await as(dila.id, async () => (await q(`select create_post(body => 'dila paylaşımı') as id`))[0].id)
+await as(cem.id, () => q(`insert into post_comments (post_id, body) values ($1, 'cem yorumu')`, [dp]))
+const bcConv = await as(cem.id, async () => (await q(`select start_direct_conversation($1) as c`, [bora.id]))[0].c)
+await as(bora.id, () => q(`insert into messages (conversation_id, body) values ($1, 'engelden önce')`, [bcConv]))
+
+await expectFail('başkası adına engel eklenemez', () => as(cem.id, () => q(`insert into user_blocks (blocker_id, blocked_id) values ($1, $2)`, [bora.id, dila.id])))
+await as(bora.id, () => q(`insert into user_blocks (blocker_id, blocked_id) values ($1, $2)`, [bora.id, cem.id]))
+check('engelleyince iki yöndeki takip de düştü',
+  (await q(`select count(*)::int n from follows where (follower_id=$1 and following_id=$2) or (follower_id=$2 and following_id=$1)`, [bora.id, cem.id]))[0].n === 0)
+await as(cem.id, async () => {
+  check('engellenen kişi paylaşımı göremez', (await q(`select id from posts where id=$1`, [bp])).length === 0)
+  const [s] = await q(`select profile_stats($1) s`, [bora.id])
+  check('engellenen kişi profili göremez (blocked_me)', s.s.can_view === false && s.s.blocked_me === true)
+  check('engellenen kişi engel listesini göremez', (await q(`select * from user_blocks`)).length === 0)
+  check('blocked_with doğru', (await q(`select blocked_with($1) b`, [bora.id]))[0].b === true)
+})
+await as(bora.id, async () => {
+  const [s] = await q(`select profile_stats($1) s`, [cem.id])
+  check('engelleyen de profili göremez, i_blocked=true', s.s.can_view === false && s.s.i_blocked === true)
+  check('engellenen kişinin başkasının paylaşımındaki yorumu gizli', (await q(`select id from post_comments where post_id=$1`, [dp])).length === 0)
+  check('engellenen kişi önerilmez', !(await q(`select suggest_users(20) s`)).some((r) => r.s.profile.id === cem.id))
+})
+await as(dila.id, async () => check('üçüncü kişi yorumu görür', (await q(`select id from post_comments where post_id=$1`, [dp])).length === 1))
+await expectFail('engellenen takip edemez', () => as(cem.id, () => q(`insert into follows (follower_id, following_id) values ($1, $2)`, [cem.id, bora.id])))
+await expectFail('engelleyen de takip edemez', () => as(bora.id, () => q(`insert into follows (follower_id, following_id) values ($1, $2)`, [bora.id, cem.id])))
+await expectFail('engelli birebir sohbete mesaj gönderilemez', () => as(cem.id, () => q(`insert into messages (conversation_id, body) values ($1, 'selam')`, [bcConv])))
+await expectFail('engelleyen de mesaj gönderemez', () => as(bora.id, () => q(`insert into messages (conversation_id, body) values ($1, 'selam')`, [bcConv])))
+await expectFail('engelli kişi gruba eklenemez', () => as(cem.id, () => q(`select create_group('grup', array[$1::uuid, $2::uuid])`, [bora.id, dila.id])))
+await expectFail('is_blocked başkaları için sorgulanamaz', () => as(dila.id, () => q(`select is_blocked($1, $2)`, [bora.id, cem.id])))
+await as(cem.id, () => q(`select create_post(body => 'merhaba @bora')`))
+check('engellenen kişinin bahsetmesi bildirim oluşturmaz',
+  (await q(`select count(*)::int n from notifications where user_id=$1 and actor_id=$2 and kind='mention'`, [bora.id, cem.id]))[0].n === 0)
+const okGroup = await as(dila.id, async () => (await q(`select create_group('karma', array[$1::uuid, $2::uuid]) as c`, [bora.id, cem.id]))[0].c)
+check('üçüncü kişi ikisini aynı gruba ekleyebilir', !!okGroup)
+
+console.log('--- Sessize alma')
+await as(dila.id, async () => {
+  const feed = async () => (await q(`select get_posts('following') p`)).map((r) => r.p.id)
+  check('takip edilenin paylaşımı akışta', (await feed()).includes(bp))
+  await q(`insert into user_mutes (muter_id, muted_id) values ($1, $2)`, [dila.id, bora.id])
+  check('sessize alınanın paylaşımı akışta yok', !(await feed()).includes(bp))
+  check('sessize alınan profil yine görülebilir', (await q(`select id from posts where id=$1`, [bp])).length === 1)
+  check('profile_stats muted=true', (await q(`select profile_stats($1) s`, [bora.id]))[0].s.muted === true)
+  await q(`delete from user_mutes where muted_id=$1`, [bora.id])
+  check('sessizden çıkınca geri geldi', (await feed()).includes(bp))
+})
+check('sessize alma karşı tarafa görünmez', (await as(bora.id, () => q(`select * from user_mutes`))).length === 0)
+
+console.log('--- Şikayet')
+const rep = await as(dila.id, async () => (await q(`insert into reports (target_kind, target_id, reason, details) values ('post', $1, 'spam', '  reklam ') returning id, target_user, snapshot, status`, [bp]))[0])
+check('şikayet: sahibi ve içerik sunucuda dolduruldu', rep.target_user === bora.id && rep.snapshot === 'bora paylaşımı' && rep.status === 'open')
+await expectFail('aynı içerik iki kez şikayet edilemez', () => as(dila.id, () => q(`insert into reports (target_kind, target_id, reason) values ('post', $1, 'spam')`, [bp])))
+await expectFail('kendi içeriğini şikayet edemez', () => as(bora.id, () => q(`insert into reports (target_kind, target_id, reason) values ('post', $1, 'spam')`, [bp])))
+await expectFail('görülemeyen içerik şikayet edilemez', () => as(cem.id, () => q(`insert into reports (target_kind, target_id, reason) values ('post', $1, 'spam')`, [bp])))
+await expectFail('olmayan içerik şikayet edilemez', () => as(dila.id, () => q(`insert into reports (target_kind, target_id, reason) values ('comment', gen_random_uuid(), 'spam')`)))
+await expectFail('şikayette durum/şikayetçi elle verilemez', () => as(dila.id, () => q(`insert into reports (target_kind, target_id, reason, status) values ('user', $1, 'spam', 'resolved')`, [cem.id])))
+await expectFail('şikayet bilinmeyen sebep', () => as(dila.id, () => q(`insert into reports (target_kind, target_id, reason) values ('user', $1, 'boring')`, [cem.id])))
+const msgRep = await as(cem.id, async () => (await q(`insert into reports (target_kind, target_id, reason) values ('message', (select id from messages where conversation_id=$1 and sender_id <> auth.uid() limit 1), 'harassment') returning snapshot`, [bcConv]))[0])
+check('sohbetteki mesaj şikayet edilebilir', msgRep.snapshot === 'engelden önce')
+await expectFail('üyesi olmadığın sohbetin mesajı şikayet edilemez', () => as(dila.id, () => q(`insert into reports (target_kind, target_id, reason) values ('message', (select id from messages where conversation_id=$1 limit 1), 'spam')`, [bcConv])))
+check('kendi şikayetlerini görür, başkasınınkini görmez', (await as(dila.id, () => q(`select * from reports`))).length === 1 && (await as(bora.id, () => q(`select * from reports`))).length === 0)
+await expectFail('yönetici olmayan şikayet listesini göremez', () => as(dila.id, () => q(`select admin_reports()`)))
+await expectFail('yönetici olmayan şikayeti kapatamaz', () => as(dila.id, () => q(`select admin_handle_report($1, 'remove')`, [rep.id])))
+await q(`insert into app_admins (user_id) values ($1)`, [ali.id])
+await as(ali.id, async () => {
+  const list = (await q(`select admin_reports('open') r`)).map((x) => x.r)
+  check(`yönetici açık şikayetleri görür (${list.length})`, list.length === 2 && list.some((r) => r.id === rep.id && r.exists && r.reporter.id === dila.id))
+  await q(`select admin_handle_report($1, 'remove')`, [rep.id])
+  await expectFail('bilinmeyen işlem', () => q(`select admin_handle_report($1, 'ban')`, [rep.id]))
+})
+check('yönetici içeriği kaldırdı ve şikayet kapandı',
+  (await q(`select count(*)::int n from posts where id=$1`, [bp]))[0].n === 0 && (await q(`select status from reports where id=$1`, [rep.id]))[0].status === 'resolved')
+await q(`delete from app_admins where user_id=$1`, [ali.id])
+
+console.log('--- Müzik')
+for (const [t, ok] of [
+  ['{"s":"yt","id":"dQw4w9WgXcQ","t":"Şarkı","a":"Sanatçı","d":212}', true],
+  ['{"s":"sp","k":"track","id":"4cOdK2wGLETKBW3PvgPWqT","t":"Song"}', true],
+  ['{"s":"yt","id":"kısa","t":"x"}', false],
+  ['{"s":"sp","id":"4cOdK2wGLETKBW3PvgPWqT","t":"Song"}', false],
+  ['{"s":"yt","id":"dQw4w9WgXcQ","t":""}', false],
+  ['{"s":"yt","id":"dQw4w9WgXcQ","t":"x","url":"javascript:alert(1)"}', false],
+  ['{"s":"soundcloud","id":"dQw4w9WgXcQ","t":"x"}', false]]) {
+  check(`valid_track ${t} = ${ok}`, (await q(`select valid_track($1::jsonb) v`, [t]))[0].v === ok)
+}
+await as(bora.id, () => q(`insert into now_playing (user_id, track, until) values ($1, '{"s":"yt","id":"dQw4w9WgXcQ","t":"Şarkı"}', now() + interval '3 days')`, [bora.id]))
+check('şu an dinliyor süresi 6 saatle sınırlı', (await q(`select until <= now() + interval '6 hours 1 minute' ok from now_playing where user_id=$1`, [bora.id]))[0].ok)
+check('şu an dinliyor: üçüncü kişi görür', (await as(dila.id, () => q(`select * from now_playing where user_id=$1`, [bora.id]))).length === 1)
+check('şu an dinliyor: engellenen göremez', (await as(cem.id, () => q(`select * from now_playing where user_id=$1`, [bora.id]))).length === 0)
+await expectFail('geçersiz parça kaydedilemez', () => as(dila.id, () => q(`insert into now_playing (user_id, track, until) values ($1, '{"s":"yt","id":"x","t":"a"}', now())`, [dila.id])))
+await expectFail('başkası adına şu an dinliyor yazılamaz', () => as(dila.id, () => q(`insert into now_playing (user_id, track, until) values ($1, '{"s":"yt","id":"dQw4w9WgXcQ","t":"a"}', now())`, [cem.id])))
+const mstory = await as(dila.id, async () => (await q(`select create_writing('story', 'Müzikli') as id`))[0].id)
+const mch = (await q(`select id from writing_chapters where writing_id=$1`, [mstory]))[0].id
+await as(dila.id, () => q(`update writing_chapters set music = '[{"s":"yt","id":"dQw4w9WgXcQ","t":"Fon"},{"s":"sp","k":"playlist","id":"37i9dQZF1DXcBWIGoYBM5M","t":"Liste"}]' where id=$1`, [mch]))
+check('bölüme müzik eklendi', (await q(`select jsonb_array_length(music) n from writing_chapters where id=$1`, [mch]))[0].n === 2)
+await expectFail('bölüme 11 parça eklenemez', () => as(dila.id, () => q(`update writing_chapters set music = (select jsonb_agg('{"s":"yt","id":"dQw4w9WgXcQ","t":"x"}'::jsonb) from generate_series(1, 11)) where id=$1`, [mch])))
+await expectFail('başkasının bölümüne müzik eklenemez', () => as(cem.id, async () => {
+  const r = await q(`update writing_chapters set music = '[]' where id=$1 returning id`, [mch]); if (!r.length) throw new Error('0 satır (RLS)')
+}))
+await as(dila.id, () => q(`select consume_music_search()`))
+check('arama kotası kaydı tutuldu', (await q(`select count(*)::int n from music_searches where user_id=$1`, [dila.id]))[0].n === 1)
+await q(`alter table music_searches disable trigger user`)
+await q(`insert into music_searches (user_id) select $1 from generate_series(1, 89)`, [ali.id])
+await q(`alter table music_searches enable trigger user`)
+await expectFail('ortak günlük arama kotası dolunca arama yapılamaz', () => as(dila.id, () => q(`select consume_music_search()`)))
+await q(`delete from music_searches`)
+check('arama kayıtları kullanıcıya görünmez', (await as(dila.id, () => q(`select * from music_searches`))).length === 0)
+
+console.log('--- Sesli arama')
+const dcConv = await as(dila.id, async () => (await q(`select start_direct_conversation($1) as c`, [cem.id]))[0].c)
+if ((await q(`select status from conversation_members where conversation_id=$1 and user_id=$2`, [dcConv, cem.id]))[0].status === 'request') {
+  await as(cem.id, () => q(`select answer_conversation_request($1, true)`, [dcConv]))
+}
+const call1 = await as(dila.id, async () => (await q(`select start_call($1) as c`, [dcConv]))[0].c)
+check('aynı sohbette ikinci arama aynı aramaya katılır', (await as(cem.id, async () => (await q(`select start_call($1) as c`, [dcConv]))[0].c)) === call1)
+check('heartbeat iki kişiyi döndürür', (await as(cem.id, async () => (await q(`select call_heartbeat($1) h`, [call1]))[0].h)).length === 2)
+check('aramayı üyeler görür', (await as(cem.id, () => q(`select * from calls where id=$1`, [call1]))).length === 1)
+check('aramayı üye olmayan göremez', (await as(bora.id, () => q(`select * from calls where id=$1`, [call1]))).length === 0)
+await expectFail('üye olmayan aramaya katılamaz', () => as(bora.id, () => q(`select join_call($1)`, [call1])))
+await expectFail('üye olmayan arama başlatamaz', () => as(bora.id, () => q(`select start_call($1)`, [dcConv])))
+await expectFail('engelli birebir sohbette arama yapılamaz', () => as(cem.id, () => q(`select start_call($1)`, [bcConv])))
+check('my_active_calls aramayı listeler', (await as(cem.id, () => q(`select my_active_calls() c`))).some((r) => r.c.id === call1))
+const topic = `call:${call1}`
+await as(cem.id, async () => {
+  await q(`select set_config('realtime.topic', $1, false)`, [topic])
+  await q(`insert into realtime.messages (topic, extension, event, payload) values ($1, 'broadcast', 'signal', '{}')`, [topic])
+  check('arama kanalı: üye mesajı görür', (await q(`select * from realtime.messages where topic=$1`, [topic])).length === 1)
+})
+await as(bora.id, async () => {
+  await q(`select set_config('realtime.topic', $1, false)`, [topic])
+  check('arama kanalı: üye olmayan okuyamaz', (await q(`select * from realtime.messages where topic=$1`, [topic])).length === 0)
+})
+await expectFail('arama kanalı: üye olmayan yazamaz', () => as(bora.id, () => q(`insert into realtime.messages (topic, extension, event, payload) values ($1, 'broadcast', 'signal', '{}')`, [topic])))
+await as(bora.id, async () => {
+  await q(`select set_config('realtime.topic', 'call:bozuk', false)`)
+  check('bozuk kanal adı reddedilir', (await q(`select can_use_call_topic('call:bozuk') ok`))[0].ok === false)
+})
+await q(`select set_config('realtime.topic', '', false)`)
+await as(dila.id, () => q(`select leave_call($1)`, [call1]))
+check('bir kişi ayrılınca arama sürer', (await q(`select ended_at from calls where id=$1`, [call1]))[0].ended_at === null)
+await as(cem.id, () => q(`select leave_call($1)`, [call1]))
+check('herkes ayrılınca arama biter', (await q(`select ended_at from calls where id=$1`, [call1]))[0].ended_at !== null)
+await expectFail('biten aramaya katılınamaz', () => as(cem.id, () => q(`select join_call($1)`, [call1])))
+check('biten arama kanalı kapanır', (await as(cem.id, () => q(`select can_use_call_topic($1) ok`, [topic])))[0].ok === false)
+const call2 = await as(cem.id, async () => (await q(`select start_call($1) as c`, [dcConv]))[0].c)
+check('yeni arama başlatılabilir', call2 && call2 !== call1)
+await expectFail('istemci aramayı doğrudan yazamaz', () => as(cem.id, () => q(`update calls set ended_at = now() where id=$1`, [call2])))
+
+await as(bora.id, () => q(`delete from user_blocks where blocked_id=$1`, [cem.id]))
+check('engel kalkınca birebir mesaj yeniden gönderilebilir', (await as(cem.id, () => q(`insert into messages (conversation_id, body) values ($1, 'tekrar merhaba') returning id`, [bcConv]))).length === 1)
 
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)

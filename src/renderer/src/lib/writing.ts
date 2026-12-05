@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import { prepareImage } from './image'
 import type { TFunction } from 'i18next'
 import type { Profile } from './types'
+import type { Track } from './music'
 
 type MiniProfile = Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'>
 
@@ -71,6 +72,7 @@ export interface Chapter {
   words: number
   published_at: string | null
   updated_at: string
+  music: Track[]
 }
 
 export interface WritingComment {
@@ -115,12 +117,12 @@ export async function deleteWriting(id: string): Promise<void> {
 
 export async function getChapter(id: string): Promise<Chapter | null> {
   const { data, error } = await supabase.from('writing_chapters')
-    .select('id, writing_id, author_id, position, title, body, words, published_at, updated_at').eq('id', id).maybeSingle()
+    .select('id, writing_id, author_id, position, title, body, words, published_at, updated_at, music').eq('id', id).maybeSingle()
   if (error) throw error
   return data as Chapter | null
 }
 
-export async function saveChapter(id: string, patch: Partial<Pick<Chapter, 'title' | 'body' | 'position'>>): Promise<void> {
+export async function saveChapter(id: string, patch: Partial<Pick<Chapter, 'title' | 'body' | 'position' | 'music'>>): Promise<void> {
   const { error } = await supabase.from('writing_chapters').update(patch).eq('id', id)
   if (error) throw error
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CalendarDays, Lock, MessageCircle, Pencil, Sparkles, Star, Trophy } from 'lucide-react'
+import { Ban, CalendarDays, Lock, MessageCircle, Pencil, Sparkles, Star, Trophy } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { follow, getFavorites, getGoals, getProfileByUsername, getStats, unfollow } from '../lib/api'
 import { WORK_TYPES, type Favorite, type Profile, type ProfileStats, type YearlyGoal } from '../lib/types'
@@ -18,6 +18,9 @@ import { languageName } from '../lib/languages'
 import { startDirect } from '../lib/chat'
 import YearReviewStory from '../components/YearReview'
 import { seasonalReviewYear } from '../lib/yearReview'
+import UserMenu from '../components/safety/UserMenu'
+import NowPlayingCard from '../components/music/NowPlayingCard'
+import { unblockUser } from '../lib/safety'
 
 export default function ProfilePage() {
   const { t, i18n } = useTranslation()
@@ -94,8 +97,13 @@ export default function ProfilePage() {
             <button className="btn btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} />{t('profile.edit')}</button>
           ) : (
             <>
-              <button className="btn btn-ghost" onClick={() => startDirect(profile.id).then((id) => navigate(`/chat/${id}`))}><MessageCircle size={15} />{t('profile.message')}</button>
-              <FollowButton status={stats?.follow_status ?? null} busy={followBusy} onClick={toggleFollow} />
+              {stats && !stats.i_blocked && !stats.blocked_me && (
+                <>
+                  <button className="btn btn-ghost" onClick={() => startDirect(profile.id).then((id) => navigate(`/chat/${id}`))}><MessageCircle size={15} />{t('profile.message')}</button>
+                  <FollowButton status={stats?.follow_status ?? null} busy={followBusy} onClick={toggleFollow} />
+                </>
+              )}
+              {stats && <UserMenu userId={profile.id} name={profile.display_name || profile.username} blocked={!!stats.i_blocked} muted={!!stats.muted} onChange={load} />}
             </>
           )}
         </div>
@@ -113,7 +121,21 @@ export default function ProfilePage() {
       <div className="mt-8 grid grid-cols-3 gap-5 px-8">
         {isMe && <div className="col-span-3"><FollowRequests onChange={load} /></div>}
 
-        {stats && !stats.can_view ? (
+        {stats && !isMe && stats.can_view && <div className="col-span-3 empty:hidden"><NowPlayingCard userId={profile.id} /></div>}
+        {stats && stats.i_blocked ? (
+          <div className="card col-span-3 flex flex-col items-center gap-2 py-12 text-center">
+            <Ban className="text-muted" />
+            <h2 className="font-semibold">{t('safety.youBlocked')}</h2>
+            <p className="text-sm text-muted">{t('safety.youBlockedBody')}</p>
+            <button className="btn btn-ghost mt-2" onClick={() => unblockUser(profile.id).then(load)}>{t('safety.unblock')}</button>
+          </div>
+        ) : stats && stats.blocked_me ? (
+          <div className="card col-span-3 flex flex-col items-center gap-2 py-12 text-center">
+            <Ban className="text-muted" />
+            <h2 className="font-semibold">{t('safety.unavailable')}</h2>
+            <p className="text-sm text-muted">{t('safety.unavailableBody')}</p>
+          </div>
+        ) : stats && !stats.can_view ? (
           <div className="card col-span-3 flex flex-col items-center gap-2 py-12 text-center">
             <Lock className="text-muted" />
             <h2 className="font-semibold">{t('profile.private')}</h2>
