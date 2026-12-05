@@ -20,6 +20,9 @@ contextBridge.exposeInMainWorld('desktop', {
     return () => { ipcRenderer.removeListener('update:ready', listener) }
   },
   installUpdate: () => ipcRenderer.send('update:install'),
+  discordAvailable: (): Promise<boolean> => ipcRenderer.invoke('discord:available'),
+  setDiscordPresence: (a: unknown): Promise<boolean> => ipcRenderer.invoke('discord:set', a),
+  discordOff: () => ipcRenderer.send('discord:off'),
   onAuthCallback: (cb: (url: string) => void) => {
     const listener = (_e: unknown, url: string) => cb(url)
     ipcRenderer.on('auth:callback', listener)

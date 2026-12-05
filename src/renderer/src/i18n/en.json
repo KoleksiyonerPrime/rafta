@@ -785,7 +785,10 @@
       "forest": "Forest",
       "ocean": "Ocean",
       "rose": "Rose"
-    }
+    },
+    "discord": "Discord status",
+    "discordHint": "Show what you're reading or watching on your Discord profile (the Discord desktop app must be running).",
+    "discordUnavailable": "Discord connection isn't enabled in this version yet."
   },
   "wallpapers": {
     "parchment": "Old Parchment",
@@ -891,5 +894,14 @@
     "lineCreator": "Favorite name: {{name}} ({{count}} works)",
     "lineMonth": "Busiest month: {{month}}",
     "lineTop": "Favorite of the year: {{title}}"
+  },
+  "discord": {
+    "doing": {
+      "book": "Reading {{title}}",
+      "movie": "Watching {{title}}",
+      "series": "Watching {{title}}"
+    },
+    "page": "p. {{n}} / {{total}}",
+    "episode": "Episode {{n}} / {{total}}"
   }
 }

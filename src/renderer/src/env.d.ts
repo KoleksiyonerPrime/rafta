@@ -10,6 +10,18 @@ interface DesktopBridge {
   appVersion(): Promise<string>
   onUpdateReady(cb: (version: string) => void): () => void
   installUpdate(): void
+  discordAvailable?(): Promise<boolean>
+  setDiscordPresence?(a: DiscordActivity | null): Promise<boolean>
+  discordOff?(): void
+}
+
+interface DiscordActivity {
+  details: string
+  state?: string
+  largeImage?: string
+  largeText?: string
+  smallText?: string
+  startedAt?: number
 }
 
 interface Window {

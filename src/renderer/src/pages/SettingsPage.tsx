@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth'
 import { updateProfile } from '../lib/api'
 import { myItems, onPointsChanged, setWallpaper } from '../lib/points'
 import { saveAppearance, THEMES, type Scale, type ThemeId } from '../lib/theme'
+import { discordAvailable, isDiscordEnabled, setDiscordEnabled } from '../lib/discord'
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -79,6 +80,8 @@ export default function SettingsPage() {
         </select>
       </section>
 
+      <DiscordSection />
+
       <section className="card">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-semibold">{t('settings.wallpapers')}</h2>
@@ -104,5 +107,28 @@ export default function SettingsPage() {
         ))}
       </section>
     </div>
+  )
+}
+
+function DiscordSection() {
+  const { t } = useTranslation()
+  const [available, setAvailable] = useState<boolean | null>(null)
+  const [on, setOn] = useState(isDiscordEnabled)
+  useEffect(() => { discordAvailable().then(setAvailable).catch(() => setAvailable(false)) }, [])
+  if (available === null) return null
+  const toggle = () => { setDiscordEnabled(!on); setOn(!on) }
+  return (
+    <section className="card mb-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">{t('settings.discord')}</h2>
+          <p className="mt-1 text-sm text-muted">{available ? t('settings.discordHint') : t('settings.discordUnavailable')}</p>
+        </div>
+        <button role="switch" aria-checked={on && available} disabled={!available} onClick={toggle}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-40 ${on && available ? 'bg-accent' : 'bg-line'}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on && available ? 'left-[1.375rem]' : 'left-0.5'}`} />
+        </button>
+      </div>
+    </section>
   )
 }

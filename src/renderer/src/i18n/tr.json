@@ -785,7 +785,10 @@
       "forest": "Orman",
       "ocean": "Okyanus",
       "rose": "Gül"
-    }
+    },
+    "discord": "Discord durumu",
+    "discordHint": "Okuduğun ya da izlediğin eser Discord profilinde görünsün (Discord masaüstü uygulaması açık olmalı).",
+    "discordUnavailable": "Bu sürümde Discord bağlantısı henüz etkin değil."
   },
   "wallpapers": {
     "parchment": "Eski Parşömen",
@@ -891,5 +894,14 @@
     "lineCreator": "En sevdiğin isim: {{name}} ({{count}} eser)",
     "lineMonth": "En yoğun ay: {{month}}",
     "lineTop": "Yılın favorisi: {{title}}"
+  },
+  "discord": {
+    "doing": {
+      "book": "Okuyor: {{title}}",
+      "movie": "İzliyor: {{title}}",
+      "series": "İzliyor: {{title}}"
+    },
+    "page": "s. {{n}} / {{total}}",
+    "episode": "Bölüm {{n}} / {{total}}"
   }
 }

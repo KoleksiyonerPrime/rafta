@@ -15,6 +15,7 @@ import { WallpaperOverrideContext } from './WallpaperContext'
 import { usePoints } from '../lib/points'
 import { ChatProvider, useChat } from './chat/ChatProvider'
 import { LibraryActionsProvider, useLibraryActions } from './LibraryActions'
+import { useDiscordPresence } from '../lib/discord'
 
 const items = [
   { to: '/feed', key: 'nav.feed', icon: House },
@@ -44,6 +45,7 @@ function Shell() {
   const [override, setOverride] = useState<string | null | undefined>(undefined)
   const { t, i18n } = useTranslation()
   const { profile, signOut } = useAuth()
+  useDiscordPresence(profile?.id)
 
   const wallpaper = override !== undefined ? override : profile?.app_wallpaper ?? null
   useEffect(() => {

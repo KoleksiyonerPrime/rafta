@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, shell, Tray } from 'electron'
 import { join, resolve } from 'node:path'
 import { autoUpdater } from 'electron-updater'
+import { DiscordPresence, type PresenceActivity } from './discord'
 
 const PROTOCOL = 'rafta' // Google girişi ve e-posta linkleri buraya döner
 const APP_NAME = 'Rafta'
@@ -209,6 +210,21 @@ ipcMain.on('update:install', () => {
   autoUpdater.quitAndInstall(false, true)
 })
 ipcMain.handle('app:version', () => app.getVersion())
+
+// ----- Discord durumu ("Dune okuyor") -----
+// Uygulama kimliği gizli değildir (Discord Developer Portal > Applications > Application ID)
+const discord = new DiscordPresence(String(import.meta.env.MAIN_VITE_DISCORD_CLIENT_ID ?? '').trim())
+let wantedPresence: PresenceActivity | null = null
+ipcMain.handle('discord:available', () => discord.available)
+ipcMain.handle('discord:set', async (_e, a: PresenceActivity | null) => {
+  if (a && (typeof a !== 'object' || typeof a.details !== 'string')) return false
+  wantedPresence = a
+  return discord.set(a)
+})
+ipcMain.on('discord:off', () => { wantedPresence = null; discord.close() })
+// Discord sonradan açılırsa ya da yeniden başlarsa durumu tekrar gönder
+setInterval(() => { if (wantedPresence) discord.set(wantedPresence).catch(() => {}) }, 60_000)
+app.on('will-quit', () => discord.close())
 
 // Wikidata / Vikipedi / TVmaze uygulamayı tanıyabilsin (Wikimedia kullanım kuralı)
 app.userAgentFallback = `${app.userAgentFallback} Rafta/${app.getVersion()} (+https://github.com/KoleksiyonerPrime/rafta)`
