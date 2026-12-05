@@ -641,6 +641,18 @@ check(`eserin alıntıları; gizli hesabınki yabancıya görünmez (${wqAtk})`,
 const wqSara = await as(sara.id, async () => (await q(`select t.j as j from get_posts('work_quotes', $1) t(j)`, [dune])).map((r) => r.j.quote_text))
 check('takipçi gizli hesabın alıntısını görür', wqSara.includes('Gizli hesabın alıntısı'))
 
+// Yıllık özet
+console.log('--- Yıllık özet')
+await as(vic.id, async () => {
+  await q(`insert into library_entries (work_id, status, rating, finished_at, review) values ($1, 'completed', 9, make_date(extract(year from now())::int, 3, 5), 'Çok iyi') on conflict (user_id, work_id) do update set status = 'completed', rating = 9, finished_at = excluded.finished_at, review = excluded.review`, [dune])
+})
+const yr = await as(atk.id, async () => (await q(`select year_in_review($1) as j`, [vic.id]))[0].j)
+console.log('  ', JSON.stringify({ counts: yr.counts, months: yr.months, quotes: yr.quotes, top: yr.top_rated?.[0]?.title }))
+check('yıllık özet: kitap sayısı, mart ayı, en yüksek puanlı, alıntı sayısı', yr.can_view && yr.counts.book >= 1 && yr.months[2] >= 1 && yr.top_rated[0]?.rating === 9 && yr.quotes >= 1 && yr.reviews >= 1)
+const yrHidden = await as(atk.id, async () => (await q(`select year_in_review($1) as j`, [ali.id]))[0].j)
+check('gizli hesabın yıllık özeti yabancıya kapalı', yrHidden.can_view === false && !yrHidden.counts)
+check('gizli hesabın özeti takipçiye açık', (await as(sara.id, async () => (await q(`select year_in_review($1) as j`, [ali.id]))[0].j)).can_view === true)
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CalendarDays, Lock, MessageCircle, Pencil, Star, Trophy } from 'lucide-react'
+import { CalendarDays, Lock, MessageCircle, Pencil, Sparkles, Star, Trophy } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { follow, getFavorites, getGoals, getProfileByUsername, getStats, unfollow } from '../lib/api'
 import { WORK_TYPES, type Favorite, type Profile, type ProfileStats, type YearlyGoal } from '../lib/types'
@@ -15,6 +15,8 @@ import AchievementsPanel from '../components/AchievementsPanel'
 import { useWallpaperOverride } from '../components/WallpaperContext'
 import { languageName } from '../lib/languages'
 import { startDirect } from '../lib/chat'
+import YearReviewStory from '../components/YearReview'
+import { seasonalReviewYear } from '../lib/yearReview'
 
 export default function ProfilePage() {
   const { t, i18n } = useTranslation()
@@ -31,6 +33,8 @@ export default function ProfilePage() {
   const [followBusy, setFollowBusy] = useState(false)
   const [tab, setTab] = useState<'library' | 'posts' | 'quotes'>('library')
   const year = new Date().getFullYear()
+  const reviewYear = seasonalReviewYear() ?? year
+  const [reviewOpen, setReviewOpen] = useState(false)
 
   const load = useCallback(async () => {
     const p = isMe ? me : await getProfileByUsername(username!)
@@ -140,7 +144,13 @@ export default function ProfilePage() {
 
             {/* Bu yıl */}
             <section className="card col-span-2">
-              <h2 className="mb-4 font-semibold">{t('profile.thisYear', { year: stats.year })}</h2>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="font-semibold">{t('profile.thisYear', { year: stats.year })}</h2>
+                <button className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-accent-2 px-3 py-1 text-xs font-semibold text-white shadow-md shadow-accent/30 transition hover:brightness-110"
+                  onClick={() => setReviewOpen(true)}>
+                  <Sparkles size={13} />{t('wrapped.button', { year: reviewYear })}
+                </button>
+              </div>
               <div className="grid grid-cols-3 gap-3">
                 {WORK_TYPES.map((wt) => {
                   const done = stats.year_completed?.[wt] ?? 0
@@ -216,6 +226,10 @@ export default function ProfilePage() {
         )}
       </div>
 
+      {reviewOpen && (
+        <YearReviewStory userId={profile.id} name={profile.display_name ?? profile.username} username={profile.username}
+          year={reviewYear} onClose={() => setReviewOpen(false)} />
+      )}
       {editing && me && (
         <EditProfileModal
           profile={me}

@@ -16,7 +16,7 @@ const W = 1080
 const H = 1350
 const PAD = 110
 
-function cssVar(name: string, fallback: string): string {
+export function cssVar(name: string, fallback: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 }
 

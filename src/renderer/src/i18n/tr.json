@@ -816,5 +816,80 @@
     "copyImage": "Görseli kopyala",
     "saved": "Kaydedildi",
     "copied": "Kopyalandı"
+  },
+  "wrapped": {
+    "button": "Rafta {{year}}",
+    "bannerTitle": "Rafta {{year}} özetin hazır!",
+    "bannerBody": "Bu yıl ne okudun, ne izledin? Hikâyeni gör ve paylaş.",
+    "open": "Özeti aç",
+    "intro": "Rafta Yılın",
+    "hello": "Merhaba {{name}}, işte yılın.",
+    "empty": "Bu yıl henüz bir şey bitirmemişsin. Bir kitap ya da film bitirdiğinde özetin dolmaya başlar.",
+    "private": "Bu hesabın özeti gizli.",
+    "countsTitle": "Bu yıl bitirdiklerin",
+    "pages": "sayfa okudun",
+    "pagesFun": "Üst üste koysan yaklaşık {{cm}} cm’lik bir kule",
+    "episodes": "bölüm izledin",
+    "episodesFun": "Aşağı yukarı {{hours}} saat ekran başında",
+    "busiest": "En yoğun ayın",
+    "creatorTitle": "Yılın en sevdiğin ismi",
+    "creatorCount_one": "{{count}} eseri",
+    "creatorCount_other": "{{count}} eseri",
+    "topRated": "En yüksek puan verdiklerin",
+    "langsTitle": "Dünyayı gezdin",
+    "langsCount_one": "{{count}} dil",
+    "langsCount_other": "{{count}} dil",
+    "personaTitle": "Bu yılki rafın seni şöyle anlatıyor",
+    "persona": {
+      "none": {
+        "name": "Yeni Başlayan",
+        "desc": "Rafın yeni yeni dolmaya başlıyor."
+      },
+      "globetrotter": {
+        "name": "Dünya Gezgini",
+        "desc": "Beş ya da daha fazla dilden eser bitirdin. Sınır tanımıyorsun."
+      },
+      "omnivore": {
+        "name": "Her Şeyci",
+        "desc": "Kitap, film, dizi... Hepsinden dengeli bir şekilde tükettin."
+      },
+      "bookworm": {
+        "name": "Kitap Kurdu",
+        "desc": "Binlerce sayfa! Kitaplar senin evin."
+      },
+      "reader": {
+        "name": "Okur",
+        "desc": "Yılına kitaplar damga vurdu."
+      },
+      "binger": {
+        "name": "Maraton Ustası",
+        "desc": "Yüzlerce bölüm... \"Bir bölüm daha\" senin sloganın."
+      },
+      "serieslover": {
+        "name": "Dizi Sever",
+        "desc": "Diziler yılının başrolündeydi."
+      },
+      "cinephile": {
+        "name": "Sinefil",
+        "desc": "Elli filmden fazla! Sinema senin için bir yaşam biçimi."
+      },
+      "moviegoer": {
+        "name": "Film Sever",
+        "desc": "Yılın en güzel anları perdedeydi."
+      }
+    },
+    "stat": {
+      "books": "kitap",
+      "movies": "film",
+      "series": "dizi",
+      "pages": "sayfa",
+      "reviews": "inceleme",
+      "quotes": "alıntı"
+    },
+    "saveImage": "Görseli kaydet",
+    "copyImage": "Kopyala",
+    "lineCreator": "En sevdiğin isim: {{name}} ({{count}} eser)",
+    "lineMonth": "En yoğun ay: {{month}}",
+    "lineTop": "Yılın favorisi: {{title}}"
   }
 }

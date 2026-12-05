@@ -816,5 +816,80 @@
     "copyImage": "Copy image",
     "saved": "Saved",
     "copied": "Copied"
+  },
+  "wrapped": {
+    "button": "Rafta {{year}}",
+    "bannerTitle": "Your Rafta {{year}} is ready!",
+    "bannerBody": "What did you read and watch this year? See your story and share it.",
+    "open": "Open recap",
+    "intro": "Your Year in Rafta",
+    "hello": "Hi {{name}}, here's your year.",
+    "empty": "You haven't finished anything this year yet. Your recap fills up as you finish books and films.",
+    "private": "This account's recap is private.",
+    "countsTitle": "This year you finished",
+    "pages": "pages read",
+    "pagesFun": "Stacked up, that's a tower about {{cm}} cm tall",
+    "episodes": "episodes watched",
+    "episodesFun": "Roughly {{hours}} hours in front of the screen",
+    "busiest": "Your busiest month",
+    "creatorTitle": "Your favorite name of the year",
+    "creatorCount_one": "{{count}} work",
+    "creatorCount_other": "{{count}} works",
+    "topRated": "Your highest rated",
+    "langsTitle": "You traveled the world",
+    "langsCount_one": "{{count}} language",
+    "langsCount_other": "{{count}} languages",
+    "personaTitle": "This year your shelf says you're a",
+    "persona": {
+      "none": {
+        "name": "Newcomer",
+        "desc": "Your shelf is just starting to fill up."
+      },
+      "globetrotter": {
+        "name": "Globetrotter",
+        "desc": "You finished works in five or more languages. No borders for you."
+      },
+      "omnivore": {
+        "name": "Omnivore",
+        "desc": "Books, films, series... a balanced diet of everything."
+      },
+      "bookworm": {
+        "name": "Bookworm",
+        "desc": "Thousands of pages! Books are your home."
+      },
+      "reader": {
+        "name": "Reader",
+        "desc": "Books defined your year."
+      },
+      "binger": {
+        "name": "Binge Master",
+        "desc": "Hundreds of episodes... \"one more episode\" is your motto."
+      },
+      "serieslover": {
+        "name": "Series Lover",
+        "desc": "Series took the lead role in your year."
+      },
+      "cinephile": {
+        "name": "Cinephile",
+        "desc": "Over fifty films! Cinema is a way of life."
+      },
+      "moviegoer": {
+        "name": "Movie Lover",
+        "desc": "Your best moments this year were on screen."
+      }
+    },
+    "stat": {
+      "books": "books",
+      "movies": "films",
+      "series": "series",
+      "pages": "pages",
+      "reviews": "reviews",
+      "quotes": "quotes"
+    },
+    "saveImage": "Save image",
+    "copyImage": "Copy",
+    "lineCreator": "Favorite name: {{name}} ({{count}} works)",
+    "lineMonth": "Busiest month: {{month}}",
+    "lineTop": "Favorite of the year: {{title}}"
   }
 }
