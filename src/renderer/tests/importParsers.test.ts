@@ -1,4 +1,4 @@
-import { parseGoodreads, parseLetterboxd } from '../src/lib/importParsers'
+import { parseGoodreads, parseImdb, parseLetterboxd, parseStoryGraph } from '../src/lib/importParsers'
 import { normalizeIsbn } from '../src/lib/isbn'
 const ok = (l: string, c: boolean) => { console.log(c ? '✓' : '✗', l); if (!c) process.exitCode = 1 }
 
@@ -30,3 +30,32 @@ ok('Close-Up izlenecek', lb.find(r => r.title === 'Close-Up')!.status === 'plann
 
 ok('ISBN 0-306-40615-2 -> 9780306406157', normalizeIsbn('0-306-40615-2') === '9780306406157')
 ok('geçersiz ISBN reddedilir', normalizeIsbn('9780306406158') === null)
+
+// IMDb: ratings + watchlist (aynı başlık ikisinde de varsa puanlı kayıt kazanır)
+const imdbRatings = `Const,Your Rating,Date Rated,Title,Original Title,URL,Title Type,IMDb Rating,Runtime (mins),Year,Genres,Num Votes,Release Date,Directors
+tt1832382,9,2023-02-11,A Separation,Jodaeiye Nader az Simin,https://www.imdb.com/title/tt1832382/,Movie,8.3,123,2011,Drama,260000,2011-02-15,Asghar Farhadi
+tt0903747,10,2022-12-01,Breaking Bad,Breaking Bad,https://www.imdb.com/title/tt0903747/,TV Series,9.5,49,2008,"Crime, Drama",2100000,2008-01-20,
+tt0959621,8,2022-12-02,Pilot,Pilot,https://www.imdb.com/title/tt0959621/,TV Episode,8.2,58,2008,Drama,40000,2008-01-20,Vince Gilligan`
+const imdbWatchlist = `Position,Const,Created,Modified,Description,Title,Original Title,URL,Title Type,IMDb Rating,Runtime (mins),Year,Genres,Num Votes,Release Date,Directors,Your Rating,Date Rated
+1,tt1832382,2022-01-01,2022-01-01,,A Separation,Jodaeiye Nader az Simin,https://www.imdb.com/title/tt1832382/,Movie,8.3,123,2011,Drama,260000,2011-02-15,Asghar Farhadi,,
+2,tt9362722,2024-05-01,2024-05-01,,Spider-Man: Across the Spider-Verse,,https://www.imdb.com/title/tt9362722/,Movie,8.6,140,2023,Animation,400000,2023-06-02,"Joaquim Dos Santos, Kemp Powers",,`
+const im = parseImdb([{ name: 'ratings.csv', text: imdbRatings }, { name: 'watchlist.csv', text: imdbWatchlist }])
+console.log(JSON.stringify(im))
+const sep = im.find((r) => r.imdbId === 'tt1832382')!
+ok('IMDb: bölüm atlandı, aynı film tek kayıt (3 kayıt)', im.length === 3)
+ok('IMDb: puanlı film izlendi, puan 10 üzerinden aynen, tarih', sep.status === 'completed' && sep.rating === 9 && sep.finished_at === '2023-02-11' && sep.type === 'movie' && sep.creator === 'Asghar Farhadi')
+ok('IMDb: dizi türü', im.find((r) => r.imdbId === 'tt0903747')?.type === 'series')
+ok('IMDb: izleme listesi -> izlenecek, ilk yönetmen', im.find((r) => r.imdbId === 'tt9362722')?.status === 'planned' && im.find((r) => r.imdbId === 'tt9362722')?.creator === 'Joaquim Dos Santos')
+const im2 = parseImdb([{ name: 'watchlist.csv', text: imdbWatchlist }, { name: 'ratings.csv', text: imdbRatings }])
+ok('IMDb: dosya sırası fark etmez', im2.find((r) => r.imdbId === 'tt1832382')?.status === 'completed')
+
+// StoryGraph
+const sg = parseStoryGraph(`Title,Authors,Contributors,ISBN/UID,Format,Read Status,Date Added,Last Date Read,Dates Read,Read Count,Moods,Pace,Character- or Plot-Driven?,Strong Character Development?,Loveable Characters?,Diverse Characters?,Flawed Characters?,Star Rating,Review,Content Warnings,Content Warning Description,Tags,Owned?
+Dune,Frank Herbert,,9786053754794,paperback,read,2024/01/01,2024/02/10,2024/01/05-2024/02/10,1,adventurous,medium,Plot,Yes,Yes,No,Yes,4.25,<p>Çok iyi</p>,,,"bilimkurgu, favori",Yes
+Körlük,"José Saramago, Ayşe Nihal Akbulut",,9789750730214,paperback,to-read,2024/03/01,,,0,,,,,,,,,,,,,No
+Ulysses,James Joyce,,,paperback,did-not-finish,2024/03/01,,,0,,,,,,,,1.5,,,,,No`)
+console.log(JSON.stringify(sg))
+ok('StoryGraph: 3 kitap', sg.length === 3)
+ok('StoryGraph: 4.25 yıldız -> 9, ISBN, tarih, inceleme, etiketler', sg[0].rating === 9 && sg[0].isbn13 === '9786053754794' && sg[0].finished_at === '2024-02-10' && sg[0].review === 'Çok iyi' && sg[0].shelves.join() === 'bilimkurgu,favori')
+ok('StoryGraph: ilk yazar, okunacak', sg[1].creator === 'José Saramago' && sg[1].status === 'planned' && sg[1].rating === undefined)
+ok('StoryGraph: yarım bırakıldı', sg[2].status === 'dropped' && sg[2].rating === 3)

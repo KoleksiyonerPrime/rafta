@@ -290,9 +290,7 @@
   },
   "import": {
     "title": "İçe aktar",
-    "goodreadsHint": "Goodreads → My Books → Import and export → Export Library. İnen CSV dosyasını seç.",
-    "letterboxdHint": "Letterboxd → Settings → Import & Export → Export Your Data. Zip'i açıp CSV'leri seç (watched, ratings, diary, reviews, watchlist; birden çok seçebilirsin).",
-    "pick": "CSV dosyası seç",
+    "pick": "CSV veya zip dosyası seç",
     "found": "{{count}} kayıt bulundu",
     "start": "Aktarmaya başla",
     "cancel": "Durdur",
@@ -302,7 +300,21 @@
     "skipped": "{{count}} eser zaten kütüphanendeydi",
     "notFound": "{{count}} eser bulunamadı",
     "failed": "{{count}} eserde hata oluştu",
-    "ratingNote": "Puanlar 10 üzerinden çevrilir (★★★★½ → 9). Özel raflar/etiketler raf olarak oluşturulur."
+    "ratingNote": "Puanlar 10 üzerinden çevrilir (★★★★½ → 9). Özel raflar/etiketler raf olarak oluşturulur.",
+    "kinds": {
+      "goodreads": "kitap",
+      "storygraph": "kitap",
+      "letterboxd": "film",
+      "imdb": "film + dizi"
+    },
+    "hints": {
+      "goodreads": "Goodreads → My Books → Import and export → Export Library. İnen CSV dosyasını seç.",
+      "storygraph": "StoryGraph → Manage Account → Export StoryGraph Library. Gelen CSV dosyasını seç.",
+      "letterboxd": "Letterboxd → Settings → Data → Export Your Data. İnen zip dosyasını doğrudan seçebilirsin (açmana gerek yok).",
+      "imdb": "IMDb → Your Ratings (ve istersen Watchlist) sayfasında ⋮ → Export. Hazır olunca indirdiğin CSV dosyalarını seç; birden çok seçebilirsin. Puanladıkların izlendi, puansızlar izlenecek olarak eklenir."
+    },
+    "nothingFound": "Bu dosyada aktarılacak kayıt bulunamadı. Doğru platformu seçtiğinden emin ol.",
+    "readError": "Dosya okunamadı."
   },
   "discover": {
     "title": "Keşfet",

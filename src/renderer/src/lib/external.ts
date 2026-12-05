@@ -266,6 +266,30 @@ export async function findMovie(name: string, year?: number, uiLang = 'tr'): Pro
   return works.find((w) => !year || !w.year || Math.abs(w.year - year) <= 1) ?? null
 }
 
+/** IMDb kimliğiyle kesin eşleşme (içe aktarma): dizide önce TVmaze, sonra Wikidata */
+export async function findByImdb(imdbId: string, type: WorkType, uiLang = 'tr'): Promise<ExternalWork | null> {
+  if (!/^tt\d+$/.test(imdbId)) return null
+  if (type === 'series') {
+    const url = new URL('https://api.tvmaze.com/lookup/shows')
+    url.searchParams.set('imdb', imdbId)
+    const show = await getJson<TvShow>(url).catch(() => null)
+    if (show?.id) return fromTvmaze(show)
+  }
+  const data = await getJson<{ query: { search: { title: string }[] } }>(
+    apiUrl(WIKIDATA, { action: 'query', list: 'search', srsearch: `haswbstatement:P345=${imdbId}`, srlimit: '1' }))
+  const ids = data.query.search.map((r) => r.title)
+  const [w] = (await wikidataWorks(ids, uiLang)).filter((x) => x.type !== 'book')
+  return w ?? null
+}
+
+/** İçe aktarma için: ad + yıl ile dizi bul */
+export async function findSeries(name: string, year?: number, uiLang = 'tr'): Promise<ExternalWork | null> {
+  const list = (await searchScreen(name, uiLang)).filter((w) => w.type === 'series')
+  const n = norm(name)
+  const named = list.filter((w) => [w.title, w.original_title, ...w.alt_titles].some((x) => x && norm(x) === n))
+  return (named.length ? named : list).find((w) => !year || !w.year || Math.abs(w.year - year) <= 1) ?? null
+}
+
 /** Eklenirken: yönetmen/yaratıcı, bölüm sayısı, dizinin diğer adları */
 export async function withDetails(w: ExternalWork, uiLang: string): Promise<ExternalWork> {
   if (!w.needsDetails) return w

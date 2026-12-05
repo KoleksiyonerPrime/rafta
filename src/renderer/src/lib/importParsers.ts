@@ -18,6 +18,8 @@ export interface ImportRow {
   review_spoiler?: boolean
   times_completed?: number
   shelves: string[]
+  /** IMDb kimliği (tt...): film/dizi kesin eşleşir */
+  imdbId?: string
 }
 
 export const norm = (s: string) =>
@@ -102,3 +104,66 @@ export function parseLetterboxd(files: { name: string; text: string }[]): Import
   return [...byKey.values()]
 }
 
+
+// ------------------------------------------------------------------ IMDb
+// IMDb → Your Ratings / Watchlist / listeler → Export. Puanlı satır izlendi, puansız satır izlenecek sayılır.
+const IMDB_TYPE: Record<string, WorkType> = {
+  movie: 'movie', 'tv movie': 'movie', short: 'movie', 'tv short': 'movie', video: 'movie', 'tv special': 'movie',
+  'tv series': 'series', 'tv mini series': 'series', 'tv miniseries': 'series', 'tv mini-series': 'series'
+}
+
+export function parseImdb(files: { name: string; text: string }[]): ImportRow[] {
+  const byKey = new Map<string, ImportRow>()
+  for (const f of files) {
+    for (const r of parseCsv(f.text)) {
+      const id = r['Const']
+      const type = IMDB_TYPE[(r['Title Type'] || r['Type'] || '').toLowerCase()]
+      if (!r['Title'] || !type) continue // bölümler, oyunlar, podcastler atlanır
+      const rating = toInt(r['Your Rating'])
+      const key = /^tt\d+$/.test(id) ? id : `${norm(r['Title'])}|${r['Year']}`
+      const prev = byKey.get(key)
+      if (prev && prev.status === 'completed' && !rating) continue // puanlı kayıt izleme listesindekini ezer, tersi değil
+      byKey.set(key, {
+        key,
+        type,
+        title: r['Title'],
+        creator: r['Directors']?.split(',')[0]?.trim() || undefined,
+        year: toInt(r['Year']),
+        status: rating ? 'completed' : 'planned',
+        rating: rating && rating <= 10 ? rating : undefined,
+        finished_at: rating ? toDate(r['Date Rated']) : undefined,
+        shelves: [],
+        imdbId: /^tt\d+$/.test(id) ? id : undefined
+      })
+    }
+  }
+  return [...byKey.values()]
+}
+
+// ------------------------------------------------------------------ The StoryGraph
+// StoryGraph → Manage Account → Export StoryGraph Library
+const SG_STATUS: Record<string, EntryStatus> = {
+  read: 'completed', 'currently-reading': 'in_progress', 'to-read': 'planned', 'did-not-finish': 'dropped', paused: 'in_progress'
+}
+
+export function parseStoryGraph(text: string): ImportRow[] {
+  return parseCsv(text)
+    .filter((r) => r['Title'])
+    .map((r) => {
+      const status = SG_STATUS[(r['Read Status'] || '').toLowerCase()] ?? 'planned'
+      const stars = parseFloat(r['Star Rating'])
+      return {
+        key: r['ISBN/UID'] || r['Title'],
+        type: 'book' as const,
+        title: r['Title'],
+        creator: r['Authors']?.split(',')[0]?.trim() || undefined,
+        isbn13: normalizeIsbn(r['ISBN/UID'] ?? '') ?? undefined,
+        status,
+        rating: stars > 0 ? Math.max(1, Math.min(10, Math.round(stars * 2))) : undefined,
+        finished_at: status === 'completed' ? toDate(r['Last Date Read']) : undefined,
+        review: r['Review'] ? r['Review'].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim() || undefined : undefined,
+        times_completed: toInt(r['Read Count']),
+        shelves: (r['Tags'] || '').split(',').map((t) => t.trim()).filter(Boolean)
+      }
+    })
+}

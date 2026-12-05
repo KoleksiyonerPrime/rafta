@@ -1,12 +1,12 @@
 import { supabase } from './supabase'
 import { norm, type ImportRow } from './importParsers'
-import { findMovie, lookupIsbn, searchBooks } from './external'
+import { findByImdb, findMovie, findSeries, lookupIsbn, searchBooks } from './external'
 import { createManualWork, createShelf, ensureWork, getLibrary, getShelves } from './library'
 import { searchWorks } from './api'
 import { emitLibraryChanged } from './events'
 import type { Work } from './types'
 
-export { parseGoodreads, parseLetterboxd, type ImportRow } from './importParsers'
+export { parseGoodreads, parseImdb, parseLetterboxd, parseStoryGraph, type ImportRow } from './importParsers'
 
 export interface ImportSummary {
   added: number
@@ -45,8 +45,13 @@ async function resolveWork(row: ImportRow, uiLang: string): Promise<Work | null>
     })
   }
 
-  const movie = await findMovie(row.title, row.year, uiLang)
-  return movie ? ensureWork(movie, uiLang) : null
+  // IMDb kimliği varsa kesin eşleşme
+  if (row.imdbId) {
+    const exact = await findByImdb(row.imdbId, row.type, uiLang).catch(() => null)
+    if (exact) return ensureWork(exact, uiLang)
+  }
+  const found = row.type === 'series' ? await findSeries(row.title, row.year, uiLang) : await findMovie(row.title, row.year, uiLang)
+  return found ? ensureWork(found, uiLang) : null
 }
 
 export async function runImport(

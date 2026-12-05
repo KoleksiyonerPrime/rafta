@@ -2,9 +2,38 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, FileUp, Loader2 } from 'lucide-react'
 import Modal from './Modal'
-import { parseGoodreads, parseLetterboxd, runImport, type ImportRow, type ImportSummary } from '../lib/importers'
+import { strFromU8, unzipSync } from 'fflate'
+import { parseGoodreads, parseImdb, parseLetterboxd, parseStoryGraph, runImport, type ImportRow, type ImportSummary } from '../lib/importers'
 
-type Source = 'goodreads' | 'letterboxd'
+type Source = 'goodreads' | 'storygraph' | 'letterboxd' | 'imdb'
+const SOURCES: { id: Source; label: string }[] = [
+  { id: 'goodreads', label: 'Goodreads' },
+  { id: 'storygraph', label: 'StoryGraph' },
+  { id: 'letterboxd', label: 'Letterboxd' },
+  { id: 'imdb', label: 'IMDb' }
+]
+const LETTERBOXD_FILES = ['watched', 'ratings', 'diary', 'reviews', 'watchlist']
+
+/** Seçilen CSV'leri okur; zip seçildiyse içindeki CSV'leri çıkarır (Letterboxd dışa aktarımı zip gelir) */
+async function readFiles(files: File[], source: Source): Promise<{ name: string; text: string }[]> {
+  const out: { name: string; text: string }[] = []
+  for (const f of files) {
+    const name = f.name.toLowerCase()
+    if (!name.endsWith('.zip')) { out.push({ name, text: await f.text() }); continue }
+    const entries = unzipSync(new Uint8Array(await f.arrayBuffer()), {
+      filter: (e) => e.name.toLowerCase().endsWith('.csv') && !/(^|\/)(deleted|orphaned|likes|lists)\//i.test(e.name)
+    })
+    for (const [path, data] of Object.entries(entries)) out.push({ name: path.toLowerCase().split('/').pop()!, text: strFromU8(data) })
+  }
+  return source === 'letterboxd' ? out.filter((f) => LETTERBOXD_FILES.includes(f.name.replace(/\.csv$/, ''))) : out
+}
+
+function parse(source: Source, files: { name: string; text: string }[]): ImportRow[] {
+  if (source === 'letterboxd') return parseLetterboxd(files)
+  if (source === 'imdb') return parseImdb(files)
+  const text = files[0]?.text ?? ''
+  return source === 'goodreads' ? parseGoodreads(text) : parseStoryGraph(text)
+}
 
 export default function ImportModal({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation()
@@ -16,11 +45,20 @@ export default function ImportModal({ onClose }: { onClose: () => void }) {
   const abort = useRef<AbortController | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const [readError, setReadError] = useState(false)
+
   async function pick(files: FileList | null) {
     if (!files?.length) return
-    const read = await Promise.all([...files].map(async (f) => ({ name: f.name.toLowerCase(), text: await f.text() })))
-    setFileNames(read.map((f) => f.name))
-    setRows(source === 'goodreads' ? parseGoodreads(read[0].text) : parseLetterboxd(read))
+    setReadError(false)
+    try {
+      const read = await readFiles([...files], source)
+      setFileNames([...files].map((f) => f.name))
+      setRows(parse(source, read))
+    } catch {
+      setRows(null)
+      setReadError(true)
+    }
+    if (fileRef.current) fileRef.current.value = ''
   }
 
   async function start() {
@@ -54,23 +92,25 @@ export default function ImportModal({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="flex gap-1.5">
-            {(['goodreads', 'letterboxd'] as const).map((s) => (
-              <button key={s} disabled={running} onClick={() => { setSource(s); setRows(null); setFileNames([]) }}
-                className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${source === s ? 'border-accent bg-accent/15' : 'border-line text-muted hover:text-text'}`}>
-                {s === 'goodreads' ? 'Goodreads' : 'Letterboxd'}
+          <div className="grid grid-cols-4 gap-1.5">
+            {SOURCES.map((s) => (
+              <button key={s.id} disabled={running} onClick={() => { setSource(s.id); setRows(null); setFileNames([]); setReadError(false) }}
+                className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition ${source === s.id ? 'border-accent bg-accent/15' : 'border-line text-muted hover:text-text'}`}>
+                {s.label}
+                <span className="block text-[10px] font-normal text-muted">{t(`import.kinds.${s.id}`)}</span>
               </button>
             ))}
           </div>
-          <p className="text-sm text-muted">{source === 'goodreads' ? t('import.goodreadsHint') : t('import.letterboxdHint')}</p>
+          <p className="text-sm text-muted">{t(`import.hints.${source}`)}</p>
           <p className="text-xs text-muted">{t('import.ratingNote')}</p>
 
-          <input ref={fileRef} type="file" accept=".csv,text/csv" multiple={source === 'letterboxd'} hidden onChange={(e) => pick(e.target.files)} />
+          <input ref={fileRef} type="file" accept=".csv,text/csv,.zip,application/zip" multiple={source === 'letterboxd' || source === 'imdb'} hidden onChange={(e) => pick(e.target.files)} />
           <button disabled={running} onClick={() => fileRef.current?.click()}
             className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line p-6 text-sm text-muted transition hover:border-accent hover:text-text disabled:opacity-50">
             <FileUp size={22} />
             {fileNames.length ? fileNames.join(', ') : t('import.pick')}
-            {rows && <span className="text-accent-2">{t('import.found', { count: rows.length })}</span>}
+            {rows && <span className={rows.length ? 'text-accent-2' : 'text-amber-300'}>{rows.length ? t('import.found', { count: rows.length }) : t('import.nothingFound')}</span>}
+            {readError && <span className="text-red-300">{t('import.readError')}</span>}
           </button>
 
           {running && rows && (

@@ -290,9 +290,7 @@
   },
   "import": {
     "title": "Import",
-    "goodreadsHint": "Goodreads → My Books → Import and export → Export Library. Choose the downloaded CSV.",
-    "letterboxdHint": "Letterboxd → Settings → Import & Export → Export Your Data. Unzip and choose the CSVs (watched, ratings, diary, reviews, watchlist; you can pick several).",
-    "pick": "Choose CSV file",
+    "pick": "Pick a CSV or zip file",
     "found": "{{count}} records found",
     "start": "Start import",
     "cancel": "Stop",
@@ -302,7 +300,21 @@
     "skipped": "{{count}} were already in your library",
     "notFound": "{{count}} could not be found",
     "failed": "{{count}} failed",
-    "ratingNote": "Ratings are converted to a 10-point scale (★★★★½ → 9). Custom shelves/tags become shelves."
+    "ratingNote": "Ratings are converted to a 10-point scale (★★★★½ → 9). Custom shelves/tags become shelves.",
+    "kinds": {
+      "goodreads": "books",
+      "storygraph": "books",
+      "letterboxd": "films",
+      "imdb": "films + series"
+    },
+    "hints": {
+      "goodreads": "Goodreads → My Books → Import and export → Export Library. Pick the downloaded CSV file.",
+      "storygraph": "StoryGraph → Manage Account → Export StoryGraph Library. Pick the CSV file you receive.",
+      "letterboxd": "Letterboxd → Settings → Data → Export Your Data. You can pick the downloaded zip directly (no need to unzip).",
+      "imdb": "IMDb → Your Ratings (and Watchlist if you like) → ⋮ → Export. Pick the downloaded CSV files; you can select several. Rated titles are added as watched, unrated ones as planned."
+    },
+    "nothingFound": "No importable records in this file. Make sure you picked the right platform.",
+    "readError": "Could not read the file."
   },
   "discover": {
     "title": "Discover",
