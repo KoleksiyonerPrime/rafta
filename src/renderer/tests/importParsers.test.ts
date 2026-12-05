@@ -1,4 +1,4 @@
-import { parseGoodreads, parseImdb, parseLetterboxd, parseStoryGraph } from '../src/lib/importParsers'
+import { parseGoodreads, parseImdb, parseLetterboxd, parseStoryGraph, parseTextList } from '../src/lib/importParsers'
 import { normalizeIsbn } from '../src/lib/isbn'
 const ok = (l: string, c: boolean) => { console.log(c ? '✓' : '✗', l); if (!c) process.exitCode = 1 }
 
@@ -59,3 +59,18 @@ ok('StoryGraph: 3 kitap', sg.length === 3)
 ok('StoryGraph: 4.25 yıldız -> 9, ISBN, tarih, inceleme, etiketler', sg[0].rating === 9 && sg[0].isbn13 === '9786053754794' && sg[0].finished_at === '2024-02-10' && sg[0].review === 'Çok iyi' && sg[0].shelves.join() === 'bilimkurgu,favori')
 ok('StoryGraph: ilk yazar, okunacak', sg[1].creator === 'José Saramago' && sg[1].status === 'planned' && sg[1].rating === undefined)
 ok('StoryGraph: yarım bırakıldı', sg[2].status === 'dropped' && sg[2].rating === 3)
+
+// Yapıştırılan liste (1000Kitap)
+const tl = parseTextList(`1. Kürk Mantolu Madonna - Sabahattin Ali
+• Dune | Frank Herbert
+Körlük
+Okudu
+4.5
+352 sayfa
+Dune | Frank Herbert
+
+Satranç	Stefan Zweig`, 'book', 'completed')
+console.log(JSON.stringify(tl.map((r) => [r.title, r.creator])))
+ok('liste: 4 kitap, gürültü ve tekrar atlandı', tl.length === 4)
+ok('liste: numara/madde işareti silindi, yazar ayrıldı', tl[0].title === 'Kürk Mantolu Madonna' && tl[0].creator === 'Sabahattin Ali' && tl[1].creator === 'Frank Herbert' && tl[3].creator === 'Stefan Zweig')
+ok('liste: bulunamayan elle eklenmez, durum seçilen', tl.every((r) => r.noManual && r.status === 'completed' && r.type === 'book'))

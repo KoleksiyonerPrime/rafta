@@ -20,6 +20,8 @@ export interface ImportRow {
   shelves: string[]
   /** IMDb kimliği (tt...): film/dizi kesin eşleşir */
   imdbId?: string
+  /** Hiçbir kaynakta bulunamazsa elle eser oluşturma (yapıştırılan listelerde yanlış satırlar kataloğa girmesin) */
+  noManual?: boolean
 }
 
 export const norm = (s: string) =>
@@ -166,4 +168,25 @@ export function parseStoryGraph(text: string): ImportRow[] {
         shelves: (r['Tags'] || '').split(',').map((t) => t.trim()).filter(Boolean)
       }
     })
+}
+
+// ------------------------------------------------------------------ Yapıştırılan liste (1000Kitap vb.)
+// Her satır bir eser: "Kürk Mantolu Madonna - Sabahattin Ali", "Dune | Frank Herbert", "1. Körlük" ...
+const LIST_NOISE = /^(\d+([.,]\d+)?\s*(sayfa|puan|okur|okudu|okuyor|inceleme|alıntı|kişi|k)?|okudu|okuyor|okuyacak|okuyacaklarım|okuduklarım|yarım bıraktı|incele|alıntı|daha fazla|tümü)$/i
+
+export function parseTextList(text: string, type: WorkType, status: EntryStatus): ImportRow[] {
+  const seen = new Set<string>()
+  const rows: ImportRow[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/^\s*(\d+\s*[.)\-]|[-•*·▪►]+)\s*/, '').trim()
+    if (line.length < 2 || LIST_NOISE.test(line) || !/\p{L}/u.test(line)) continue
+    const parts = line.split(/\s+[-–—|]\s+|\t+/).map((x) => x.trim()).filter(Boolean)
+    const title = parts[0].slice(0, 300)
+    const creator = parts[1]?.slice(0, 200)
+    const k = `${norm(title)}|${norm(creator ?? '')}`
+    if (!norm(title) || seen.has(k)) continue
+    seen.add(k)
+    rows.push({ key: k, type, title, creator, status, shelves: [], noManual: true })
+  }
+  return rows
 }

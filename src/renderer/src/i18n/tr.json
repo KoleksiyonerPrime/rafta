@@ -305,16 +305,20 @@
       "goodreads": "kitap",
       "storygraph": "kitap",
       "letterboxd": "film",
-      "imdb": "film + dizi"
+      "imdb": "film + dizi",
+      "text": "liste yapıştır"
     },
     "hints": {
       "goodreads": "Goodreads → My Books → Import and export → Export Library. İnen CSV dosyasını seç.",
       "storygraph": "StoryGraph → Manage Account → Export StoryGraph Library. Gelen CSV dosyasını seç.",
       "letterboxd": "Letterboxd → Settings → Data → Export Your Data. İnen zip dosyasını doğrudan seçebilirsin (açmana gerek yok).",
-      "imdb": "IMDb → Your Ratings (ve istersen Watchlist) sayfasında ⋮ → Export. Hazır olunca indirdiğin CSV dosyalarını seç; birden çok seçebilirsin. Puanladıkların izlendi, puansızlar izlenecek olarak eklenir."
+      "imdb": "IMDb → Your Ratings (ve istersen Watchlist) sayfasında ⋮ → Export. Hazır olunca indirdiğin CSV dosyalarını seç; birden çok seçebilirsin. Puanladıkların izlendi, puansızlar izlenecek olarak eklenir.",
+      "text": "1000Kitap'ta dışa aktarma yok. Profilindeki Okuduklarım / Okuyacaklarım listesini seçip kopyala ya da her satıra \"Kitap adı - Yazar\" yaz ve aşağıya yapıştır. Her liste için durumu seç (ör. önce Okudum, sonra Okuyacağım). Yanlış satırların işaretini kaldır. Bulunamayanlar otomatik eklenmez, sonda listelenir."
     },
     "nothingFound": "Bu dosyada aktarılacak kayıt bulunamadı. Doğru platformu seçtiğinden emin ol.",
-    "readError": "Dosya okunamadı."
+    "readError": "Dosya okunamadı.",
+    "listPlaceholder": "Kürk Mantolu Madonna - Sabahattin Ali\nDune - Frank Herbert\nKörlük",
+    "listPreview": "{{count}} eser aktarılacak (yanlış satırların işaretini kaldır)"
   },
   "discover": {
     "title": "Keşfet",

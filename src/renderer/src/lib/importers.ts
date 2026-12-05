@@ -6,7 +6,7 @@ import { searchWorks } from './api'
 import { emitLibraryChanged } from './events'
 import type { Work } from './types'
 
-export { parseGoodreads, parseImdb, parseLetterboxd, parseStoryGraph, type ImportRow } from './importParsers'
+export { parseGoodreads, parseImdb, parseLetterboxd, parseStoryGraph, parseTextList, type ImportRow } from './importParsers'
 
 export interface ImportSummary {
   added: number
@@ -38,7 +38,8 @@ async function resolveWork(row: ImportRow, uiLang: string): Promise<Work | null>
     const found = await searchBooks(`${row.title.replace(/\(.*?\)/g, '')} ${row.creator ?? ''}`, undefined, uiLang, false).catch(() => [])
     const best = found.find((w) => norm(w.title).startsWith(t) || t.startsWith(norm(w.title)))
     if (best) return ensureWork(best, uiLang)
-    // 4) Hiçbir yerde yoksa elle oluştur
+    // 4) Hiçbir yerde yoksa elle oluştur (yapıştırılan listelerde değil: bulunamadı olarak bildirilir)
+    if (row.noManual) return null
     return createManualWork({
       type: 'book', title: row.title, alt_titles: [], creators: row.creator ? [row.creator] : [],
       year: row.year, isbn13: row.isbn13, page_count: row.pages

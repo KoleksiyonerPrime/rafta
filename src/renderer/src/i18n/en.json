@@ -305,16 +305,20 @@
       "goodreads": "books",
       "storygraph": "books",
       "letterboxd": "films",
-      "imdb": "films + series"
+      "imdb": "films + series",
+      "text": "paste a list"
     },
     "hints": {
       "goodreads": "Goodreads → My Books → Import and export → Export Library. Pick the downloaded CSV file.",
       "storygraph": "StoryGraph → Manage Account → Export StoryGraph Library. Pick the CSV file you receive.",
       "letterboxd": "Letterboxd → Settings → Data → Export Your Data. You can pick the downloaded zip directly (no need to unzip).",
-      "imdb": "IMDb → Your Ratings (and Watchlist if you like) → ⋮ → Export. Pick the downloaded CSV files; you can select several. Rated titles are added as watched, unrated ones as planned."
+      "imdb": "IMDb → Your Ratings (and Watchlist if you like) → ⋮ → Export. Pick the downloaded CSV files; you can select several. Rated titles are added as watched, unrated ones as planned.",
+      "text": "1000Kitap has no export. Copy your Read / Want to read list from your profile, or write one \"Title - Author\" per line, and paste it below. Pick the status for each list. Untick wrong lines. Titles that can't be found are not added; they're listed at the end."
     },
     "nothingFound": "No importable records in this file. Make sure you picked the right platform.",
-    "readError": "Could not read the file."
+    "readError": "Could not read the file.",
+    "listPlaceholder": "The Blind Owl - Sadegh Hedayat\nDune - Frank Herbert\nBlindness",
+    "listPreview": "{{count}} titles will be imported (untick wrong lines)"
   },
   "discover": {
     "title": "Discover",
