@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, PenLine, Search } from 'lucide-react'
+import { Loader2, PenLine, ScanBarcode, Search } from 'lucide-react'
 import { searchWorks } from '../lib/api'
 import { lookupIsbn, searchBooks, searchScreen, type ExternalWork } from '../lib/external'
 import { normalizeIsbn } from '../lib/isbn'
 import type { LibraryEntry, Work, WorkType } from '../lib/types'
 import WorkCover from './WorkCover'
 import { STATUS_PILL } from './status'
+import IsbnScanner from './IsbnScanner'
 
 type Filter = 'all' | WorkType
 type Candidate = Work | ExternalWork
@@ -34,6 +35,7 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
   const [filter, setFilter] = useState<Filter>('all')
   const [sections, setSections] = useState<Section[]>([])
   const [active, setActive] = useState(0)
+  const [scanning, setScanning] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -114,6 +116,11 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
           placeholder={t('search.placeholder')}
           className="bidi h-14 flex-1 bg-transparent text-base outline-none placeholder:text-muted/70"
         />
+        <button type="button" onClick={() => setScanning(true)} title={t('scanner.open')}
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted transition hover:bg-panel-2 hover:text-text">
+          <ScanBarcode size={18} /><span className="hidden sm:inline">{t('scanner.short')}</span>
+        </button>
+        {scanning && <IsbnScanner onClose={() => setScanning(false)} onDetected={(isbn) => { setScanning(false); setFilter('all'); setQ(isbn) }} />}
       </div>
       <div className="flex gap-1.5 border-b border-line px-4 py-2">
         {filters.map((f) => (

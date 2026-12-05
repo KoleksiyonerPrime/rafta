@@ -1000,5 +1000,18 @@
     "community": "Community cover",
     "byYou": "You added this cover",
     "remove": "Remove"
+  },
+  "scanner": {
+    "open": "Scan ISBN with camera",
+    "short": "Barcode",
+    "title": "Scan barcode",
+    "howto": "Hold the barcode on the back of the book inside the frame. The book is searched automatically.",
+    "notIsbn": "That barcode isn't a book ISBN. Scan the barcode starting with 978/979 on the back of the book.",
+    "notFoundInPhoto": "No barcode found in the photo. Try a closer, sharper photo.",
+    "denied": "Camera permission was denied. Allow desktop apps in Windows Settings > Privacy > Camera, or pick a photo of the barcode.",
+    "noCamera": "No camera found. You can also pick a photo of the barcode.",
+    "fromPhoto": "Read from photo",
+    "defaultCamera": "Default camera",
+    "camera": "Camera {{n}}"
   }
 }

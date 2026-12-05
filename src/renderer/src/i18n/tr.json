@@ -1000,5 +1000,18 @@
     "community": "Topluluk kapağı",
     "byYou": "Bu kapağı sen ekledin",
     "remove": "Kaldır"
+  },
+  "scanner": {
+    "open": "Kamerayla ISBN okut",
+    "short": "Barkod",
+    "title": "Barkodu okut",
+    "howto": "Kitabın arkasındaki barkodu çerçeveye tut. Okununca kitap otomatik aranır.",
+    "notIsbn": "Bu barkod bir kitap ISBN'i değil. Kitabın arkasındaki 978/979 ile başlayan barkodu okut.",
+    "notFoundInPhoto": "Fotoğrafta barkod bulunamadı. Daha yakından ve net bir fotoğraf dene.",
+    "denied": "Kamera izni verilmedi. Windows Ayarları > Gizlilik > Kamera'dan masaüstü uygulamalarına izin ver ya da barkodun fotoğrafını seç.",
+    "noCamera": "Kamera bulunamadı. Barkodun fotoğrafını seçerek de okutabilirsin.",
+    "fromPhoto": "Fotoğraftan oku",
+    "defaultCamera": "Varsayılan kamera",
+    "camera": "Kamera {{n}}"
   }
 }
