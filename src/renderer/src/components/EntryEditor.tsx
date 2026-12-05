@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2 } from 'lucide-react'
 import QuotesModal from './QuotesModal'
+import SimilarWorks from './SimilarWorks'
 import { useNavigate } from 'react-router-dom'
 import { openWorkRoom, workRoomInfo } from '../lib/chat'
 import { MIN_WORDS, reviewQuality } from '../lib/reviewQuality'
@@ -299,6 +300,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
           </form>
         )}
       </div>
+      <SimilarWorks workId={work.id} />
     </Modal>
   )
 }

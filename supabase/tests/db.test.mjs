@@ -653,6 +653,39 @@ const yrHidden = await as(atk.id, async () => (await q(`select year_in_review($1
 check('gizli hesabın yıllık özeti yabancıya kapalı', yrHidden.can_view === false && !yrHidden.counts)
 check('gizli hesabın özeti takipçiye açık', (await as(sara.id, async () => (await q(`select year_in_review($1) as j`, [ali.id]))[0].j)).can_view === true)
 
+// Öneriler
+console.log('--- Öneriler')
+{
+const ru = []
+for (const e of ['r1@x.com', 'r2@x.com', 'r3@x.com', 'r4@x.com']) ru.push((await q(`insert into auth.users (email) values ($1) returning id`, [e]))[0].id)
+const [r1, r2, r3, r4] = ru
+await q(`update profiles set is_private = true where id = $1`, [r4])
+const W = await as(r1, async () => (await q(`insert into works (type, title, created_by) select 'book', 'Öneri ' || g, $1 from generate_series(1, 7) g returning id`, [r1])).map((r) => r.id))
+const rate = (uid, rows) => as(uid, async () => { for (const [w, r] of rows) await q(`insert into library_entries (work_id, status, rating) values ($1, 'completed', $2)`, [W[w], r]) })
+await rate(r1, [[0, 9], [1, 9]])
+await rate(r2, [[0, 9], [1, 8], [2, 10], [3, 9]])
+await rate(r3, [[0, 8], [4, 9]])
+await rate(r4, [[0, 9], [1, 9], [5, 10]])
+await as(r2, () => q(`insert into library_entries (work_id, status, progress) values ($1, 'in_progress', 42)`, [W[6]]))
+await as(r4, () => q(`update library_entries set status = 'in_progress' where work_id = $1`, [W[5]]))
+const recs = await as(r1, async () => (await q(`select j from recommend_for_me() j`)).map((r) => r.j))
+const recIds = recs.map((r) => r.id)
+console.log('  ', recs.slice(0, 6).map((r) => `${r.title}:${r.reason}:${r.score}`).join(', '))
+check('öneri: ortak zevkli kişinin sevdikleri önce gelir', recs[0]?.reason === 'similar' && [W[2], W[3]].includes(recIds[0]) && [W[2], W[3]].includes(recIds[1]))
+check('öneri: daha zayıf benzerlik sonra gelir', recIds.indexOf(W[4]) > recIds.indexOf(W[3]))
+check('öneri: kütüphanendekiler önerilmez', !recIds.includes(W[0]) && !recIds.includes(W[1]))
+check('öneri: gizli hesabın zevki yabancıya sızmaz', !recIds.includes(W[5]))
+check('öneri: tür filtresi', (await as(r1, async () => (await q(`select j from recommend_for_me('movie') j`)).map((r) => r.j))).every((r) => r.type === 'movie'))
+const sim = await as(r1, async () => (await q(`select j from similar_works($1) j`, [W[0]])).map((r) => r.j))
+check('benzer eserler: bunu sevenlerin sevdikleri (gizli hesap hariç)', sim.some((r) => r.id === W[2]) && !sim.some((r) => r.id === W[5]) && sim.find((r) => r.id === W[1])?.in_library === true)
+await as(r1, () => q(`insert into follows (follower_id, following_id) values ($3, $1), ($3, $2)`, [r2, r4, r1]))
+const fnow = await as(r1, async () => (await q(`select j from friends_now() j`)).map((r) => r.j))
+check('arkadaşların şu an: takip ettiğinin okuduğu görünür', fnow.length === 1 && fnow[0].work.id === W[6] && fnow[0].progress === 42)
+await as(r4, () => q(`update follows set status = 'accepted' where follower_id = $1 and following_id = $2`, [r1, r4]))
+check('arkadaşların şu an: gizli hesap onaylayınca görünür', (await as(r1, async () => (await q(`select j from friends_now() j`)))).length === 2)
+check('öneri: onaylı takipçiye gizli hesabın zevki de katılır', (await as(r1, async () => (await q(`select j->>'id' as id from recommend_for_me() j`)).map((r) => r.id))).includes(W[5]))
+}
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)

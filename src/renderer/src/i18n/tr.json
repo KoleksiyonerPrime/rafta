@@ -903,5 +903,26 @@
     },
     "page": "s. {{n}} / {{total}}",
     "episode": "Bölüm {{n}} / {{total}}"
+  },
+  "recommend": {
+    "forYou": "Sana özel",
+    "all": "Hepsi",
+    "empty": "Henüz önerilecek bir şey yok. Sevdiğin eserlere 8+ puan ver ya da favorile; zevkine göre öneriler burada belirir.",
+    "rateMore": "Bunlar şu sıralar en çok sevilenler. Sevdiklerine puan verdikçe öneriler sana özel hale gelir.",
+    "becauseSimilar_one": "Zevkine yakın {{count}} kişi sevdi",
+    "becauseSimilar_other": "Zevkine yakın {{count}} kişi sevdi",
+    "popular_one": "{{count}} kişi sevdi",
+    "popular_other": "{{count}} kişi sevdi",
+    "alsoLiked": "Bunu sevenler şunları da sevdi",
+    "fans_one": "{{count}} ortak hayran",
+    "fans_other": "{{count}} ortak hayran",
+    "friendsNow": "Arkadaşların şu an",
+    "doing": {
+      "book": "okuyor",
+      "movie": "izliyor",
+      "series": "izliyor"
+    },
+    "page": "s. {{n}}",
+    "episode": "{{n}}. bölüm"
   }
 }

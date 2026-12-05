@@ -903,5 +903,26 @@
     },
     "page": "p. {{n}} / {{total}}",
     "episode": "Episode {{n}} / {{total}}"
+  },
+  "recommend": {
+    "forYou": "For you",
+    "all": "All",
+    "empty": "Nothing to recommend yet. Rate works you love 8+ or favorite them, and picks for your taste will show up here.",
+    "rateMore": "These are the most loved right now. The more you rate, the more personal your picks get.",
+    "becauseSimilar_one": "Loved by {{count}} person with your taste",
+    "becauseSimilar_other": "Loved by {{count}} people with your taste",
+    "popular_one": "Loved by {{count}} person",
+    "popular_other": "Loved by {{count}} people",
+    "alsoLiked": "People who loved this also loved",
+    "fans_one": "{{count}} shared fan",
+    "fans_other": "{{count}} shared fans",
+    "friendsNow": "Your friends right now",
+    "doing": {
+      "book": "reading",
+      "movie": "watching",
+      "series": "watching"
+    },
+    "page": "p. {{n}}",
+    "episode": "ep. {{n}}"
   }
 }
