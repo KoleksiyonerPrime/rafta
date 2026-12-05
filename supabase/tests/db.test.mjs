@@ -826,6 +826,105 @@ console.log('--- Kapak denetimi')
   await expectFail('bilinmeyen tema reddedilir', () => as(u.id, () => q(`update profiles set ui_theme='hacker' where id=$1`, [u.id])))
 }
 
+{
+  // 0021: yazarlık
+  console.log('--- Yazarlık')
+  const mk = async (email) => (await q(`insert into auth.users (email) values ($1) returning id`, [email]))[0]
+  const wa = await mk('yazar@x.com'), wb = await mk('okur@x.com'), wc = await mk('yabanci@x.com')
+  const story = await as(wa.id, async () => (await q(`select create_writing('story', '  Kısa Bir Hikâye ') as id`))[0].id)
+  const [sch] = await q(`select id from writing_chapters where writing_id=$1`, [story])
+  check('hikâye taslak olarak bir bölümle oluşturuldu', !!sch && (await q(`select title, published_at from writings where id=$1`, [story]))[0].title === 'Kısa Bir Hikâye')
+  await as(wb.id, async () => check('taslak başkasına görünmez', (await q(`select * from writings where id=$1`, [story])).length === 0
+    && (await q(`select get_writing($1) g`, [story]))[0].g === null))
+  await expectFail('boş hikâye yayınlanamaz', () => as(wa.id, () => q(`select publish_writing($1, true)`, [story])))
+  await as(wa.id, () => q(`update writing_chapters set body = 'Bir varmış bir yokmuş, evvel zaman içinde.' where id=$1`, [sch.id]))
+  check('kelime sayısı hesaplandı', (await q(`select words from writing_chapters where id=$1`, [sch.id]))[0].words === 7)
+  await expectFail('yayın tarihi elle yazılamaz', () => as(wa.id, () => q(`update writings set published_at = now() where id=$1`, [story])))
+  await expectFail('başkasının eseri düzenlenemez', async () => {
+    const r = await as(wb.id, () => q(`update writing_chapters set body = 'hack' where id=$1 returning id`, [sch.id]))
+    if (!r.length) throw new Error('0 satır')
+  })
+  await expectFail('başkası ekleyemez/yayınlayamaz', () => as(wb.id, () => q(`select publish_writing($1, true)`, [story])))
+  await as(wa.id, () => q(`update writings set license='cc_by_nc', genre='fantasy', tags=array['Ejderha','ejderha ',' büyü'], mature=false where id=$1`, [story]))
+  check('etiketler temizlendi', JSON.stringify((await q(`select tags from writings where id=$1`, [story]))[0].tags) === JSON.stringify(['büyü', 'ejderha']))
+  await expectFail('geçersiz lisans reddedilir', () => as(wa.id, () => q(`update writings set license='mine' where id=$1`, [story])))
+  await as(wa.id, () => q(`select publish_writing($1, true)`, [story]))
+  const work = (await q(`select w.* from works w join writings x on x.work_id = w.id where x.id=$1`, [story]))[0]
+  check('yayınlanınca katalogda kitap olarak açıldı', work?.source === 'rafta' && work.type === 'book' && work.title === 'Kısa Bir Hikâye')
+  await as(wb.id, async () => {
+    const g = (await q(`select get_writing($1) g`, [story]))[0].g
+    check('yayınlanan hikâye okunur', g?.chapter_list?.length === 1 && g.license === 'cc_by_nc')
+    check('bölüm metni okunur', (await q(`select body from writing_chapters where id=$1`, [sch.id])).length === 1)
+  })
+  await expectFail('kullanıcı rafta kaynaklı eser açamaz', () => as(wb.id, () => q(`insert into works (type, title, source, external_id, created_by) values ('book', 'x', 'rafta', 'abc', $1)`, [wb.id])))
+  await expectFail('yazarın eserine topluluk kapağı eklenemez', () => q(`update works set cover_url = 'https://x.supabase.co/storage/v1/object/public/a.webp', cover_by = $2 where id=$1`, [work.id, wb.id]))
+  // Beğeni, yorum
+  await as(wb.id, () => q(`insert into writing_likes (writing_id) values ($1)`, [story]))
+  await expectFail('yazar kendi eserini beğenemez', () => as(wa.id, () => q(`insert into writing_likes (writing_id) values ($1)`, [story])))
+  await as(wb.id, () => q(`insert into writing_comments (chapter_id, body) values ($1, 'Çok güzel!')`, [sch.id]))
+  const notes = await q(`select kind from notifications where user_id=$1 and writing_id=$2 order by created_at`, [wa.id, story])
+  check(`yazara beğeni ve yorum bildirimi (${notes.map(n => n.kind)})`, notes.some(n => n.kind === 'writing_like') && notes.some(n => n.kind === 'writing_comment'))
+  await as(wb.id, () => q(`delete from writing_likes where writing_id=$1`, [story]))
+  await as(wb.id, () => q(`insert into writing_likes (writing_id) values ($1)`, [story]))
+  check('beğen-vazgeç-beğen bildirim yağdırmaz', (await q(`select count(*)::int n from notifications where user_id=$1 and kind='writing_like'`, [wa.id]))[0].n === 1)
+  const cm = (await q(`select id, writing_id from writing_comments where chapter_id=$1`, [sch.id]))[0]
+  check('yorumun eseri bölümden alındı', cm.writing_id === story)
+  await as(wa.id, async () => check('yazar kendi eserindeki yorumu silebilir', (await q(`delete from writing_comments where id=$1 returning id`, [cm.id])).length === 1))
+  // Gizli hesap
+  await q(`update profiles set is_private = true where id=$1`, [wa.id])
+  await as(wc.id, async () => check('gizli yazarın eseri takipçi olmayana görünmez', (await q(`select * from writings where id=$1`, [story])).length === 0))
+  await expectFail('gizli yazarın eserine yabancı yorum yapamaz', () => as(wc.id, () => q(`insert into writing_comments (chapter_id, body) values ($1, 'selam')`, [sch.id])))
+  await q(`update profiles set is_private = false where id=$1`, [wa.id])
+
+  // Kitap: bölüm bölüm
+  const book = await as(wa.id, async () => (await q(`select create_writing('book', 'Uzun Yol') as id`))[0].id)
+  const [b1] = await q(`select id from writing_chapters where writing_id=$1`, [book])
+  await expectFail('hikâyeye ikinci bölüm eklenemez', () => as(wa.id, () => q(`select add_chapter($1, 'x')`, [story])))
+  const b2 = await as(wa.id, async () => (await q(`select add_chapter($1, 'İkinci') as id`, [book]))[0].id)
+  check('bölüm sırası arttı', (await q(`select position from writing_chapters where id=$1`, [b2]))[0].position === 2)
+  await expectFail('yayınlanmış bölümü olmayan kitap yayınlanamaz', () => as(wa.id, () => q(`select publish_writing($1, true)`, [book])))
+  await as(wa.id, () => q(`update writing_chapters set body = 'Yol uzundu.' where id = any($1)`, [[b1.id, b2]]))
+  await as(wa.id, () => q(`select publish_chapter($1, true)`, [b1.id]))
+  check('ilk bölüm yayınlanınca kitap yayınlandı', (await q(`select published_at is not null p, work_id is not null w from writings where id=$1`, [book]))[0].p)
+  await as(wb.id, async () => {
+    const g = (await q(`select get_writing($1) g`, [book]))[0].g
+    check('okur sadece yayınlanan bölümü görür', g.chapter_list.length === 1)
+    check('taslak bölüm okunamaz', (await q(`select * from writing_chapters where id=$1`, [b2])).length === 0)
+    await q(`insert into writing_follows (writing_id) values ($1)`, [book])
+    await q(`select add_to_library(w.id, 'planned') from writings x join works w on w.id = x.work_id where x.id=$1`, [book]).catch(() => null)
+  })
+  // Kütüphanede yoksa ekle (fonksiyon adı farklıysa doğrudan)
+  const wk = (await q(`select work_id from writings where id=$1`, [book]))[0].work_id
+  if (!(await q(`select 1 from library_entries where user_id=$1 and work_id=$2`, [wb.id, wk])).length) {
+    await as(wb.id, () => q(`insert into library_entries (work_id, status) values ($1, 'planned')`, [wk]))
+  }
+  await as(wb.id, () => q(`select mark_chapter_read($1)`, [b1.id]))
+  const le = (await q(`select status, progress from library_entries where user_id=$1 and work_id=$2`, [wb.id, wk]))[0]
+  check(`okunan bölüm kütüphane ilerlemesine yazıldı (${le.status}, ${le.progress})`, le.status === 'in_progress' && le.progress === 1)
+  await as(wa.id, () => q(`select publish_chapter($1, true)`, [b2]))
+  check('takipçiye yeni bölüm bildirimi', (await q(`select count(*)::int n from notifications where user_id=$1 and kind='new_chapter' and chapter_id=$2`, [wb.id, b2]))[0].n === 1)
+  await expectFail('yorum spam sınırı', () => as(wb.id, async () => { for (let i = 0; i < 12; i++) await q(`insert into writing_comments (chapter_id, body) values ($1, $2)`, [b2, 'y' + i]) }))
+  await as(wb.id, async () => {
+    const latest = (await q(`select list_writings('latest') l`))[0].l
+    check(`keşfette iki eser (${latest.length})`, latest.length >= 2 && latest.some(w => w.id === book))
+    const reading = (await q(`select list_writings('reading') l`))[0].l
+    check('okuduklarım listesi', reading.length === 1 && reading[0].id === book && reading[0].my_chapter === b1.id)
+    const mine = (await q(`select list_writings('mine') l`))[0].l
+    check('okurun kendi eseri yok', mine.length === 0)
+  })
+  await as(wa.id, async () => {
+    const mine = (await q(`select list_writings('mine') l`))[0].l
+    check('yazar tüm eserlerini görür', mine.length === 2)
+    await q(`select publish_writing($1, false)`, [book])
+  })
+  await as(wb.id, async () => check('yayından kaldırılan kitap görünmez', (await q(`select get_writing($1) g`, [book]))[0].g === null))
+  await as(wa.id, () => q(`update writings set title = 'Uzun İnce Yol' where id=$1`, [book]))
+  check('başlık kataloğa da yansıdı', (await q(`select title from works where id=$1`, [wk]))[0].title === 'Uzun İnce Yol')
+  await as(wa.id, () => q(`delete from writings where id=$1`, [book]))
+  check('eser silinince katalog ve kütüphane kaydı da gitti', (await q(`select count(*)::int n from works where id=$1`, [wk]))[0].n === 0
+    && (await q(`select count(*)::int n from library_entries where work_id=$1`, [wk]))[0].n === 0)
+}
+
 // Genel denetim: yeni eklenen her şey için otomatik kontrol
 const noRls = await q(`select tablename from pg_tables where schemaname = 'public' and not rowsecurity`)
 check(`tüm tablolarda satır güvenliği (RLS) açık${noRls.length ? ': EKSİK ' + noRls.map(r => r.tablename) : ''}`, noRls.length === 0)
