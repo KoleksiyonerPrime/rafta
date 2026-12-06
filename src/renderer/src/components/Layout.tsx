@@ -8,7 +8,6 @@ import { updateProfile } from '../lib/api'
 import Avatar from './Avatar'
 import NotificationBell from './NotificationBell'
 import AchievementCelebration from './AchievementCelebration'
-import UpdateBanner from './UpdateBanner'
 import PointsToast from './PointsToast'
 import WallpaperArt from './WallpaperArt'
 import { WallpaperOverrideContext } from './WallpaperContext'
@@ -180,7 +179,6 @@ function Shell() {
       </main>
       <PointsToast />
       <AchievementCelebration />
-      <UpdateBanner />
       <MusicDock extra={call.call && call.session && call.listening ? (
         <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
           <Headphones size={11} />{call.session.host === profile?.id ? t('call.lt.dj') : t('call.together')}

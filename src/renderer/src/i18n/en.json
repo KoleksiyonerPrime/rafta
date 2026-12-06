@@ -730,9 +730,12 @@
     }
   },
   "update": {
-    "ready": "Rafta {{version}} is ready.",
-    "restart": "Restart and update",
-    "later": "Later (installs on quit)"
+    "checking": "Checking for updates…",
+    "downloading": "Downloading Rafta {{version}}",
+    "restarting": "Installing, Rafta will reopen…",
+    "restartNow": "Restart now",
+    "requiredStartup": "Rafta opens after the new version is installed, so everyone stays on the same version.",
+    "requiredRunning": "A new version is out. Since Rafta may not work properly on the old one, it will update and reopen by itself."
   },
   "points": {
     "balance": "{{count}} points",
@@ -1446,7 +1449,9 @@
     "addTrack": "Add track",
     "shareSetting": "Show what I'm listening to on my profile",
     "shareSettingHint": "The track you play in the app shows as \"Listening now\" to people who can see your profile.",
-    "lockedNote": "You're listening together: the DJ controls the music. Use \"+\" to suggest tracks; your volume is still yours."
+    "lockedNote": "You're listening together: the DJ controls the music. Use \"+\" to suggest tracks; your volume is still yours.",
+    "dragHint": "Drag to move · double-click: back to bottom right",
+    "resize": "Drag to resize"
   },
   "call": {
     "start": "Voice call",

@@ -22,6 +22,7 @@ import AdminReportsPage from './pages/AdminReportsPage'
 import { configProblem, isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
 import { APP_NAME } from './config'
+import UpdateGate from './components/UpdateGate'
 
 function Gate() {
   const { t } = useTranslation()
@@ -76,6 +77,7 @@ export default function App() {
 
   if (!isSupabaseConfigured) {
     return (
+      <UpdateGate>
       <div className="grid h-full place-items-center p-8">
         <div className="max-w-md rounded-2xl border border-line bg-panel p-8">
           <h1 className="mb-2 text-xl font-semibold">{t('setup.title')}</h1>
@@ -83,11 +85,14 @@ export default function App() {
           <p className="mt-3 text-xs text-muted">{t('setup.body')}</p>
         </div>
       </div>
+      </UpdateGate>
     )
   }
   return (
-    <AuthProvider>
-      <Gate />
-    </AuthProvider>
+    <UpdateGate>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
+    </UpdateGate>
   )
 }

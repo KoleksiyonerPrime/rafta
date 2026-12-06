@@ -730,9 +730,12 @@
     }
   },
   "update": {
-    "ready": "Rafta {{version}} hazır.",
-    "restart": "Yeniden başlat ve güncelle",
-    "later": "Sonra (kapatınca kurulur)"
+    "checking": "Güncellemeler denetleniyor…",
+    "downloading": "Rafta {{version}} indiriliyor",
+    "restarting": "Kuruluyor, Rafta yeniden açılacak…",
+    "restartNow": "Şimdi yeniden başlat",
+    "requiredStartup": "Yeni sürüm kurulmadan Rafta açılmaz; böylece herkes aynı sürümü kullanır.",
+    "requiredRunning": "Yeni sürüm çıktı. Rafta eski sürümle düzgün çalışmayabileceği için güncellenip kendiliğinden yeniden açılacak."
   },
   "points": {
     "balance": "{{count}} puan",
@@ -1446,7 +1449,9 @@
     "addTrack": "Parça ekle",
     "shareSetting": "Ne dinlediğimi profilimde göster",
     "shareSettingHint": "Uygulamada çaldığın parça, profilini görebilenlere \"Şu an dinliyor\" olarak görünür.",
-    "lockedNote": "Birlikte dinliyorsun: müziği DJ yönetiyor. \"+\" ile parça önerebilir, ses düzeyini kendin ayarlayabilirsin."
+    "lockedNote": "Birlikte dinliyorsun: müziği DJ yönetiyor. \"+\" ile parça önerebilir, ses düzeyini kendin ayarlayabilirsin.",
+    "dragHint": "Taşımak için sürükle · çift tıkla: sağ alta dön",
+    "resize": "Boyutlandırmak için sürükle"
   },
   "call": {
     "start": "Sesli arama",

@@ -8,11 +8,20 @@ interface DesktopBridge {
   notifyMessage(msg: { title: string; body: string; conversationId: string }): void
   onNavigate(cb: (path: string) => void): () => void
   appVersion(): Promise<string>
-  onUpdateReady(cb: (version: string) => void): () => void
+  updateStatus?(): Promise<UpdateStatus>
+  onUpdateStatus?(cb: (s: UpdateStatus) => void): () => void
   installUpdate(): void
   discordAvailable?(): Promise<boolean>
   setDiscordPresence?(a: DiscordActivity | null): Promise<boolean>
   discordOff?(): void
+}
+
+interface UpdateStatus {
+  state: 'checking' | 'downloading' | 'ready' | 'none' | 'error'
+  percent?: number
+  version?: string
+  /** Açılış denetimi mi (giriş ekranından önce) */
+  startup: boolean
 }
 
 interface DiscordActivity {

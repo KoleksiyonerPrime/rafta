@@ -183,32 +183,64 @@ ipcMain.handle('shell:openExternal', (_e, url: string) => {
 })
 
 // ----- Otomatik güncelleme (GitHub Releases) -----
+// Her yeni sürüm zorunludur: veritabanı değişiklikleri eski sürümleri bozabileceği için
+// açılışta önce güncelleme yapılır (Discord gibi), açıkken gelen sürüm de uygulamayı kilitleyip kurulur.
+type UpdateState = 'checking' | 'downloading' | 'ready' | 'none' | 'error'
+interface UpdateStatus { state: UpdateState; percent?: number; version?: string; startup: boolean }
+let updateStatus: UpdateStatus = { state: app.isPackaged ? 'checking' : 'none', startup: true }
+let installing = false
+
+function setUpdate(p: Partial<UpdateStatus>): void {
+  updateStatus = { ...updateStatus, ...p }
+  win?.webContents.send('update:status', updateStatus)
+}
+
+function installNow(): void {
+  if (installing) return
+  installing = true
+  quitting = true
+  autoUpdater.quitAndInstall(true, true) // sessiz kur, ardından yeniden aç
+}
+
 function setupAutoUpdate(): void {
   if (!app.isPackaged) return // geliştirme modunda kapalı
   autoUpdater.autoDownload = true
-  autoUpdater.autoInstallOnAppQuit = true // kullanıcı ertelerse bir sonraki kapanışta kurulur
-  autoUpdater.on('update-downloaded', (info) => {
-    win?.webContents.send('update:ready', info.version)
+  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.on('update-available', (info) => setUpdate({ state: 'downloading', version: info.version, percent: 0 }))
+  autoUpdater.on('download-progress', (p) => setUpdate({ state: 'downloading', percent: Math.round(p.percent) }))
+  autoUpdater.on('update-not-available', () => {
+    if (updateStatus.state === 'checking') setUpdate({ state: 'none', startup: false })
   })
-  autoUpdater.on('error', () => { /* çevrimdışıyken vb. sessizce geç */ })
-  setTimeout(() => checkForUpdate(true), 10_000)
-  setInterval(() => checkForUpdate(true), 60 * 60 * 1000) // saatte bir
-  // Uygulama genelde tepside açık kalır: pencere her öne geldiğinde de (en fazla 15 dakikada bir) bak
+  autoUpdater.on('update-downloaded', (info) => {
+    setUpdate({ state: 'ready', version: info.version, percent: 100 })
+    // Açılışta hemen, uygulama açıkken kısa bir uyarıdan sonra yeniden başlat
+    setTimeout(installNow, updateStatus.startup ? 600 : 5000)
+  })
+  autoUpdater.on('error', () => {
+    // Çevrimdışı vb.: uygulamayı açık bırak, sonraki denetimde tekrar denenir
+    if (updateStatus.state !== 'ready') setUpdate({ state: 'error', startup: false })
+  })
+  checkForUpdate(true)
+  // İnternet yoksa ya da GitHub yanıt vermezse açılışı fazla bekletme
+  setTimeout(() => { if (updateStatus.state === 'checking') setUpdate({ state: 'none', startup: false }) }, 10_000)
+  setInterval(() => checkForUpdate(true), 30 * 60 * 1000)
+  // Uygulama genelde tepside açık kalır: pencere her öne geldiğinde de (en fazla 10 dakikada bir) bak
   app.on('browser-window-focus', () => checkForUpdate(false))
 }
 
 let lastUpdateCheck = 0
 function checkForUpdate(force: boolean): void {
-  if (!app.isPackaged) return
-  if (!force && Date.now() - lastUpdateCheck < 15 * 60 * 1000) return
+  if (!app.isPackaged || installing) return
+  if (updateStatus.state === 'downloading' || updateStatus.state === 'ready') return
+  if (!force && Date.now() - lastUpdateCheck < 10 * 60 * 1000) return
   lastUpdateCheck = Date.now()
-  autoUpdater.checkForUpdates().catch(() => {})
+  autoUpdater.checkForUpdates().catch(() => {
+    if (updateStatus.state === 'checking') setUpdate({ state: 'none', startup: false })
+  })
 }
 
-ipcMain.on('update:install', () => {
-  quitting = true
-  autoUpdater.quitAndInstall(false, true)
-})
+ipcMain.handle('update:status', () => updateStatus)
+ipcMain.on('update:install', () => { if (updateStatus.state === 'ready') installNow() })
 ipcMain.handle('app:version', () => app.getVersion())
 
 // ----- Discord durumu ("Dune okuyor") -----

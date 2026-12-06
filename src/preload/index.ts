@@ -13,11 +13,12 @@ contextBridge.exposeInMainWorld('desktop', {
     return () => { ipcRenderer.removeListener('app:navigate', listener) }
   },
   appVersion: (): Promise<string> => ipcRenderer.invoke('app:version'),
-  /** Yeni sürüm indirildi */
-  onUpdateReady: (cb: (version: string) => void) => {
-    const listener = (_e: unknown, v: string) => cb(v)
-    ipcRenderer.on('update:ready', listener)
-    return () => { ipcRenderer.removeListener('update:ready', listener) }
+  /** Güncelleme durumu (denetleniyor / iniyor / hazır / yok) */
+  updateStatus: () => ipcRenderer.invoke('update:status'),
+  onUpdateStatus: (cb: (s: unknown) => void) => {
+    const listener = (_e: unknown, s: unknown) => cb(s)
+    ipcRenderer.on('update:status', listener)
+    return () => { ipcRenderer.removeListener('update:status', listener) }
   },
   installUpdate: () => ipcRenderer.send('update:install'),
   discordAvailable: (): Promise<boolean> => ipcRenderer.invoke('discord:available'),
