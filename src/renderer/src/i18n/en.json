@@ -1573,5 +1573,9 @@
     "people": "People volume",
     "mutePerson": "Mute for me only",
     "unmutePerson": "Unmute"
+  },
+  "presence": {
+    "hide": "Hide my online status",
+    "hideHint": "Only people you chat with or follow each other with can see when you are online. If you hide it, nobody can see it, and in return you cannot see anyone's online status either."
   }
 }

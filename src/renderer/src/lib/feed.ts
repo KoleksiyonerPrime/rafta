@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { emitFeedChanged } from './events'
+import { onUserEvent } from './userChannel'
 import type { EntryStatus, Profile, Work } from './types'
 
 export const REACTIONS = ['❤️', '😂', '😮', '😢', '🔥', '👏'] as const
@@ -188,13 +189,9 @@ export async function markAllRead(): Promise<void> {
   if (error) throw error
 }
 
-/** Yeni bildirim gelince çağrılır (Supabase Realtime) */
+/** Yeni bildirim gelince çağrılır (kişiye özel kanal) */
 export function subscribeNotifications(userId: string, cb: () => void): () => void {
-  const channel = supabase
-    .channel(`notifications:${userId}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, cb)
-    .subscribe()
-  return () => { supabase.removeChannel(channel) }
+  return onUserEvent(userId, 'notification', () => cb())
 }
 
 // ------------------------------------------------------------------ Kişiler

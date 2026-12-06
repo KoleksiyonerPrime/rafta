@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { onUserEvents } from './userChannel'
 
 /** Sohbette süren bir arama */
 export interface ActiveCall {
@@ -45,14 +46,9 @@ export function subscribeCallResponses(callId: string, cb: (r: CallResponse) => 
   return () => { supabase.removeChannel(ch) }
 }
 
-/** Üyesi olduğum sohbetlerde arama başlayınca / bitince (RLS yalnızca benimkileri gönderir) */
-export function subscribeCalls(cb: (event: 'INSERT' | 'UPDATE', row: CallRow) => void): () => void {
-  const ch = supabase
-    .channel('calls:mine')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls' }, (p) => cb('INSERT', p.new as CallRow))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls' }, (p) => cb('UPDATE', p.new as CallRow))
-    .subscribe()
-  return () => { supabase.removeChannel(ch) }
+/** Üyesi olduğum sohbetlerde arama başlayınca / bitince (kişiye özel kanaldan) */
+export function subscribeCalls(userId: string, cb: (event: 'INSERT' | 'UPDATE', row: CallRow) => void): () => void {
+  return onUserEvents(userId, ['call_insert', 'call_update'], (ev, p) => cb(ev === 'call_insert' ? 'INSERT' : 'UPDATE', p as unknown as CallRow))
 }
 
 /** Herkese açık STUN sunucuları (TURN yok: çok sıkı ağlarda bağlantı kurulamayabilir) */

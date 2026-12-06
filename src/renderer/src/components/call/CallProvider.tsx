@@ -183,7 +183,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!me) return
     refreshOngoing()
-    const off = subscribeCalls((event, row) => {
+    const off = subscribeCalls(me, (event, row) => {
       if (event === 'UPDATE' && row.ended_at) {
         setOngoing((m) => { const n = new Map(m); n.delete(row.conversation_id); return n })
         setRinging((r) => (r?.id === row.id ? null : r))

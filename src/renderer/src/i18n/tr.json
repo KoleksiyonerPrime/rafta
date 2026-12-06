@@ -1573,5 +1573,9 @@
     "people": "Kişilerin ses düzeyi",
     "mutePerson": "Yalnızca benim için sustur",
     "unmutePerson": "Sesini aç"
+  },
+  "presence": {
+    "hide": "Çevrimiçi durumumu gizle",
+    "hideHint": "Çevrimiçi olduğunu yalnızca sohbet ettiğin ve karşılıklı takipleştiğin kişiler görür. Gizlersen kimse göremez; karşılığında sen de kimsenin çevrimiçi olduğunu göremezsin."
   }
 }

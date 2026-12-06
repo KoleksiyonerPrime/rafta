@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { onUserEvent, onUserEvents } from './userChannel'
 import type { MiniProfile } from './feed'
 import type { Work, WorkType } from './types'
 
@@ -136,41 +137,64 @@ export const workRoomInfo = (work: string) =>
 
 // ------------------------------------------------------------------ Anlık bağlantılar
 
-/** Üye olduğum tüm sohbetlerdeki mesaj değişiklikleri (RLS sayesinde sadece benimkiler gelir) */
-export function subscribeAllMessages(cb: (event: 'INSERT' | 'UPDATE', m: Message) => void): () => void {
-  const ch = supabase
-    .channel('messages:all')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => cb('INSERT', p.new as Message))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, (p) => cb('UPDATE', p.new as Message))
-    .subscribe()
-  return () => { supabase.removeChannel(ch) }
+/** Üye olduğum tüm sohbetlerdeki mesaj değişiklikleri (kişiye özel kanaldan; yalnızca üyesi olduklarım gelir) */
+export function subscribeAllMessages(userId: string, cb: (event: 'INSERT' | 'UPDATE', m: Message) => void): () => void {
+  return onUserEvents(userId, ['message', 'message_update'], (ev, p) => cb(ev === 'message' ? 'INSERT' : 'UPDATE', p as unknown as Message))
 }
 
 /** Tepkiler ve okundu bilgisi değişince sohbet ekranını tazele */
-export function subscribeConversationExtras(conversationId: string, onReaction: () => void, onReadState: () => void): () => void {
-  const ch = supabase
-    .channel(`conv-extras:${conversationId}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, onReaction)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members', filter: `conversation_id=eq.${conversationId}` }, onReadState)
-    .subscribe()
-  return () => { supabase.removeChannel(ch) }
+export function subscribeConversationExtras(userId: string, conversationId: string, onReaction: () => void, onReadState: () => void): () => void {
+  return onUserEvents(userId, ['reaction', 'read'], (ev, p) => {
+    if (p.conversation_id !== conversationId) return
+    if (ev === 'reaction') onReaction()
+    else onReadState()
+  })
 }
 
 /** Üyelik değişince (yeni istek, gruba eklenme) listeyi tazele */
 export function subscribeMemberships(userId: string, cb: () => void): () => void {
-  const ch = supabase
-    .channel(`memberships:${userId}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${userId}` }, cb)
-    .subscribe()
-  return () => { supabase.removeChannel(ch) }
+  return onUserEvent(userId, 'membership', () => cb())
 }
 
-/** Çevrimiçi kullanıcılar (Supabase Presence) */
-export function joinPresence(userId: string, onChange: (online: Set<string>) => void): () => void {
-  const ch = supabase.channel('online', { config: { presence: { key: userId } } })
-  ch.on('presence', { event: 'sync' }, () => onChange(new Set(Object.keys(ch.presenceState()))))
-    .subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ at: Date.now() }) })
-  return () => { supabase.removeChannel(ch) }
+/**
+ * Çevrimiçi kişiler: 45 saniyede bir sinyal gönderilir, yanıtta yalnızca görmeye izin olan
+ * (karşılıklı takipleşilen ya da sohbet edilen) çevrimiçi kişiler gelir.
+ */
+export const PRESENCE_REFRESH = 'rafta:presence-refresh'
+export function joinPresence(_userId: string, onChange: (online: Set<string>) => void): () => void {
+  let stopped = false
+  let inflight = false
+  const tick = async () => {
+    if (inflight || stopped) return
+    inflight = true
+    try {
+      const ids = await rpc<string[] | null>('presence_ping', { active: true })
+      if (!stopped) onChange(new Set(ids ?? []))
+    } catch { /* çevrimdışı: sonraki turda tekrar */ } finally { inflight = false }
+  }
+  tick()
+  const timer = setInterval(tick, 45_000)
+  window.addEventListener('focus', tick)
+  window.addEventListener('online', tick)
+  window.addEventListener(PRESENCE_REFRESH, tick)
+  return () => {
+    stopped = true
+    clearInterval(timer)
+    window.removeEventListener('focus', tick)
+    window.removeEventListener('online', tick)
+    window.removeEventListener(PRESENCE_REFRESH, tick)
+    // Çıkış yapılmadıysa sinyal kesilince 90 saniyede çevrimdışı görünür (çıkışta hemen: auth.signOut)
+  }
+}
+
+/** "Çevrimiçi durumumu gizle" (karşılıklı: gizleyen kimseyi görmez) */
+export async function getPresenceHidden(): Promise<boolean> {
+  const { data } = await supabase.from('user_presence').select('hidden').maybeSingle()
+  return !!data?.hidden
+}
+export async function setPresenceHidden(hidden: boolean): Promise<void> {
+  await rpc<void>('set_presence_hidden', { h: hidden })
+  window.dispatchEvent(new Event(PRESENCE_REFRESH))
 }
 
 /** "yazıyor…" göstergesi (yayın kanalı, veritabanına yazılmaz) */

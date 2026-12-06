@@ -14,8 +14,49 @@ type Track = { s: 'yt' | 'sp'; id: string; t: string; a?: string; d?: number; k?
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
+// Sunucu belleğinde kısa önbellek + veritabanında 7 günlük ortak önbellek
 const cache = new Map<string, { at: number; items: Track[] }>()
 const CACHE_MS = 6 * 60 * 60 * 1000
+const DB_CACHE_MS = 7 * 24 * 60 * 60 * 1000
+const SB = Deno.env.get('SUPABASE_URL') ?? ''
+
+// Kullanıcının kendi oturumuyla veritabanına git (RLS geçerli)
+const userHeaders = (req: Request) => ({
+  Authorization: req.headers.get('Authorization') ?? '',
+  apikey: req.headers.get('apikey') ?? '',
+  'Content-Type': 'application/json'
+})
+
+// Önbellek kaydını imzala: anahtar yalnızca bu fonksiyonun bildiği YouTube anahtarından türetilir,
+// böylece doğrudan veritabanına yazılan sahte sonuçlar kabul edilmez
+const canon = (q: string, items: Track[]) => q + '\n' + JSON.stringify(items.map((i) => [i.s, i.id, i.t, i.a ?? null, i.d ?? null]))
+async function sign(text: string, secret: string): Promise<string> {
+  const enc = new TextEncoder()
+  const k = await crypto.subtle.importKey('raw', enc.encode('rafta-music-cache:' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(text)))
+  return Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function dbCacheGet(req: Request, q: string, secret: string): Promise<Track[] | null> {
+  try {
+    const since = new Date(Date.now() - DB_CACHE_MS).toISOString()
+    const r = await fetch(`${SB}/rest/v1/music_search_cache?select=items,sig&q=eq.${encodeURIComponent(q)}&created_at=gt.${encodeURIComponent(since)}`,
+      { headers: userHeaders(req) })
+    if (!r.ok) return null
+    const row = (await r.json())?.[0]
+    if (!row || !Array.isArray(row.items)) return null
+    return (await sign(canon(q, row.items), secret)) === row.sig ? row.items as Track[] : null
+  } catch { return null }
+}
+
+async function dbCachePut(req: Request, q: string, items: Track[], secret: string): Promise<void> {
+  try {
+    await fetch(`${SB}/rest/v1/rpc/music_cache_put`, {
+      method: 'POST', headers: userHeaders(req),
+      body: JSON.stringify({ q, items, sig: await sign(canon(q, items), secret) })
+    })
+  } catch { /* önbellek yazılamasa da arama sonucu döner */ }
+}
 
 const clip = (s: string, n = 200) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 const decode = (s: string) =>
@@ -112,15 +153,17 @@ Deno.serve(async (req) => {
     const ck = q.toLocaleLowerCase('tr')
     const hit = cache.get(ck)
     if (hit && Date.now() - hit.at < CACHE_MS) return json({ items: hit.items })
+    // Ortak önbellek: kota harcamadan
+    const stored = await dbCacheGet(req, ck, key)
+    if (stored) {
+      cache.set(ck, { at: Date.now(), items: stored })
+      return json({ items: stored, cached: true })
+    }
 
     // Kişi başı ve ortak günlük kota (kullanıcının kendi oturumuyla)
-    const quota = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/consume_music_search`, {
+    const quota = await fetch(`${SB}/rest/v1/rpc/consume_music_search`, {
       method: 'POST',
-      headers: {
-        Authorization: req.headers.get('Authorization') ?? '',
-        apikey: req.headers.get('apikey') ?? '',
-        'Content-Type': 'application/json'
-      },
+      headers: userHeaders(req),
       body: '{}'
     })
     if (!quota.ok) {
@@ -130,6 +173,7 @@ Deno.serve(async (req) => {
     try {
       const items = await search(q, key)
       cache.set(ck, { at: Date.now(), items })
+      if (items.length) await dbCachePut(req, ck, items, key)
       if (cache.size > 500) cache.delete(cache.keys().next().value!)
       return json({ items })
     } catch { return json({ error: 'search_failed' }, 502) }

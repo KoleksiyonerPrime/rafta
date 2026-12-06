@@ -12,6 +12,7 @@ import { discordAvailable, isDiscordEnabled, setDiscordEnabled } from '../lib/di
 import { setShowCommunityCovers, useCoverPrefs } from '../lib/coverPrefs'
 import { NowPlayingSection, PeopleSafetySection } from '../components/safety/SafetySettings'
 import AudioSettings from '../components/call/AudioSettings'
+import { getPresenceHidden, setPresenceHidden } from '../lib/chat'
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -91,6 +92,7 @@ export default function SettingsPage() {
       </section>
       <DiscordSection />
       <NowPlayingSection />
+      <PresenceSection />
       <CommunityCoverSection />
       <MatureSection />
       <PeopleSafetySection />
@@ -120,6 +122,32 @@ export default function SettingsPage() {
         ))}
       </section>
     </div>
+  )
+}
+
+function PresenceSection() {
+  const { t } = useTranslation()
+  const [hidden, setHidden] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { getPresenceHidden().then(setHidden).catch(() => setHidden(false)) }, [])
+  if (hidden === null) return null
+  const toggle = async () => {
+    setBusy(true)
+    try { await setPresenceHidden(!hidden); setHidden(!hidden) } catch { /* yok say */ } finally { setBusy(false) }
+  }
+  return (
+    <section className="card mb-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">{t('presence.hide')}</h2>
+          <p className="mt-1 text-sm text-muted">{t('presence.hideHint')}</p>
+        </div>
+        <button role="switch" aria-checked={hidden} aria-label={t('presence.hide')} disabled={busy} onClick={toggle}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-60 ${hidden ? 'bg-accent' : 'bg-line'}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${hidden ? 'left-[1.375rem]' : 'left-0.5'}`} />
+        </button>
+      </div>
+    </section>
   )
 }
 

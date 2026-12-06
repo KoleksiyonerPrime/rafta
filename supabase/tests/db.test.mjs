@@ -22,6 +22,8 @@ await db.exec(`
   create table realtime.messages (id bigserial primary key, topic text not null, extension text not null default 'broadcast',
     payload jsonb, event text, private boolean default true, inserted_at timestamptz default now());
   create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+  create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql as $$
+    insert into realtime.messages (topic, extension, payload, event, private) values (topic, 'broadcast', payload, event, private) $$;
   grant usage on schema realtime to authenticated;
   grant select, insert on realtime.messages to authenticated;
   grant usage on sequence realtime.messages_id_seq to authenticated;
@@ -1173,6 +1175,89 @@ console.log('--- Yeniden paylaşıma yorum')
   check('başkası yorumu değiştiremez', (await getOne(deniz.id, orig)).my_repost.body === null)
   await expectFail('yorum 5000 karakteri geçemez', () => as(deniz.id, () => q(`update posts set body = repeat('a', 5001) where id = $1`, [rp2])))
   check('başkasının görünümünde my_repost yok', (await getOne(sara.id, orig)).my_repost === null)
+}
+
+console.log('--- Çevrimiçi durumu (arkadaşlarla sınırlı)')
+{
+  const mk = async (email, username) => (await q(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [email, JSON.stringify({ username })]))[0]
+  const [pa, pb, pc, pd] = [await mk('pa@x.com', 'pa'), await mk('pb@x.com', 'pb'), await mk('pc@x.com', 'pc'), await mk('pd@x.com', 'pd')]
+  // pa <-> pb karşılıklı takip; pa -> pc tek yönlü; pd ile pa ortak birebir sohbet
+  for (const [a, b] of [[pa, pb], [pb, pa], [pa, pc]]) await q(`insert into follows (follower_id, following_id, status) values ($1, $2, 'accepted')`, [a.id, b.id])
+  const conv = (await q(`insert into conversations (kind, created_by) values ('direct', $1) returning id`, [pa.id]))[0].id
+  await q(`insert into conversation_members (conversation_id, user_id, status) values ($1, $2, 'active'), ($1, $3, 'active')`, [conv, pa.id, pd.id])
+  const ping = (u) => as(u.id, async () => (await q(`select presence_ping() ids`))[0].ids ?? [])
+  for (const u of [pb, pc, pd]) await ping(u)
+  let seen = await ping(pa)
+  check(`pa yalnızca karşılıklı takipleştiği ve sohbet ettiği kişileri görür (${seen.length})`, seen.includes(pb.id) && seen.includes(pd.id) && !seen.includes(pc.id))
+  check('tek yönlü takip eden göremez', !(await ping(pc)).includes(pa.id))
+  await as(pb.id, () => q(`select set_presence_hidden(true)`))
+  check('gizleyen görünmez', !(await ping(pa)).includes(pb.id))
+  check('gizleyen kimseyi göremez (karşılıklı)', (await ping(pb)).length === 0)
+  await as(pb.id, () => q(`select set_presence_hidden(false)`))
+  await ping(pb)
+  check('gizleme kalkınca yeniden görünür', (await ping(pa)).includes(pb.id))
+  await q(`update user_presence set last_seen_at = now() - interval '2 minutes' where user_id = $1`, [pd.id])
+  check('90 saniyedir sinyal yoksa çevrimdışı', !(await ping(pa)).includes(pd.id))
+  await as(pd.id, () => q(`select presence_ping(false)`))
+  check('çıkışta hemen çevrimdışı', (await q(`select last_seen_at from user_presence where user_id = $1`, [pd.id]))[0].last_seen_at === null)
+  await q(`insert into user_blocks (blocker_id, blocked_id) values ($1, $2)`, [pb.id, pa.id])
+  await ping(pb)
+  check('engelleyen ve engellenen birbirini görmez', !(await ping(pa)).includes(pb.id) && !(await ping(pb)).includes(pa.id))
+  check('başkasının çevrimiçi kaydı okunamaz', (await as(pa.id, () => q(`select * from user_presence`))).every(r => r.user_id === pa.id))
+  await expectFail('çevrimiçi kaydı doğrudan yazılamaz', () => as(pa.id, () => q(`update user_presence set hidden = true where user_id = $1`, [pa.id])).then(async () => {
+    if (!(await q(`select hidden from user_presence where user_id = $1`, [pa.id]))[0].hidden) throw new Error('değişmedi')
+  }))
+
+  console.log('--- Kişiye özel anlık kanal')
+  const rt = async (uid) => q(`select event, payload from realtime.messages where topic = $1 order by id`, ['user:' + uid])
+  await q(`delete from realtime.messages`)
+  await as(pa.id, () => q(`insert into messages (conversation_id, sender_id, body) values ($1, $2, 'selam')`, [conv, pa.id]))
+  const ma = await rt(pa.id), md = await rt(pd.id)
+  check('yeni mesaj iki üyenin kanalına gitti', ma.some(e => e.event === 'message' && e.payload.body === 'selam') && md.some(e => e.event === 'message' && e.payload.body === 'selam'))
+  check('üye olmayanın kanalına gitmedi', (await rt(pc.id)).length === 0)
+  await q(`delete from realtime.messages`)
+  await as(pd.id, () => q(`update conversation_members set last_read_at = now() where conversation_id = $1 and user_id = $2`, [conv, pd.id]))
+  check('okundu bilgisi sohbetteki herkese', (await rt(pa.id)).some(e => e.event === 'read' && e.payload.user_id === pd.id))
+  check('kendi üyeliğim değişince bana membership', (await rt(pd.id)).some(e => e.event === 'membership'))
+  await q(`delete from realtime.messages`)
+  await as(pa.id, () => q(`insert into follows (follower_id, following_id, status) values ($1, $2, 'accepted') on conflict do nothing`, [pa.id, pd.id]))
+  check('bildirim yalnızca alıcının kanalına', (await rt(pd.id)).some(e => e.event === 'notification') && !(await rt(pc.id)).length)
+  // Kanal okuma yetkisi
+  const canRead = (uid, topic) => as(uid, async () => {
+    await q(`select set_config('realtime.topic', $1, false)`, [topic])
+    return (await q(`select count(*)::int n from realtime.messages where topic = $1`, [topic]))[0].n
+  })
+  check('kendi kanalımı okuyabilirim', (await canRead(pd.id, 'user:' + pd.id)) > 0)
+  check('başkasının kanalını okuyamam', (await canRead(pc.id, 'user:' + pd.id)) === 0)
+  await expectFail('kişiye özel kanala istemci yazamaz', () => as(pc.id, async () => {
+    await q(`select set_config('realtime.topic', $1, false)`, ['user:' + pd.id])
+    await q(`insert into realtime.messages (topic, extension, event, payload) values ($1, 'broadcast', 'message', '{}')`, ['user:' + pd.id])
+  }))
+}
+
+console.log('--- Müzik arama önbelleği')
+{
+  const [mu] = await q(`insert into auth.users (email, raw_user_meta_data) values ('mu@x.com', '{"username":"mu"}') returning id`)
+  const items = JSON.stringify([{ s: 'yt', id: 'dQw4w9WgXcQ', t: 'Şarkı', a: 'Sanatçı', d: 212 }])
+  await expectFail('arama yapmadan önbelleğe yazılamaz', () => as(mu.id, () => q(`select music_cache_put('tarkan', $1::jsonb, 'imza')`, [items])))
+  await as(mu.id, () => q(`select consume_music_search()`))
+  await as(mu.id, () => q(`select music_cache_put('tarkan', $1::jsonb, 'imza')`, [items]))
+  const row = (await as(mu.id, () => q(`select * from music_search_cache where q = 'tarkan'`)))[0]
+  check('arama sonrası önbelleğe yazıldı ve herkes okuyabilir', row?.items?.[0]?.id === 'dQw4w9WgXcQ' && row.sig === 'imza')
+  await expectFail('geçersiz parça önbelleğe yazılamaz', () => as(mu.id, () => q(`select music_cache_put('x y', '[{"s":"yt","id":"kısa","t":"a"}]'::jsonb, 'imza')`)))
+  await expectFail('önbellek doğrudan değiştirilemez', () => as(mu.id, () => q(`update music_search_cache set sig = 'x' where q = 'tarkan' returning q`).then((r) => { if (!r.length) throw new Error('etkisiz') })))
+}
+
+console.log('--- Ölçek denetimleri')
+{
+  const slow = await q(`select tablename, policyname from pg_policies where schemaname = 'public'
+    and (replace(coalesce(qual,'') || coalesce(with_check,''), 'SELECT auth.uid()', '') ~ 'auth\\.uid\\(\\)')`)
+  check(`RLS kurallarında satır başına auth.uid() kalmadı${slow.length ? ': ' + slow.map(r => r.tablename + '.' + r.policyname) : ''}`, slow.length === 0)
+  const noIdx = await q(`select c.conname from pg_constraint c join pg_class cl on cl.oid = c.conrelid
+    join pg_namespace n on n.oid = cl.relnamespace and n.nspname = 'public'
+    where c.contype = 'f' and not exists (select 1 from pg_index i where i.indrelid = c.conrelid
+      and (i.indkey::int2[])[0:array_length(c.conkey, 1) - 1] = c.conkey)`)
+  check(`her yabancı anahtarın dizini var${noIdx.length ? ': ' + noIdx.map(r => r.conname) : ''}`, noIdx.length === 0)
 }
 
 const noRead = await q(`select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'

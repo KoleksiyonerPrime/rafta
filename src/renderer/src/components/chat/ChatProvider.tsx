@@ -45,7 +45,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!profile) return
     refresh()
-    const offMsgs = subscribeAllMessages((event, m) => {
+    const offMsgs = subscribeAllMessages(profile.id, (event, m) => {
       bus.current.dispatchEvent(new CustomEvent('msg', { detail: { event, m } }))
       refresh()
       if (event === 'INSERT' && m.sender_id === profile.id) checkAchievements() // grup kurma, oda mesajları

@@ -82,7 +82,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     callbackError,
     refreshProfile,
     finishRecovery: () => setRecovery(false),
-    signOut: async () => { await supabase.auth.signOut() }
+    signOut: async () => {
+      // Çevrimiçi durumunu hemen kapat
+      await supabase.rpc('presence_ping', { active: false }).then(() => {}, () => {})
+      await supabase.auth.signOut()
+    }
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

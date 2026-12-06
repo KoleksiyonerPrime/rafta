@@ -107,13 +107,14 @@ export default function ConversationView({ conversation: c }: { conversation: Co
 
   // Anlık: tepkiler ve okundu bilgisi
   useEffect(() => subscribeConversationExtras(
+    me.id,
     c.id,
     () => getMessages(c.id, undefined, PAGE).then((fresh) => {
       const byId = new Map(fresh.map((f) => [f.id, f.reactions]))
       setMessages((cur) => cur?.map((x) => (byId.has(x.id) ? { ...x, reactions: byId.get(x.id) } : x)) ?? null)
     }),
     refresh
-  ), [c.id, refresh])
+  ), [me.id, c.id, refresh])
 
   // "yazıyor…"
   useEffect(() => {
