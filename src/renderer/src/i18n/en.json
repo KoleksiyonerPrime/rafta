@@ -357,7 +357,15 @@
     "pollEnded": "Poll ended",
     "rated": "{{rating}}/10",
     "back": "Back",
-    "postNotFound": "Post not found or you don't have access."
+    "postNotFound": "Post not found or you don't have access.",
+    "repostedShort": "reposted",
+    "repostCommentPlaceholder": "Add something (optional)",
+    "addRepostComment": "Add a comment",
+    "editRepostComment": "Edit comment",
+    "removeRepostComment": "Remove comment",
+    "undoRepostConfirm": "Remove this repost and your comment?",
+    "openReposted": "Open the reposted post",
+    "more": "More"
   },
   "composer": {
     "placeholder": "What are you reading or watching? (mention with @, hide ||spoilers||)",

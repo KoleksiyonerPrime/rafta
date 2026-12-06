@@ -357,7 +357,15 @@
     "pollEnded": "Anket sona erdi",
     "rated": "{{rating}}/10",
     "back": "Geri",
-    "postNotFound": "Paylaşım bulunamadı veya görüntüleme iznin yok."
+    "postNotFound": "Paylaşım bulunamadı veya görüntüleme iznin yok.",
+    "repostedShort": "yeniden paylaştı",
+    "repostCommentPlaceholder": "Bir şey ekle (isteğe bağlı)",
+    "addRepostComment": "Yorum ekle",
+    "editRepostComment": "Yorumu düzenle",
+    "removeRepostComment": "Yorumu kaldır",
+    "undoRepostConfirm": "Yeniden paylaşım ve yorumun kaldırılsın mı?",
+    "openReposted": "Paylaşılan gönderiyi aç",
+    "more": "Diğer"
   },
   "composer": {
     "placeholder": "Ne okuyorsun, ne izliyorsun? (@ ile birinden bahset, ||spoiler|| gizle)",

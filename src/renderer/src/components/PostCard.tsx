@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Ban, BellOff, Check, Copy, Download, Flag, MessageCircle, MoreHorizontal, Repeat2, Send, SmilePlus, Trash2 } from 'lucide-react'
+import { Ban, BellOff, Check, Copy, Download, Flag, MessageCircle, MoreHorizontal, Pencil, Repeat2, Send, SmilePlus, Trash2, Undo2 } from 'lucide-react'
 import ReportModal from './safety/ReportModal'
 import { blockUser, muteUser } from '../lib/safety'
 import Avatar from './Avatar'
@@ -9,41 +9,28 @@ import RichText from './RichText'
 import WorkCover from './WorkCover'
 import Comments from './Comments'
 import Modal from './Modal'
-import PostComposer from './PostComposer'
 import SendToChatModal from './chat/SendToChatModal'
 import AchievementBadge from './AchievementBadge'
 import { formatPct, TIER_STYLE } from '../lib/achievements'
 import { STATUS_PILL } from './status'
 import { useLibraryActions } from './LibraryActions'
 import { useAuth } from '../lib/auth'
-import { createPost, deletePost, react, REACTIONS, undoRepost, vote, type FeedPost, type Poll, type Reaction } from '../lib/feed'
+import { createPost, deletePost, react, REACTIONS, setRepostComment, vote, type FeedPost, type Poll, type Reaction } from '../lib/feed'
 import { fullDate, timeAgo, timeLeft } from '../lib/time'
 import { copyImage, downloadBlob, renderQuoteImage, safeFilename } from '../lib/quoteImage'
 import type { Work } from '../lib/types'
 
-export default function PostCard({ post, defaultOpenComments = false }: { post: FeedPost; defaultOpenComments?: boolean }) {
-  const { t } = useTranslation()
+export default function PostCard({ post: initial, defaultOpenComments = false }: { post: FeedPost; defaultOpenComments?: boolean }) {
+  const [post, setPost] = useState(initial)
   const [deleted, setDeleted] = useState(false)
-  const { profile } = useAuth()
+  useEffect(() => setPost(initial), [initial])
   if (deleted) return null
 
-  // Düz yeniden paylaşım: orijinali göster, üstte "X yeniden paylaştı"
-  const isPureRepost = !!post.repost_of && !post.body
-  if (isPureRepost) {
-    return (
-      <div>
-        <div className="mb-1.5 flex items-center gap-1.5 pl-12 text-xs text-muted">
-          <Repeat2 size={13} />
-          <Link to={`/u/${post.author.username}`} className="hover:underline">{t('feed.reposted', { name: post.author.display_name })}</Link>
-          {post.author.id === profile?.id && (
-            <button onClick={() => deletePost(post.id).then(() => setDeleted(true))} className="ml-2 hover:text-red-300">· {t('feed.undoRepost')}</button>
-          )}
-        </div>
-        {post.repost ? <Card post={post.repost} defaultOpenComments={defaultOpenComments} /> : <Unavailable />}
-      </div>
-    )
+  // Düz yeniden paylaşım: paylaşanın kartı, içinde orijinal (tepki ve yorumlar orijinale gider)
+  if (post.repost_of && !post.body) {
+    return <RepostShell post={post} defaultOpenComments={defaultOpenComments} onChange={setPost} onDeleted={() => setDeleted(true)} />
   }
-  return <Card post={post} defaultOpenComments={defaultOpenComments} onDeleted={() => setDeleted(true)} />
+  return <Card post={post} defaultOpenComments={defaultOpenComments} onDeleted={() => setDeleted(true)} onChange={setPost} />
 }
 
 function Unavailable() {
@@ -51,12 +38,111 @@ function Unavailable() {
   return <div className="card text-sm text-muted">{t('feed.unavailable')}</div>
 }
 
-function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPost; defaultOpenComments: boolean; onDeleted?: () => void }) {
+/** Yeniden paylaşılan orijinal: tam haliyle ama çok az küçük */
+function NestedOriginal({ post, defaultOpenComments = false }: { post: FeedPost | null | undefined; defaultOpenComments?: boolean }) {
+  if (!post) return <Unavailable />
+  return (
+    <div style={{ zoom: 0.95 }} data-testid="nested-original">
+      <Card post={post} defaultOpenComments={defaultOpenComments} nested />
+    </div>
+  )
+}
+
+function RepostShell({ post, defaultOpenComments, onChange, onDeleted }: {
+  post: FeedPost; defaultOpenComments: boolean; onChange: (p: FeedPost) => void; onDeleted: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const { profile } = useAuth()
+  const [menu, setMenu] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const mine = post.author.id === profile?.id
+  return (
+    <article className="card" data-testid="repost">
+      <header className="flex items-center gap-3">
+        <Link to={`/u/${post.author.username}`}><Avatar profile={post.author} size="md" className="!h-10 !w-10" /></Link>
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
+          <Link to={`/u/${post.author.username}`} className="bidi font-semibold hover:underline">{post.author.display_name}</Link>
+          <span className="flex items-center gap-1 self-center text-sm text-muted"><Repeat2 size={14} />{t('feed.repostedShort')}</span>
+          <span className="text-sm text-muted">·</span>
+          <Link to={`/post/${post.id}`} title={fullDate(post.created_at, i18n.language)} className="text-sm text-muted hover:underline">{timeAgo(post.created_at, i18n.language)}</Link>
+        </div>
+        {mine && (
+          <div className="relative">
+            <button onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text" title={t('feed.more')}><MoreHorizontal size={16} /></button>
+            {menu && (
+              <div className="absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
+                <button onClick={() => { setMenu(false); setEditing(true) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2">
+                  <Pencil size={14} />{t('feed.addRepostComment')}
+                </button>
+                <button onClick={() => { setMenu(false); deletePost(post.id).then(onDeleted) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-2">
+                  <Undo2 size={14} />{t('feed.undoRepost')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </header>
+      <div className="mt-3">
+        <NestedOriginal post={post.repost} defaultOpenComments={defaultOpenComments} />
+      </div>
+      {editing && post.repost && (
+        <RepostDialog original={post.repost} editId={post.id} initial={null} onClose={() => setEditing(false)}
+          onDone={(r) => { setEditing(false); if (r) onChange({ ...post, body: r.body }) }} />
+      )}
+    </article>
+  )
+}
+
+/** Yeniden paylaş: isteğe bağlı yorumla (yeni ya da mevcut paylaşımın yorumunu düzenle) */
+function RepostDialog({ original, editId, initial, onClose, onDone }: {
+  original: FeedPost; editId?: string; initial: string | null
+  onClose: () => void; onDone: (r: { id: string; body: string | null } | null) => void
+}) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(initial ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  const body = text.trim() || null
+  async function submit() {
+    if (busy) return
+    setBusy(true); setError(false)
+    try {
+      if (editId) { await setRepostComment(editId, body); onDone({ id: editId, body }) }
+      else { const id = await createPost({ repost_of: original.id, body: body ?? undefined }); onDone({ id, body }) }
+    } catch { setError(true); setBusy(false) }
+  }
+  const title = editId ? (initial ? t('feed.editRepostComment') : t('feed.addRepostComment')) : t('feed.repost')
+  return (
+    <Modal title={title} onClose={onClose} wide>
+      <textarea className="input min-h-24 w-full resize-y" autoFocus maxLength={5000} value={text} onChange={(e) => setText(e.target.value)}
+        placeholder={t('feed.repostCommentPlaceholder')} aria-label={t('feed.repostCommentPlaceholder')}
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit() } }} />
+      <div className="mt-3" style={{ zoom: 0.95 }}><Embedded post={original} /></div>
+      {error && <p className="mt-2 text-sm text-red-300">{t('errors.generic')}</p>}
+      <div className="mt-4 flex items-center justify-end gap-2">
+        {editId && initial && (
+          <button className="btn mr-auto text-red-300" disabled={busy} onClick={() => { setText(''); setBusy(true); setRepostComment(editId, null).then(() => onDone({ id: editId, body: null }), () => { setError(true); setBusy(false) }) }}>
+            {t('feed.removeRepostComment')}
+          </button>
+        )}
+        <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn btn-primary" disabled={busy} onClick={submit}>
+          <Repeat2 size={15} />{editId ? t('common.save') : t('feed.repost')}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+function Card({ post: initial, defaultOpenComments, onDeleted, onChange, nested = false }: {
+  post: FeedPost; defaultOpenComments: boolean; onDeleted?: () => void; onChange?: (p: FeedPost) => void; nested?: boolean
+}) {
   const { t, i18n } = useTranslation()
   const { profile } = useAuth()
   const [post, setPost] = useState(initial)
   const [showComments, setShowComments] = useState(defaultOpenComments)
-  const [quoting, setQuoting] = useState(false)
+  const [reposting, setReposting] = useState(false)
+  const [editingComment, setEditingComment] = useState(false)
   const [menu, setMenu] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [reporting, setReporting] = useState(false)
@@ -85,21 +171,33 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
     await vote(post.id, next).catch(() => setPost(prev))
   }
 
-  async function toggleRepost() {
-    setMenu(false)
-    if (post.reposted_by_me) {
-      await undoRepost(post.id)
-      setPost({ ...post, reposted_by_me: false, repost_count: post.repost_count - 1 })
-    } else {
-      await createPost({ repost_of: post.id })
-      setPost({ ...post, reposted_by_me: true, repost_count: post.repost_count + 1 })
-    }
+  const my = post.my_repost ?? null
+
+  async function undoMyRepost() {
+    if (!my) return
+    await deletePost(my.id)
+    setPost((p) => ({ ...p, my_repost: null, reposted_by_me: false, repost_count: Math.max(0, p.repost_count - 1) }))
+  }
+
+  function repostDone(r: { id: string; body: string | null } | null) {
+    setReposting(false)
+    if (!r) return
+    setPost((p) => ({ ...p, my_repost: r, reposted_by_me: !r.body, repost_count: p.my_repost ? p.repost_count : p.repost_count + 1 }))
+  }
+
+  // Kendi yorumlu paylaşımımın yorumu değişti (boşalırsa düz paylaşım görünümüne geçer)
+  function commentDone(r: { id: string; body: string | null } | null) {
+    setEditingComment(false)
+    if (!r) return
+    const next = { ...post, body: r.body }
+    setPost(next)
+    onChange?.(next)
   }
 
   const canRepost = !post.author.is_private || mine
 
   return (
-    <article className="card">
+    <article className={nested ? 'rounded-2xl border border-line/80 bg-panel-2/40 p-4' : 'card'}>
       <header className="flex items-start gap-3">
         <Link to={`/u/${post.author.username}`}><Avatar profile={post.author} size="md" className="!h-10 !w-10" /></Link>
         <div className="min-w-0 flex-1">
@@ -123,10 +221,17 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
           {menu && (
             <div className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
               {mine ? (
-                <button onClick={() => { if (confirm(t('feed.deleteConfirm'))) deletePost(post.id).then(onDeleted) }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-2">
-                  <Trash2 size={14} />{t('feed.delete')}
-                </button>
+                <>
+                  {post.repost_of && (
+                    <button onClick={() => { setMenu(false); setEditingComment(true) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2">
+                      <Pencil size={14} />{t('feed.editRepostComment')}
+                    </button>
+                  )}
+                  <button onClick={() => { if (confirm(t(post.repost_of ? 'feed.undoRepostConfirm' : 'feed.deleteConfirm'))) deletePost(post.id).then(onDeleted) }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-2">
+                    {post.repost_of ? <><Undo2 size={14} />{t('feed.undoRepost')}</> : <><Trash2 size={14} />{t('feed.delete')}</>}
+                  </button>
+                </>
               ) : (
                 <>
                   <button onClick={() => { setMenu(false); setReporting(true) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2">
@@ -153,8 +258,16 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
         {post.quote_text && post.work && <QuoteCard text={post.quote_text} page={post.quote_page} work={post.work} username={post.author.username} />}
         {post.work && !post.quote_text && <WorkChip work={post.work} />}
         {post.poll && <PollView poll={post.poll} mine={mine} onVote={castVote} />}
-        {post.repost_of && (post.repost ? <Embedded post={post.repost} /> : <Unavailable />)}
+        {/* İç içe kartta orijinalin kendi alıntısı yüklenmez: bağlantı göster */}
+        {nested && post.repost_of && (
+          <Link to={`/post/${post.repost_of}`} className="flex items-center gap-1.5 text-sm text-muted hover:text-text"><Repeat2 size={14} />{t('feed.openReposted')}</Link>
+        )}
+      </div>
 
+      {/* Yorumlu yeniden paylaşım: orijinal tam haliyle, çok az küçük */}
+      {!nested && post.repost_of && <div className="mt-3"><NestedOriginal post={post.repost} /></div>}
+
+      <div className="mt-3 flex flex-col gap-3 pl-[52px]">
         <div className="-ml-2 flex items-center gap-1 text-sm text-muted">
           <ReactionButton mine={post.my_reaction} onPick={setReaction} />
           <ReactionSummary reactions={post.reactions} />
@@ -162,7 +275,7 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
             className={`ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-panel-2 hover:text-text ${showComments ? 'text-text' : ''}`}>
             <MessageCircle size={16} />{post.comment_count > 0 && <span className="tabular-nums">{post.comment_count}</span>}
           </button>
-          <RepostButton post={post} canRepost={canRepost} onRepost={toggleRepost} onQuote={() => setQuoting(true)} />
+          <RepostButton post={post} canRepost={canRepost} onRepost={() => setReposting(true)} onEdit={() => setReposting(true)} onUndo={undoMyRepost} />
           <button title={t('chat.sendToChat')} onClick={() => setSharing(true)} className="rounded-lg px-2 py-1.5 transition hover:bg-panel-2 hover:text-text">
             <Send size={15} />
           </button>
@@ -174,10 +287,9 @@ function Card({ post: initial, defaultOpenComments, onDeleted }: { post: FeedPos
       </div>
 
       {sharing && <SendToChatModal postId={post.id} onClose={() => setSharing(false)} />}
-      {quoting && (
-        <Modal title={t('feed.quote')} onClose={() => setQuoting(false)} wide>
-          <PostComposer quoting={post} compact autoFocus onPosted={() => { setQuoting(false); setPost((p) => ({ ...p, repost_count: p.repost_count + 1 })) }} />
-        </Modal>
+      {reposting && <RepostDialog original={post} editId={my?.id} initial={my?.body ?? null} onClose={() => setReposting(false)} onDone={repostDone} />}
+      {editingComment && post.repost && (
+        <RepostDialog original={post.repost} editId={post.id} initial={post.body} onClose={() => setEditingComment(false)} onDone={commentDone} />
       )}
     </article>
   )
@@ -225,22 +337,26 @@ function ReactionSummary({ reactions }: { reactions: FeedPost['reactions'] }) {
   )
 }
 
-function RepostButton({ post, canRepost, onRepost, onQuote }: { post: FeedPost; canRepost: boolean; onRepost: () => void; onQuote: () => void }) {
+function RepostButton({ post, canRepost, onRepost, onEdit, onUndo }: {
+  post: FeedPost; canRepost: boolean; onRepost: () => void; onEdit: () => void; onUndo: () => void
+}) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const my = post.my_repost ?? null
   return (
     <div className="relative">
-      <button disabled={!canRepost} title={canRepost ? t('feed.repost') : t('feed.noRepostPrivate')} onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-panel-2 hover:text-text disabled:opacity-40 ${post.reposted_by_me ? 'text-accent-2' : ''}`}>
+      <button disabled={!canRepost && !my} title={canRepost || my ? t('feed.repost') : t('feed.noRepostPrivate')}
+        onClick={() => (my ? setOpen((o) => !o) : onRepost())}
+        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-panel-2 hover:text-text disabled:opacity-40 ${my ? 'text-accent-2' : ''}`}>
         <Repeat2 size={16} />{post.repost_count > 0 && <span className="tabular-nums">{post.repost_count}</span>}
       </button>
-      {open && (
-        <div className="absolute bottom-full left-0 z-20 mb-1 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setOpen(false)}>
-          <button onClick={() => { setOpen(false); onRepost() }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-panel-2">
-            <Repeat2 size={15} />{post.reposted_by_me ? t('feed.undoRepost') : t('feed.repost')}
+      {open && my && (
+        <div className="absolute bottom-full left-0 z-20 mb-1 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setOpen(false)}>
+          <button onClick={() => { setOpen(false); onEdit() }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-panel-2">
+            <Pencil size={15} />{my.body ? t('feed.editRepostComment') : t('feed.addRepostComment')}
           </button>
-          <button onClick={() => { setOpen(false); onQuote() }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-panel-2">
-            <MessageCircle size={15} />{t('feed.quote')}
+          <button onClick={() => { setOpen(false); onUndo() }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-red-300 hover:bg-panel-2">
+            <Undo2 size={15} />{t('feed.undoRepost')}
           </button>
         </div>
       )}

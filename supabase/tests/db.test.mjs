@@ -1154,6 +1154,27 @@ await as(vic.id, () => q(`insert into message_reactions (message_id, user_id, em
 check('mesaj tepkisi upsert ile eklendi', (await q(`select count(*)::int n from message_reactions where message_id=$1`, [upMsg]))[0].n === 1)
 await expectFail('tepki görülemeyen bir paylaşıma taşınamaz', () => as(vic.id, () => q(`update post_reactions set post_id = (select id from posts p where not exists (select 1 from profiles a where a.id = p.author_id and not a.is_private) limit 1) where user_id = $1 and post_id = $2`, [vic.id, upPost])))
 
+console.log('--- Yeniden paylaşıma yorum')
+{
+  const orig = await as(sara.id, async () => (await q(`select create_post(body => 'yorumlu paylaşım denemesi') as id`))[0].id)
+  const getOne = (uid, id) => as(uid, async () => (await q(`select t.j as j from get_posts('post', $1) t(j)`, [id]))[0]?.j)
+  let o = await getOne(deniz.id, orig)
+  check('paylaşmadan önce my_repost yok', o && o.my_repost === null)
+  const rp2 = await as(deniz.id, async () => (await q(`select create_post(repost_of => $1, body => 'buna bayıldım') as id`, [orig]))[0].id)
+  o = await getOne(deniz.id, orig)
+  check('yorumlu paylaşım my_repost ile geldi', o.my_repost?.id === rp2 && o.my_repost.body === 'buna bayıldım' && o.repost_count === 1)
+  check('eski sürümler için reposted_by_me yorumsuzda kaldı', o.reposted_by_me === false)
+  await as(deniz.id, () => q(`update posts set body = 'fikrim değişti' where id = $1`, [rp2]))
+  check('yorum düzenlendi', (await getOne(deniz.id, orig)).my_repost.body === 'fikrim değişti')
+  await as(deniz.id, () => q(`update posts set body = null where id = $1`, [rp2]))
+  o = await getOne(deniz.id, orig)
+  check('yorum kaldırıldı: düz paylaşım oldu', o.my_repost.body === null && o.reposted_by_me === true)
+  await as(sara.id, () => q(`update posts set body = 'sabotaj' where id = $1`, [rp2]))
+  check('başkası yorumu değiştiremez', (await getOne(deniz.id, orig)).my_repost.body === null)
+  await expectFail('yorum 5000 karakteri geçemez', () => as(deniz.id, () => q(`update posts set body = repeat('a', 5001) where id = $1`, [rp2])))
+  check('başkasının görünümünde my_repost yok', (await getOne(sara.id, orig)).my_repost === null)
+}
+
 const noRead = await q(`select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
                           and not has_table_privilege('authenticated', c.oid, 'select')`)
 check(`giriş yapan kullanıcı her tabloyu okuyabilir (satırlar RLS ile süzülür)${noRead.length ? ': İZİN YOK ' + noRead.map(r => r.relname) : ''}`, noRead.length === 0)

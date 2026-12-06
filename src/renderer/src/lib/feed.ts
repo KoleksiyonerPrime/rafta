@@ -28,6 +28,8 @@ export interface FeedPost {
   comment_count: number
   repost_count: number
   reposted_by_me: boolean
+  /** Bu gönderiyi ben yeniden paylaştıysam paylaşımım ve yorumum */
+  my_repost?: { id: string; body: string | null } | null
   poll: Poll | null
   achievement: { id: string; tier: 'bronze' | 'silver' | 'gold' | 'legendary'; icon: string; category: string; rarity: number } | null
   /** yeniden paylaşılan orijinal (görülemiyorsa null) */
@@ -82,6 +84,13 @@ export async function createPost(p: NewPost): Promise<string> {
 
 export async function deletePost(id: string): Promise<void> {
   const { error } = await supabase.from('posts').delete().eq('id', id)
+  if (error) throw error
+  emitFeedChanged()
+}
+
+/** Yeniden paylaşımın yorumunu ekle / düzenle / kaldır (null: düz paylaşıma döner) */
+export async function setRepostComment(id: string, body: string | null): Promise<void> {
+  const { error } = await supabase.from('posts').update({ body: body?.trim() || null }).eq('id', id)
   if (error) throw error
   emitFeedChanged()
 }
