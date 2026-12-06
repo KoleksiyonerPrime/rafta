@@ -6,6 +6,7 @@ import ReportModal from './safety/ReportModal'
 import { blockUser, muteUser } from '../lib/safety'
 import Avatar from './Avatar'
 import RichText from './RichText'
+import ReviewText from './ReviewText'
 import WorkCover from './WorkCover'
 import Comments from './Comments'
 import Modal from './Modal'
@@ -257,6 +258,7 @@ function Card({ post: initial, defaultOpenComments, onDeleted, onChange, nested 
         {post.achievement && <AchievementCard a={post.achievement} />}
         {post.quote_text && post.work && <QuoteCard text={post.quote_text} page={post.quote_page} work={post.work} username={post.author.username} />}
         {post.work && !post.quote_text && <WorkChip work={post.work} />}
+        {post.entry?.review && <PostReview text={post.entry.review} spoiler={!!post.entry.review_spoiler} />}
         {post.poll && <PollView poll={post.poll} mine={mine} onVote={castVote} />}
         {/* İç içe kartta orijinalin kendi alıntısı yüklenmez: bağlantı göster */}
         {nested && post.repost_of && (
@@ -394,6 +396,24 @@ export function QuoteCard({ text, page, work, username }: { text: string; page: 
         {page && <><span>·</span><span>{t('feed.page', { page })}</span></>}
       </figcaption>
     </figure>
+  )
+}
+
+/** Kütüphane paylaşımındaki inceleme: uzunsa kısaltılır, spoiler ise bulanık */
+function PostReview({ text, spoiler }: { text: string; spoiler: boolean }) {
+  const { t } = useTranslation()
+  const long = text.length > 420 || text.split('\n').length > 6
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="rounded-xl border-l-2 border-accent/60 bg-panel-2/40 py-2 pl-3 pr-3">
+      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{t('feed.review')}</div>
+      <div className={long && !open ? 'line-clamp-6' : ''}><ReviewText text={text} allSpoiler={spoiler} /></div>
+      {long && (
+        <button onClick={() => setOpen((o) => !o)} className="mt-1 text-xs font-medium text-accent hover:underline">
+          {t(open ? 'feed.readLess' : 'feed.readMore')}
+        </button>
+      )}
+    </div>
   )
 }
 

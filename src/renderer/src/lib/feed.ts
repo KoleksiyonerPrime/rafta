@@ -23,7 +23,7 @@ export interface FeedPost {
   repost_of: string | null
   author: MiniProfile & { is_private: boolean }
   work: Work | null
-  entry: { status: EntryStatus; rating: number | null } | null
+  entry: { status: EntryStatus; rating: number | null; review?: string | null; review_spoiler?: boolean } | null
   reactions: Partial<Record<Reaction, number>>
   my_reaction: Reaction | null
   comment_count: number

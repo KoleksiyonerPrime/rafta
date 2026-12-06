@@ -1248,6 +1248,22 @@ console.log('--- Müzik arama önbelleği')
   await expectFail('önbellek doğrudan değiştirilemez', () => as(mu.id, () => q(`update music_search_cache set sig = 'x' where q = 'tarkan' returning q`).then((r) => { if (!r.length) throw new Error('etkisiz') })))
 }
 
+console.log('--- Akışta inceleme')
+{
+  const [ru] = await q(`insert into auth.users (email, raw_user_meta_data) values ('ru@x.com', '{"username":"ru"}') returning id`)
+  const [rv] = await q(`insert into auth.users (email, raw_user_meta_data) values ('rv@x.com', '{"username":"rv"}') returning id`)
+  const [w] = await q(`insert into works (type, title, source) values ('book', 'İnceleme Kitabı', 'manual') returning id`)
+  const pid = await as(ru.id, async () => {
+    const [e] = await q(`insert into library_entries (work_id, status, rating, review, review_spoiler) values ($1, 'completed', 9, 'Harika bir kitap', true) returning id`, [w.id])
+    return (await q(`insert into posts (body, work_id, entry_id) values ('Bitirdim', $1, $2) returning id`, [w.id, e.id]))[0].id
+  })
+  const one = async () => (await as(rv.id, () => q(`select t.j as j from get_posts('post', $1) t(j)`, [pid])))[0]?.j
+  const j = await one()
+  check('akıştaki paylaşımda inceleme ve spoiler bilgisi geliyor', j?.entry?.review === 'Harika bir kitap' && j.entry.review_spoiler === true && j.entry.rating === 9)
+  await as(ru.id, () => q(`update library_entries set review = 'Düzenlendi' where work_id = $1`, [w.id]))
+  check('inceleme düzenlenince paylaşımda da güncel', (await one())?.entry?.review === 'Düzenlendi')
+}
+
 console.log('--- Ölçek denetimleri')
 {
   const slow = await q(`select tablename, policyname from pg_policies where schemaname = 'public'

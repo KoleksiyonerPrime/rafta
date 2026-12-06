@@ -64,8 +64,10 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
     navigate(`/chat/${id}`)
   }
 
-  // "Her seferinde sor": yeni ekleme, bitirme veya puan değişikliğinde paylaşım kutusu (işaretli) çıkar
-  const shareEligible = !readOnly && (!entry || (status === 'completed' && entry.status !== 'completed') || (rating != null && rating !== entry.rating))
+  // "Her seferinde sor": yeni ekleme, bitirme, puan değişikliği veya ilk kez inceleme yazınca paylaşım kutusu (işaretli) çıkar.
+  // İnceleme sonradan düzenlenirse yeni gönderi gerekmez: akıştaki paylaşım kayda canlı bağlı.
+  const shareEligible = !readOnly && (!entry || (status === 'completed' && entry.status !== 'completed') ||
+    (rating != null && rating !== entry.rating) || (!entry.review?.trim() && review.trim() !== ''))
 
   function changeStatus(s: EntryStatus) {
     setStatus(s)
