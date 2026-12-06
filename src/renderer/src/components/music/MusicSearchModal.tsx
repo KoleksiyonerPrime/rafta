@@ -61,6 +61,10 @@ export default function MusicSearchModal({ onPick, onClose }: { onPick?: (t: Tra
         ) : items.map((x) => (
           <TrackRow key={`${x.s}:${x.id}`} track={x} actions={onPick ? (
             <button className="btn btn-primary px-3 py-1.5 text-xs" onClick={() => pick(x)}><Plus size={13} />{t('music.add')}</button>
+          ) : music.locked ? (
+            <button className="btn btn-primary px-3 py-1.5 text-xs" disabled={added.has(`${x.s}:${x.id}`)} onClick={() => { music.enqueue(x); markAdded(x) }}>
+              <ListPlus size={13} />{added.has(`${x.s}:${x.id}`) ? t('call.lt.suggestedShort') : t('call.lt.suggest')}
+            </button>
           ) : (
             <>
               <button className="btn btn-ghost px-3 py-1.5 text-xs" disabled={added.has(`${x.s}:${x.id}`)} onClick={() => { music.enqueue(x); markAdded(x) }} title={t('music.enqueue')}>

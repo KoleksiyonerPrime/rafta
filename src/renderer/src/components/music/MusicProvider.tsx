@@ -44,6 +44,11 @@ interface MusicState {
   /** Uzaktan gelen durumu uygula */
   applyRemote: (s: MusicSync) => void
   snapshot: () => MusicSync
+  /** Birlikte dinlemede DJ başkasıyken: denetimler kapalı, eklenenler öneri olarak gider */
+  locked: boolean
+  setLock: (lock: { onSuggest: (t: Track) => void } | null) => void
+  /** Biri konuşurken müziği kıs (1 = tam ses) */
+  setDuck: (factor: number) => void
 }
 
 const Ctx = createContext<MusicState | null>(null)
@@ -68,6 +73,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [ytMount, setYtMount] = useState<MusicState['ytMount']>(null)
   const [search, setSearch] = useState<{ onPick?: (t: Track) => void } | null>(null)
+  const [locked, setLocked] = useState(false)
+  const lockRef = useRef<{ onSuggest: (t: Track) => void } | null>(null)
+  const duckRef = useRef(1)
+  const volRef = useRef(volume)
+  volRef.current = volume
+  const expandedRef = useRef(expanded)
+  expandedRef.current = expanded
+  const effVol = () => Math.round(volRef.current * duckRef.current)
 
   const current = queue[index] ?? null
   const st = useRef({ queue, index, playing, position, current })
@@ -80,6 +93,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       if (typeof e.info.currentTime === 'number') setPosition(e.info.currentTime)
       if (typeof e.info.duration === 'number' && e.info.duration > 0) setDuration(e.info.duration)
       if (typeof e.info.playerState === 'number') onState(e.info.playerState)
+    } else if (e.type === 'ready') {
+      // Oynatıcı hazır: kayıtlı ses düzeyini uygula
+      setTimeout(() => bridgeRef.current?.command('setVolume', [effVol()]), 0)
     } else if (e.type === 'state') {
       onState(e.state)
     } else if (e.type === 'error') {
@@ -94,6 +110,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     else if (s === YT_STATE.PAUSED || s === YT_STATE.CUED) setPlaying(false)
     else if (s === YT_STATE.ENDED) { setPlaying(false); nextRef.current() }
   }
+  const bridgeRef = useRef<YTBridge | null>(null)
+  bridgeRef.current = bridge
   useEffect(() => () => bridge.destroy(), [bridge])
 
   // Kuyruğu sakla (uygulama yeniden açılınca kaldığı yerden; kendiliğinden çalmaz)
@@ -144,11 +162,13 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const prev = st.current.current
     setQueue(q); setIndex(i)
     const t = q[i] ?? null
-    if (!sameTrack(prev, t)) { startTrack(t, pos, s.playing); return }
+    // Küçültülmüşken YouTube çalmaz (kural); açınca bir sonraki eşitlemede devam eder
+    const play = s.playing && expandedRef.current
+    if (!sameTrack(prev, t)) { startTrack(t, pos, play); return }
     if (t?.s === 'yt') {
       if (Math.abs(st.current.position - pos) > 2.5) bridge.command('seekTo', [pos, true])
-      bridge.command(s.playing ? 'playVideo' : 'pauseVideo')
-      setPlaying(s.playing)
+      if (play !== st.current.playing) bridge.command(play ? 'playVideo' : 'pauseVideo')
+      setPlaying(play)
     }
   }, [bridge, startTrack])
 
@@ -157,6 +177,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const list = (Array.isArray(tracks) ? tracks : [tracks]).map(cleanTrack)
     if (!list.length) return
     const i = Math.max(0, Math.min(start, list.length - 1))
+    if (lockRef.current) { lockRef.current.onSuggest(list[i]); return }
     setQueue(list); setIndex(i); setExpanded(true)
     startTrack(list[i], 0, true)
     emitLocal({ queue: list, index: i, playing: list[i].s === 'yt', position: 0 })
@@ -164,6 +185,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const enqueue = useCallback((t: Track) => {
     const clean = cleanTrack(t)
+    if (lockRef.current) { lockRef.current.onSuggest(clean); return }
     const q = [...st.current.queue, clean].slice(-200)
     setQueue(q)
     if (!st.current.current) { setIndex(q.length - 1); startTrack(clean, 0, true) }
@@ -172,12 +194,13 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const jump = useCallback((i: number) => {
     const q = st.current.queue
-    if (i < 0 || i >= q.length) return
+    if (lockRef.current || i < 0 || i >= q.length) return
     setIndex(i); startTrack(q[i], 0, true)
     emitLocal({ index: i, playing: q[i].s === 'yt', position: 0 })
   }, [startTrack, emitLocal])
 
   const next = useCallback(() => {
+    if (lockRef.current) return
     const { queue: q, index: i } = st.current
     if (i < q.length - 1) jump(i + 1)
     else { setPlaying(false); bridge.command('pauseVideo'); emitLocal({ playing: false }) }
@@ -185,13 +208,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   nextRef.current = next
 
   const prev = useCallback(() => {
+    if (lockRef.current) return
     if (st.current.position > 5 && st.current.current?.s === 'yt') { bridge.command('seekTo', [0, true]); emitLocal({ position: 0 }); return }
     if (st.current.index > 0) jump(st.current.index - 1)
   }, [jump, bridge, emitLocal])
 
   const remove = useCallback((i: number) => {
     const { queue: q, index: cur } = st.current
-    if (i < 0 || i >= q.length) return
+    if (lockRef.current || i < 0 || i >= q.length) return
     const nq = q.filter((_, k) => k !== i)
     setQueue(nq)
     let ni = cur
@@ -202,13 +226,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [startTrack, emitLocal])
 
   const clear = useCallback(() => {
+    if (lockRef.current) return
     setQueue([]); setIndex(0); startTrack(null)
     emitLocal({ queue: [], index: 0, playing: false, position: 0 })
   }, [startTrack, emitLocal])
 
   const toggle = useCallback(() => {
     const c = st.current.current
-    if (!c || c.s !== 'yt') return
+    if (lockRef.current || !c || c.s !== 'yt') return
     if (!bridge.isAttached) { startTrack(c, st.current.position, true); emitLocal({ playing: true }); return }
     const willPlay = !st.current.playing
     bridge.command(willPlay ? 'playVideo' : 'pauseVideo')
@@ -217,17 +242,29 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [bridge, startTrack, emitLocal])
 
   const seek = useCallback((sec: number) => {
+    if (lockRef.current) return
     bridge.command('seekTo', [Math.max(0, sec), true]); setPosition(sec)
     emitLocal({ position: sec })
   }, [bridge, emitLocal])
 
   const setVolume = useCallback((v: number) => {
     const n = Math.max(0, Math.min(100, Math.round(v)))
-    setVolumeState(n); bridge.command('setVolume', [n])
+    setVolumeState(n); volRef.current = n; bridge.command('setVolume', [effVol()])
     try { localStorage.setItem('musicVolume', String(n)) } catch { /* yok say */ }
   }, [bridge])
   // Oynatıcı hazır olunca ses düzeyini uygula
-  useEffect(() => { if (ytMount) bridge.command('setVolume', [volume]) }, [ytMount, bridge]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ytMount) bridge.command('setVolume', [effVol()]) }, [ytMount, bridge]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setLock = useCallback((lock: { onSuggest: (t: Track) => void } | null) => {
+    lockRef.current = lock
+    setLocked(!!lock)
+  }, [])
+  const setDuck = useCallback((factor: number) => {
+    const f = Math.max(0, Math.min(1, factor))
+    if (Math.abs(f - duckRef.current) < 0.01) return
+    duckRef.current = f
+    bridge.command('setVolume', [effVol()])
+  }, [bridge]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // YouTube kuralı: oynatıcı görünür olmalı; küçültünce video durur
   const setExpandedSafe = useCallback((v: boolean) => {
@@ -259,7 +296,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     playNow, enqueue, remove, clear, jump, toggle, next, prev, seek, setVolume,
     setExpanded: setExpandedSafe,
     openSearch: (onPick) => setSearch({ onPick }),
-    onLocalChange, applyRemote, snapshot
+    onLocalChange, applyRemote, snapshot, locked, setLock, setDuck
   }
 
   return (

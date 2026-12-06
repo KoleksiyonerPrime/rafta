@@ -29,7 +29,7 @@ export interface Conversation {
   members: ChatMember[]
   last_message: {
     id: string; body: string | null; sender_id: string | null; created_at: string
-    deleted: boolean; work_title: string | null; has_post: boolean
+    deleted: boolean; work_title: string | null; has_post: boolean; call?: 'missed' | 'answered' | null
   } | null
   unread: number
 }
@@ -45,11 +45,13 @@ export interface Message {
   created_at: string
   edited_at: string | null
   deleted_at: string | null
+  call_id?: string | null
+  call?: { created_at: string; answered_at: string | null; ended_at: string | null; started_by: string } | null
   work?: Work | null
   reactions?: { user_id: string; emoji: MessageReaction }[]
 }
 
-const MESSAGE_SELECT = '*, work:works(*), reactions:message_reactions(user_id, emoji)'
+const MESSAGE_SELECT = '*, work:works(*), reactions:message_reactions(user_id, emoji), call:calls(created_at, answered_at, ended_at, started_by)'
 
 async function myId(): Promise<string> {
   const { data } = await supabase.auth.getSession()

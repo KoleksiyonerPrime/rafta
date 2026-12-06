@@ -23,7 +23,7 @@ export default function ConversationList() {
     const m = c.last_message
     if (!m) return c.kind === 'room' ? t('chat.roomMembers', { count: c.member_count }) : ''
     const who = m.sender_id === me ? `${t('chat.you')}: ` : c.kind !== 'direct' ? `${c.members.find((x) => x.id === m.sender_id)?.display_name ?? '?'}: ` : ''
-    const text = m.deleted ? t('chat.unsent') : m.body ?? (m.work_title ? t('chat.sharedWork', { title: m.work_title }) : m.has_post ? t('chat.sharedPost') : '')
+    const text = m.deleted ? t('chat.unsent') : m.call ? (m.call === 'missed' ? `📞 ${t('call.log.missedShort')}` : `📞 ${t('call.log.answeredShort')}`) : m.body ?? (m.work_title ? t('chat.sharedWork', { title: m.work_title }) : m.has_post ? t('chat.sharedPost') : '')
     return who + text
   }
 

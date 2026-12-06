@@ -181,8 +181,10 @@ function Shell() {
       <PointsToast />
       <AchievementCelebration />
       <UpdateBanner />
-      <MusicDock extra={call.call && call.listenTogether ? (
-        <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent"><Headphones size={11} />{t('call.together')}</span>
+      <MusicDock extra={call.call && call.session && call.listening ? (
+        <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
+          <Headphones size={11} />{call.session.host === profile?.id ? t('call.lt.dj') : t('call.together')}
+        </span>
       ) : undefined} />
       <CallOverlay />
     </div>

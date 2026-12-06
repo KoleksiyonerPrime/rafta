@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { checkAchievements } from '../../lib/achievements'
 import { isBlockedLocally } from '../../lib/safety'
 import {
-  conversationDisplay, joinPresence, myConversations, subscribeAllMessages, subscribeMemberships,
+  conversationDisplay, getMessage, joinPresence, myConversations, subscribeAllMessages, subscribeMemberships,
   type Conversation, type Message
 } from '../../lib/chat'
 
@@ -56,6 +56,17 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if (active.current === m.conversation_id && document.hasFocus()) return
       const sender = conv.members.find((x) => x.id === m.sender_id)
       const { title } = conversationDisplay(conv, profile.id)
+      // Arama kaydı: cevaplanan aramalar için bildirim yok
+      if (m.call_id && m.sender_id) {
+        const k = conv.kind
+        if (k !== 'direct') return
+        const sender0 = conv.members.find((x) => x.id === m.sender_id)
+        getMessage(m.id).then((full) => {
+          if (!full?.call || full.call.answered_at) return
+          window.desktop?.notifyMessage({ title: sender0?.display_name ?? t('chat.newMessage'), body: `📞 ${t('call.log.missed')}`, conversationId: conv.id })
+        }).catch(() => {})
+        return
+      }
       const text = m.body ?? (m.work_id ? '📖' : m.post_id ? t('chat.sharedPost') : '')
       window.desktop?.notifyMessage({
         title: conv.kind === 'group' ? title : sender?.display_name ?? t('chat.newMessage'),

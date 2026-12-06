@@ -11,6 +11,7 @@ import { saveAppearance, THEMES, type Scale, type ThemeId } from '../lib/theme'
 import { discordAvailable, isDiscordEnabled, setDiscordEnabled } from '../lib/discord'
 import { setShowCommunityCovers, useCoverPrefs } from '../lib/coverPrefs'
 import { NowPlayingSection, PeopleSafetySection } from '../components/safety/SafetySettings'
+import AudioSettings from '../components/call/AudioSettings'
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -83,6 +84,11 @@ export default function SettingsPage() {
         </select>
       </section>
 
+      <section className="card mb-6">
+        <h2 className="font-semibold">{t('audio.title')}</h2>
+        <p className="mb-2 mt-1 text-sm text-muted">{t('audio.settingsHint')}</p>
+        <AudioSettings />
+      </section>
       <DiscordSection />
       <NowPlayingSection />
       <CommunityCoverSection />

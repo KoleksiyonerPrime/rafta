@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CornerUpLeft, Flag, Pencil, SmilePlus, Undo2 } from 'lucide-react'
+import { CornerUpLeft, Flag, Pencil, Phone, PhoneMissed, SmilePlus, Undo2 } from 'lucide-react'
 import ReportModal from '../safety/ReportModal'
 import { useBlockedIds } from '../../lib/safety'
 import Avatar from '../Avatar'
@@ -51,6 +51,23 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
   )
   const myReaction = m.reactions?.find((r) => r.user_id === myId)?.emoji ?? null
   const time = new Date(m.created_at).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
+
+  // Arama kaydı: ortada küçük bir satır
+  if (m.call_id) {
+    const k = m.call
+    const answered = !!k?.answered_at
+    const mins = k?.answered_at && k.ended_at ? Math.max(1, Math.round((new Date(k.ended_at).getTime() - new Date(k.answered_at).getTime()) / 60000)) : 0
+    return (
+      <div className="my-3 flex justify-center">
+        <div className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs ${answered ? 'border-line bg-panel-2/60 text-muted' : 'border-red-400/25 bg-red-500/[.07] text-red-200'}`}
+          title={fullDate(m.created_at, i18n.language)}>
+          {answered ? <Phone size={13} className="text-emerald-300" /> : <PhoneMissed size={13} />}
+          <span>{answered ? t('call.log.answered', { count: mins }) : mine ? t('call.log.noAnswer') : t('call.log.missed')}</span>
+          <span className="opacity-70">· {time}</span>
+        </div>
+      </div>
+    )
+  }
 
   if (hidden) {
     return (
