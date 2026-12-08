@@ -1519,7 +1519,10 @@
       "inviteBody": "{{name}} invites you to listen together",
       "inviteHint": "Once you join, the DJ controls the music; you can suggest tracks. Leave anytime.",
       "othersListening": "Listening together with {{name}}",
-      "ended": "Listening together has ended"
+      "ended": "Listening together has ended",
+      "nothingPlaying": "Nothing is playing",
+      "replay": "Play again",
+      "pick": "Pick a song"
     },
     "calling": "Calling…",
     "busyIncoming": "Calling while you're in a call",

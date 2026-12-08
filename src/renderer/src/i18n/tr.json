@@ -1519,7 +1519,10 @@
       "inviteBody": "{{name}} seni birlikte dinlemeye çağırıyor",
       "inviteHint": "Katılınca müziği DJ yönetir; sen sıraya parça önerebilirsin. İstediğin zaman ayrılabilirsin.",
       "othersListening": "{{name}} ile birlikte dinleniyor",
-      "ended": "Birlikte dinleme bitti"
+      "ended": "Birlikte dinleme bitti",
+      "nothingPlaying": "Şu an şarkı çalmıyor",
+      "replay": "Tekrar çal",
+      "pick": "Şarkı seç"
     },
     "calling": "Aranıyor…",
     "busyIncoming": "Sen aramadayken arıyor",

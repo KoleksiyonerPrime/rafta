@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Crown, GripVertical, Headphones, ListPlus, Loader2, LogOut, Maximize2, Mic, MicOff, Minus, Phone, PhoneIncoming, PhoneOff, Play, Settings2, Square, X } from 'lucide-react'
+import { Crown, GripVertical, Headphones, ListPlus, Loader2, LogOut, Maximize2, Mic, MicOff, Minus, Music2, Phone, PhoneIncoming, PhoneOff, Play, Settings2, Square, X } from 'lucide-react'
 import AudioSettings from './AudioSettings'
 import { keyLabel, useAudioPrefs } from '../../lib/audioPrefs'
 import { useMusic } from '../music/MusicProvider'
@@ -180,6 +180,9 @@ export function CallOverlay() {
   const dock = useCallDock()
   useEffect(() => { if (!call.call) setPanel(null) }, [call.call])
   useEffect(() => { if (dock.pos.min) setPanel(null) }, [dock.pos.min])
+  // DJ çaları kapatırsa son sırayı hatırla: "Tekrar çal" ile kaldığı yerden sürer
+  const lastQueue = useRef<{ queue: typeof music.queue; index: number } | null>(null)
+  useEffect(() => { if (music.queue.length) lastQueue.current = { queue: music.queue, index: music.index } }, [music.queue, music.index])
   if (!profile) return null
 
   const convOf = (id: string | undefined) => conversations?.find((c) => c.id === id)
@@ -357,6 +360,7 @@ export function CallOverlay() {
                   <Headphones size={15} className="text-accent" /><span className="flex-1">{t('call.lt.start')}</span>
                 </button>
               ) : amHost ? (
+                <>
                 <div className="flex items-center gap-2 px-1.5 text-xs">
                   <Crown size={14} className="text-amber-300" />
                   <span className="flex-1">{t('call.lt.youAreDjShort', { count: session.listeners.length - 1 })}</span>
@@ -365,6 +369,18 @@ export function CallOverlay() {
                   )}
                   <button onClick={call.endListening} className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted hover:bg-line/50 hover:text-red-300"><Square size={11} />{t('call.lt.end')}</button>
                 </div>
+                {!music.current && (
+                  <div className="mt-1.5 flex items-center gap-1.5 border-t border-line/50 px-1.5 pt-1.5 text-xs">
+                    <Music2 size={13} className="text-muted" />
+                    <span className="min-w-0 flex-1 truncate text-muted">{t('call.lt.nothingPlaying')}</span>
+                    {lastQueue.current && (
+                      <button onClick={() => { const l = lastQueue.current; if (l) music.playNow(l.queue, l.index) }}
+                        className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted hover:bg-line/50 hover:text-text"><Play size={11} />{t('call.lt.replay')}</button>
+                    )}
+                    <button onClick={() => music.openSearch()} className="flex items-center gap-1 rounded-md bg-accent/15 px-2 py-0.5 font-medium text-accent"><ListPlus size={12} />{t('call.lt.pick')}</button>
+                  </div>
+                )}
+                </>
               ) : call.listening ? (
                 <div className="flex items-center gap-2 px-1.5 text-xs">
                   <Headphones size={14} className="text-accent" />
