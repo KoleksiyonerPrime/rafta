@@ -5,6 +5,7 @@ import { MessagesSquare } from 'lucide-react'
 import ConversationList from '../components/chat/ConversationList'
 import ConversationView from '../components/chat/ConversationView'
 import { useChat } from '../components/chat/ChatProvider'
+import { useIsPhone } from '../lib/useIsPhone'
 
 export default function ChatPage() {
   const { t } = useTranslation()
@@ -18,9 +19,13 @@ export default function ChatPage() {
     if (id && conversations && !current && !tried.current.has(id)) { tried.current.add(id); refresh() }
   }, [id, conversations, current, refresh])
 
+  // Telefonda tek sütun: liste ya da açık sohbet
+  const phone = useIsPhone()
+  if (phone && !id) return <div className="flex h-full"><ConversationList /></div>
+
   return (
     <div className="flex h-full">
-      <ConversationList />
+      {!phone && <ConversationList />}
       {current ? (
         <ConversationView key={current.id} conversation={current} />
       ) : (

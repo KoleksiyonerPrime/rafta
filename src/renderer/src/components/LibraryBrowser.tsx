@@ -1,3 +1,4 @@
+import { useIsPhone } from '../lib/useIsPhone'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Globe, Heart, LayoutGrid, List, Lock, Plus, Search, Trash2 } from 'lucide-react'
@@ -24,12 +25,15 @@ const sorters: Record<Sort, (a: LibraryItem, b: LibraryItem) => number> = {
   finished: (a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? '')
 }
 
-export default function LibraryBrowser({ userId, ownerName, editable, layout = 'page' }: {
+export default function LibraryBrowser({ userId, ownerName, editable, layout: layoutProp = 'page' }: {
   userId: string
   ownerName: string
   editable: boolean
   layout?: 'page' | 'embedded'
 }) {
+  // Telefonda raf paneli yerine açılır liste
+  const phone = useIsPhone()
+  const layout = phone ? 'embedded' : layoutProp
   const { t } = useTranslation()
   const { openWork, viewEntry, openSearch } = useLibraryActions()
   const [items, setItems] = useState<LibraryItem[] | null>(null)
@@ -124,10 +128,10 @@ export default function LibraryBrowser({ userId, ownerName, editable, layout = '
       <div className="min-w-0 flex-1">
         {/* Tür sekmeleri */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 rounded-xl bg-panel p-1">
+          <div className="flex gap-1 rounded-xl bg-panel p-1 max-md:w-full max-md:overflow-x-auto">
             {(['all', ...WORK_TYPES] as const).map((wt) => (
               <button key={wt} onClick={() => { setType(wt); setStatus(null) }}
-                className={`rounded-lg px-3 py-1.5 text-sm transition ${type === wt ? 'bg-panel-2 text-text' : 'text-muted hover:text-text'}`}>
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-sm transition max-md:flex-1 max-md:px-2 ${type === wt ? 'bg-panel-2 text-text' : 'text-muted hover:text-text'}`}>
                 {wt === 'all' ? t('library.all') : t(`type.${wt}`)} <span className="text-xs text-muted">{typeCount(wt)}</span>
               </button>
             ))}
@@ -138,9 +142,9 @@ export default function LibraryBrowser({ userId, ownerName, editable, layout = '
               {shelves.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.work_ids.length})</option>)}
             </select>
           )}
-          <div className="relative ml-auto">
+          <div className="relative ml-auto max-md:order-last max-md:ml-0 max-md:w-full">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input className="input bidi w-52 py-1.5 pl-8" placeholder={t('library.searchMine')} value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input bidi w-52 py-1.5 pl-8 max-md:w-full" placeholder={t('library.searchMine')} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <select className="input w-auto py-1.5" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             {(Object.keys(sorters) as Sort[]).map((s) => <option key={s} value={s}>{t(`library.sort.${s}`)}</option>)}
@@ -182,7 +186,7 @@ export default function LibraryBrowser({ userId, ownerName, editable, layout = '
             ) : <p className="text-sm text-muted">{t('library.emptyFilter')}</p>}
           </div>
         ) : view === 'grid' ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-5 gap-y-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-5 gap-y-6 max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-4">
             {filtered.map((item) => <GridCard key={item.id} item={item} onClick={() => open(item)} />)}
           </div>
         ) : (

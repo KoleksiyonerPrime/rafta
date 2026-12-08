@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Download, RefreshCw } from 'lucide-react'
 import { APP_NAME } from '../config'
+import { isNative } from '../lib/platform'
+import NativeUpdateGate from './NativeUpdateGate'
 
 /**
  * Güncellemeler zorunlu: açılışta yeni sürüm denetlenir ve varsa uygulama açılmadan kurulur (giriş ekranı dahil).
  * Uygulama açıkken yeni sürüm gelirse ekran kilitlenir, iner ve kendiliğinden yeniden başlar.
  */
 export default function UpdateGate({ children }: { children: React.ReactNode }) {
+  if (isNative) return <NativeUpdateGate>{children}</NativeUpdateGate>
+  return <DesktopUpdateGate>{children}</DesktopUpdateGate>
+}
+
+function DesktopUpdateGate({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
   const bridge = typeof window !== 'undefined' ? window.desktop : undefined
   const [st, setSt] = useState<UpdateStatus | null>(bridge?.updateStatus ? null : { state: 'none', startup: false })

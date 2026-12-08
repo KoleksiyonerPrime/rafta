@@ -20,3 +20,28 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Android derlemesi bozulmasın: imzasız deneme APK'sı (yayınlanmaz)
+  android:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Deneme APK'sı derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace > "$RUNNER_TEMP/gradle.log" 2>&1 || {
+            tail -c 3500 "$RUNNER_TEMP/gradle.log" | tr '\n' ' ' | sed 's/^/::error::Gradle: /'; echo; exit 1; }
+          ls -la app/build/outputs/apk/debug/

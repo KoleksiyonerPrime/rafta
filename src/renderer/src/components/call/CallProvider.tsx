@@ -13,6 +13,7 @@ import { applySink, MicPipeline } from '../../lib/micPipeline'
 import { cleanTrack, type Track } from '../../lib/music'
 import { useChat } from '../chat/ChatProvider'
 import { useMusic, type MusicSync } from '../music/MusicProvider'
+import { callsSupported } from '../../lib/platform'
 
 /** Bir karşı taraf bağlantısı */
 interface Peer {
@@ -194,6 +195,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       const ac: ActiveCall = { ...row, participants: [row.started_by] }
       setOngoing((m) => new Map(m).set(row.conversation_id, ac))
       if (row.started_by === me || isBlockedLocally(row.started_by)) return
+      if (!callsSupported) return // telefonda sesli arama yok: çalmaz, meşgul de göstermez
       const conv = convRef.current?.find((c) => c.id === row.conversation_id)
       if (!conv || conv.my_status !== 'active') return
       // Sunucu karar verir: birebirde her zaman, grupta yalnızca arayanla karşılıklı takipleşiyorsam

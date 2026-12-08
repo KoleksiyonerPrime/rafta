@@ -1,5 +1,7 @@
-# Yayın: package.json'daki sürüm henüz yayınlanmadıysa Windows kurulum dosyasını derler ve
+# Yayın: package.json'daki sürüm henüz yayınlanmadıysa Windows kurulum dosyasını ve Android APK'sını derler,
 # GitHub Releases'a yükler (etiketi de oluşturur). Kurulu Rafta uygulamaları yeni sürümü buradan indirir.
+# Android APK'sı için iki gizli değişken gerekir: ANDROID_KEYSTORE_BASE64 ve ANDROID_KEYSTORE_PASSWORD
+# (yoksa APK atlanır, Windows yayını yine çıkar).
 # Tetikleyiciler: main'e gönderim (sürüm yükseltilmişse), "v*" etiketi veya Actions > Release > Run workflow.
 name: Release
 on:
@@ -21,6 +23,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       release: ${{ steps.v.outputs.release }}
+      android: ${{ steps.v.outputs.android }}
     steps:
       - uses: actions/checkout@v4
       - id: v
@@ -28,10 +31,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          HAS_ANDROID_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          # Yayınlanmış ve içinde .exe + latest.yml (otomatik güncelleme) varsa tamamdır
+          echo "android=$HAS_ANDROID_KEY" >> "$GITHUB_OUTPUT"
+          # Yayınlanmış ve içinde .exe + latest.yml (otomatik güncelleme) varsa tamamdır.
+          # (APK yeni sürümlerle birlikte çıkar; yayınlanmış bir sürüm sırf APK için yeniden derlenmez.)
           DONE=$(gh release view "v$VERSION" --json isDraft,assets \
                    -q '(.isDraft | not) and ([.assets[].name] | any(endswith(".exe"))) and ([.assets[].name] | index("latest.yml") != null)' 2>/dev/null || echo false)
           if [ "$DONE" = "true" ]; then
@@ -58,8 +64,25 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  windows:
+  draft:
     needs: [check, test]
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Taslak sürümü hazırla (v${{ needs.check.outputs.version }})
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          # Yarım kalmış bir yayın varsa temizle (etiket kalır), sonra boş bir taslak aç.
+          # Dosyalar taslağa yüklenir; böylece aynı anda birden çok yükleme sürümü oluşturmaya çalışmaz.
+          if gh release view "v$VERSION" >/dev/null 2>&1; then gh release delete "v$VERSION" --yes; fi
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Rafta $VERSION" \
+            --notes "Rafta $VERSION. Windows: Rafta-Setup-$VERSION.exe. Android: Rafta-$VERSION.apk (telefonda indirip kurun). Kurulu uygulamalar yeni sürümü kendiliğinden bulur."
+
+  windows:
+    needs: [check, draft]
     if: needs.check.outputs.release == 'true'
     runs-on: windows-latest
     steps:
@@ -107,23 +130,78 @@ jobs:
           elif [ -n "$gb" ]; then
             echo "::warning::VITE_GOOGLE_BOOKS_API_KEY geçersiz, kullanılmıyor (kitap araması anahtarsız da çalışır)."
           fi
-      - name: Taslak sürümü hazırla (v${{ needs.check.outputs.version }})
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.check.outputs.version }}
-        run: |
-          # Yarım kalmış bir yayın varsa temizle (etiket kalır), sonra boş bir taslak aç.
-          # Dosyalar taslağa yüklenir; böylece aynı anda birden çok yükleme sürümü oluşturmaya çalışmaz.
-          if gh release view "v$VERSION" >/dev/null 2>&1; then gh release delete "v$VERSION" --yes; fi
-          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Rafta $VERSION" \
-            --notes "Windows için Rafta $VERSION. Kurmak için Rafta-Setup-$VERSION.exe dosyasını indirin; kurulu uygulamalar kendiliğinden güncellenir."
       - name: Derle ve yükle
         run: npm run release
         env:
           # Supabase değerleri .env.production'dan; TMDB / Google Books bir önceki adımdan
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  android:
+    needs: [check, draft]
+    if: needs.check.outputs.release == 'true' && needs.check.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: İmza anahtarını hazırla
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$KS" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/rafta.jks"
+          pw="$(printf '%s' "$KS_PW" | tr -d '[:space:]')"
+          echo "::add-mask::$pw"
+          {
+            echo "RAFTA_KEYSTORE=$RUNNER_TEMP/rafta.jks"
+            echo "RAFTA_KEYSTORE_PASSWORD=$pw"
+            echo "RAFTA_KEY_PASSWORD=$pw"
+            echo "RAFTA_KEY_ALIAS=rafta"
+          } >> "$GITHUB_ENV"
+          if ! keytool -list -keystore "$RUNNER_TEMP/rafta.jks" -storepass "$pw" >/dev/null 2>&1; then
+            echo "::error::Android imza anahtarı açılamadı: ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD değerlerini kontrol edin."
+            exit 1
+          fi
+      - name: Arayüzü derle ve Android projesine kopyala
+        run: npm run android:sync
+      - name: APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace > "$RUNNER_TEMP/gradle.log" 2>&1 || {
+            tail -c 3500 "$RUNNER_TEMP/gradle.log" | tr '\n' ' ' | sed 's/^/::error::Gradle: /'; echo; exit 1; }
+      - name: İmzayı doğrula ve sürüme yükle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::İmzalı APK oluşmadı (app-release.apk yok)."; ls -R android/app/build/outputs/apk || true; exit 1; }
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK" | grep -i "CN=Rafta" || { echo "::error::APK Rafta anahtarıyla imzalanmamış."; exit 1; }
+          cp "$APK" "Rafta-$VERSION.apk"
+          gh release upload "v$VERSION" "Rafta-$VERSION.apk" --clobber
+
+  publish:
+    needs: [check, windows, android]
+    # Android başarısız olsa da Windows yayını çıkar (masaüstü güncellemesi gecikmesin)
+    if: always() && needs.check.outputs.release == 'true' && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Android durumu
+        if: needs.android.result != 'success'
+        run: |
+          echo "::warning::Bu sürümde Android APK yok (durum: ${{ needs.android.result }})."
       - name: Yayınla
         shell: bash
         env:

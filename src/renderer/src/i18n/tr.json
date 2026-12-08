@@ -14,7 +14,8 @@
     "groupYou": "Sen",
     "stories": "Hikâyeler",
     "write": "Yazı Masası",
-    "music": "Müzik"
+    "music": "Müzik",
+    "menu": "Menü"
   },
   "status": {
     "book": {
@@ -746,7 +747,11 @@
     "restarting": "Kuruluyor, Rafta yeniden açılacak…",
     "restartNow": "Şimdi yeniden başlat",
     "requiredStartup": "Yeni sürüm kurulmadan Rafta açılmaz; böylece herkes aynı sürümü kullanır.",
-    "requiredRunning": "Yeni sürüm çıktı. Rafta eski sürümle düzgün çalışmayabileceği için güncellenip kendiliğinden yeniden açılacak."
+    "requiredRunning": "Yeni sürüm çıktı. Rafta eski sürümle düzgün çalışmayabileceği için güncellenip kendiliğinden yeniden açılacak.",
+    "androidTitle": "Rafta {{version}} çıktı",
+    "androidBody": "Yeni sürümü kurmadan devam edilemiyor; böylece herkes aynı sürümü kullanır.",
+    "androidDownload": "İndir ve kur",
+    "androidHint": "İndirme bitince dosyaya dokun. İstenirse tarayıcına \"Bilinmeyen uygulamaları yükle\" iznini ver; uygulama verilerin silinmez."
   },
   "points": {
     "balance": "{{count}} puan",

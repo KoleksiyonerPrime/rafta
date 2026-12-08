@@ -21,6 +21,9 @@ import { MusicProvider, useMusic } from './music/MusicProvider'
 import MusicDock from './music/MusicDock'
 import { CallProvider, useCall } from './call/CallProvider'
 import { CallOverlay } from './call/CallUI'
+import PhoneShell from './PhoneShell'
+import { useIsPhone } from '../lib/useIsPhone'
+import { callsSupported } from '../lib/platform'
 
 const groups = [
   {
@@ -85,6 +88,37 @@ function Shell() {
     // Dil tercihi hesaba da kaydedilir, başka bilgisayarda da aynı dil açılır
     if (profile && profile.locale !== lng) updateProfile(profile.id, { locale: lng }).catch(() => {})
   }
+
+  const phone = useIsPhone()
+  const page = (
+    <>
+      {wallpaper && (
+        <div className={`pointer-events-none fixed inset-y-0 right-0 ${phone ? 'left-0' : 'left-60'}`}>
+          <WallpaperArt id={wallpaper} />
+          <div className="absolute inset-0" style={{ background: 'color-mix(in srgb, var(--color-bg) 62%, transparent)' }} />
+        </div>
+      )}
+      <WallpaperOverrideContext.Provider value={setOverride}>
+        <div key={section} className="page-in relative h-full">
+          <Outlet />
+        </div>
+      </WallpaperOverrideContext.Provider>
+    </>
+  )
+  const overlays = (
+    <>
+      <PointsToast />
+      <AchievementCelebration />
+      <MusicDock extra={call.call && call.session && call.listening ? (
+        <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
+          <Headphones size={11} />{call.session.host === profile?.id ? t('call.lt.dj') : t('call.together')}
+        </span>
+      ) : undefined} />
+      {callsSupported && <CallOverlay />}
+    </>
+  )
+
+  if (phone) return <PhoneShell overlays={overlays} setLang={setLang}>{page}</PhoneShell>
 
   return (
     <div className="flex h-full">
@@ -165,26 +199,9 @@ function Shell() {
         </div>
       </aside>
       <main className="app-canvas relative min-w-0 flex-1 overflow-y-auto">
-        {wallpaper && (
-          <div className="pointer-events-none fixed inset-y-0 left-60 right-0">
-            <WallpaperArt id={wallpaper} />
-            <div className="absolute inset-0" style={{ background: 'color-mix(in srgb, var(--color-bg) 62%, transparent)' }} />
-          </div>
-        )}
-        <WallpaperOverrideContext.Provider value={setOverride}>
-          <div key={section} className="page-in relative h-full">
-            <Outlet />
-          </div>
-        </WallpaperOverrideContext.Provider>
+        {page}
       </main>
-      <PointsToast />
-      <AchievementCelebration />
-      <MusicDock extra={call.call && call.session && call.listening ? (
-        <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
-          <Headphones size={11} />{call.session.host === profile?.id ? t('call.lt.dj') : t('call.together')}
-        </span>
-      ) : undefined} />
-      <CallOverlay />
+      {overlays}
     </div>
   )
 }

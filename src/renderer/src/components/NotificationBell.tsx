@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Bell, CheckCheck } from 'lucide-react'
+import { Bell, CheckCheck, X } from 'lucide-react'
 import Avatar from './Avatar'
 import { navItemClass } from './navItemClass'
 import { answerFollowRequest } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { getNotification, getNotifications, markAllRead, markNotificationRead, NOTIFICATIONS_READ, subscribeNotifications, unreadCount, type AppNotification } from '../lib/feed'
 import { timeAgo } from '../lib/time'
+import { pushBack } from '../lib/backStack'
 
 const snippet = (n: AppNotification) => n.writing?.title ?? n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
 
@@ -19,7 +21,8 @@ function notificationPath(n: AppNotification): string {
   return `/u/${n.actor.username}`
 }
 
-export default function NotificationBell() {
+/** compact: telefonda üst çubukta yalnızca simge; panel tam ekran açılır */
+export default function NotificationBell({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation()
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -67,6 +70,9 @@ export default function NotificationBell() {
   }, [profile, refreshCount, open, loadAndMark, t])
 
   useEffect(() => { if (open) loadAndMark() }, [open, loadAndMark])
+  useEffect(() => (open ? pushBack(() => setOpen(false)) : undefined), [open]) // Android geri tuşu
+  const path = useLocation().pathname
+  useEffect(() => { setOpen(false) }, [path])
 
   function go(n: AppNotification) {
     setOpen(false)
@@ -84,25 +90,30 @@ export default function NotificationBell() {
 
   return (
     <>
-      <button onClick={() => setOpen((o) => !o)}
-        className={navItemClass(open)}>
+      <button onClick={() => setOpen((o) => !o)} aria-label={t('nav.notifications')}
+        className={compact ? 'grid h-9 w-9 place-items-center rounded-full text-muted active:bg-panel-2' : navItemClass(open)}>
         <span className="relative">
-          <Bell size={17} strokeWidth={1.9} />
+          <Bell size={compact ? 19 : 17} strokeWidth={1.9} />
           {count > 0 && (
             <span className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
               {count > 99 ? '99+' : count}
             </span>
           )}
         </span>
-        {t('nav.notifications')}
+        {!compact && t('nav.notifications')}
       </button>
 
-      {open && (
+      {/* Üst çubuğun bulanık arka planı içinde kalmasın: panel doğrudan sayfaya çizilir */}
+      {open && createPortal(
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="modal-panel fixed bottom-4 left-[248px] top-4 z-50 flex w-[400px] flex-col overflow-hidden rounded-[1.5rem] border border-line/70 bg-panel" style={{ boxShadow: 'var(--shadow-lift)' }}>
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <h2 className="font-display text-lg font-semibold">{t('notifications.title')}</h2>
+          <div className={compact
+            ? 'modal-panel fixed inset-0 z-50 flex flex-col overflow-hidden bg-panel'
+            : 'modal-panel fixed bottom-4 left-[248px] top-4 z-50 flex w-[400px] flex-col overflow-hidden rounded-[1.5rem] border border-line/70 bg-panel'}
+            style={compact ? { paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' } : { boxShadow: 'var(--shadow-lift)' }}>
+            <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
+              {compact && <button onClick={() => setOpen(false)} aria-label="×" className="-ml-2 rounded-full p-1.5 text-muted"><X size={20} /></button>}
+              <h2 className="flex-1 font-display text-lg font-semibold">{t('notifications.title')}</h2>
               <button onClick={() => markAllRead().then(() => { setCount(0); setItems((cur) => cur?.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })) ?? null) })}
                 className="flex items-center gap-1 text-xs text-muted hover:text-text"><CheckCheck size={14} />{t('notifications.markAll')}</button>
             </div>
@@ -142,7 +153,8 @@ export default function NotificationBell() {
               ))}
             </div>
           </div>
-        </>
+        </>,
+        document.body
       )}
     </>
   )

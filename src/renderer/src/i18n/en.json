@@ -14,7 +14,8 @@
     "groupYou": "You",
     "stories": "Stories",
     "write": "Writing Desk",
-    "music": "Music"
+    "music": "Music",
+    "menu": "Menu"
   },
   "status": {
     "book": {
@@ -746,7 +747,11 @@
     "restarting": "Installing, Rafta will reopen…",
     "restartNow": "Restart now",
     "requiredStartup": "Rafta opens after the new version is installed, so everyone stays on the same version.",
-    "requiredRunning": "A new version is out. Since Rafta may not work properly on the old one, it will update and reopen by itself."
+    "requiredRunning": "A new version is out. Since Rafta may not work properly on the old one, it will update and reopen by itself.",
+    "androidTitle": "Rafta {{version}} is out",
+    "androidBody": "Install the new version to continue, so everyone uses the same version.",
+    "androidDownload": "Download and install",
+    "androidHint": "When the download finishes, tap the file. If asked, allow your browser to \"Install unknown apps\"; your data stays."
   },
   "points": {
     "balance": "{{count}} points",

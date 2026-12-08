@@ -28,7 +28,7 @@ export default function ConversationList() {
   }
 
   return (
-    <div className="flex h-full w-80 shrink-0 flex-col border-r border-line bg-panel/50">
+    <div className="flex h-full w-80 shrink-0 flex-col border-r border-line bg-panel/50 max-md:w-full max-md:border-r-0 max-md:bg-transparent">
       <div className="flex items-center justify-between px-4 pb-3 pt-5">
         <h1 className="text-xl font-semibold">{t('chat.title')}</h1>
         <button onClick={() => setCreating(true)} className="btn btn-primary px-3 py-1.5 text-xs"><Plus size={14} />{t('chat.new')}</button>

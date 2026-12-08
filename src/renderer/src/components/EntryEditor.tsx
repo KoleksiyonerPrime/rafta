@@ -17,6 +17,7 @@ import { sourceUrl } from '../lib/external'
 import { LANGUAGES, languageName } from '../lib/languages'
 import { createShelf, deleteEntry, saveEntry, setWorkShelves, shareToFeed } from '../lib/library'
 import { ENTRY_STATUSES, type EntryStatus, type LibraryEntry, type Shelf, type Work } from '../lib/types'
+import { openExternal } from '../lib/native'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -161,7 +162,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
           </div>
           {work.description && <p className="bidi line-clamp-[8] text-xs leading-relaxed text-muted">{work.description}</p>}
           {link && (
-            <button type="button" onClick={() => (window.desktop ? window.desktop.openExternal(link) : window.open(link, '_blank'))}
+            <button type="button" onClick={() => openExternal(link)}
               className="flex items-center gap-1.5 self-start text-xs text-accent hover:underline">
               <ExternalLink size={12} />{t('entry.openSource')}
             </button>

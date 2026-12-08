@@ -5,6 +5,7 @@ import { supabase } from './supabase'
 import { getProfileById, updateProfile } from './api'
 import { applyAppearance } from './theme'
 import type { Profile } from './types'
+import { onNativeAuthUrl } from './native'
 
 interface AuthState {
   session: Session | null
@@ -56,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onUrl = (u: string) => handleCallbackUrl(u).then(setCallbackError).catch((e) => setCallbackError(String(e)))
     window.desktop?.takePendingAuthUrl().then((u) => { if (u) onUrl(u) })
     const off = window.desktop?.onAuthCallback(onUrl)
-    return () => { sub.subscription.unsubscribe(); off?.() }
+    const offNative = onNativeAuthUrl(onUrl) // Android
+    return () => { sub.subscription.unsubscribe(); off?.(); offNative() }
   }, [])
 
   const userId = session?.user.id

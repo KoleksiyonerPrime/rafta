@@ -1,11 +1,12 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Bell, BellOff, BookPlus, CheckCheck, Hash, Loader2, LogOut, Pencil, Send, Settings, X } from 'lucide-react'
+import { ArrowLeft, Bell, BellOff, BookPlus, CheckCheck, Hash, Loader2, LogOut, Pencil, Send, Settings, X } from 'lucide-react'
 import ChatAvatar from './ChatAvatar'
 import MessageBubble from './MessageBubble'
 import GroupSettingsModal from './GroupSettingsModal'
 import { CallButton } from '../call/CallUI'
+import { callsSupported } from '../../lib/platform'
 import { dmBlocked, unblockUser, useBlockedIds } from '../../lib/safety'
 import { useChat } from './ChatProvider'
 import MentionInput, { type MentionInputHandle } from '../MentionInput'
@@ -245,7 +246,9 @@ export default function ConversationView({ conversation: c }: { conversation: Co
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {/* Başlık */}
-      <header className="flex items-center gap-3 border-b border-line px-5 py-3">
+      <header className="flex items-center gap-3 border-b border-line px-5 py-3 max-md:px-3 max-md:pt-[calc(var(--safe-top)+12px)]">
+        {/* Telefonda sohbet listesine dönüş */}
+        <Link to="/chat" aria-label={t('chat.title')} className="-ml-1 rounded-full p-1.5 text-muted md:hidden"><ArrowLeft size={20} /></Link>
         <ChatAvatar c={c} myId={me.id} online={online} size="sm" />
         <div className="min-w-0 flex-1">
           {c.kind === 'direct' && other ? (
@@ -256,7 +259,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
           ) : <div className="truncate font-semibold"><bdi>{title}</bdi></div>}
           <div className={`truncate text-xs ${typingNames.length ? 'text-accent-2' : 'text-muted'}`}>{subtitle}</div>
         </div>
-        {!isRequest && !blockedDm && <CallButton c={c} />}
+        {callsSupported && !isRequest && !blockedDm && <CallButton c={c} />}
         {!isRequest && (
           <button title={c.muted ? t('chat.unmute') : t('chat.mute')} onClick={() => setMuted(c.id, !c.muted).then(refresh)}
             className="rounded-lg p-2 text-muted hover:bg-panel-2 hover:text-text">{c.muted ? <BellOff size={17} /> : <Bell size={17} />}</button>
@@ -333,7 +336,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
           {iBlocked && other && <button className="btn btn-ghost" onClick={() => unblockUser(other.id).then(() => setBlockedDm(false)).catch(() => {})}>{t('safety.unblock')}</button>}
         </div>
       ) : (
-        <div className="border-t border-line px-5 py-3">
+        <div className="border-t border-line px-5 py-3 max-md:px-3 max-md:pb-[calc(var(--safe-bottom)+12px)]">
           {(replyTo || editing) && (
             <div className="mb-2 flex items-center gap-2 rounded-xl bg-panel-2 px-3 py-2 text-xs">
               {editing ? <Pencil size={13} className="text-accent" /> : <span className="h-6 w-0.5 rounded bg-accent" />}

@@ -12,12 +12,19 @@
     "test:db": "node supabase/tests/db.test.mjs supabase/migrations/0001_init.sql supabase/migrations/0002_profiles.sql supabase/migrations/0003_library.sql supabase/migrations/0004_feed.sql supabase/migrations/0005_chat.sql supabase/migrations/0006_achievements.sql supabase/migrations/0007_customization.sql supabase/migrations/0008_security.sql supabase/migrations/0009_screen_sources.sql supabase/migrations/0010_api_grants.sql supabase/migrations/0011_upsert_grants.sql supabase/migrations/0012_point_gifts.sql supabase/migrations/0013_publisher.sql supabase/migrations/0014_quotes.sql supabase/migrations/0015_year_review.sql supabase/migrations/0016_recommendations.sql supabase/migrations/0017_clubs.sql supabase/migrations/0018_community_covers.sql supabase/migrations/0019_cover_moderation.sql supabase/migrations/0020_more_customization.sql supabase/migrations/0021_writing.sql supabase/migrations/0022_safety.sql supabase/migrations/0023_music.sql supabase/migrations/0024_calls.sql supabase/migrations/0025_call_rules.sql supabase/migrations/0026_repost_comments.sql supabase/migrations/0027_perf.sql supabase/migrations/0028_presence.sql supabase/migrations/0029_user_channel.sql supabase/migrations/0030_music_cache.sql supabase/migrations/0031_feed_reviews.sql ",
     "test:parsers": "esbuild src/renderer/tests/importParsers.test.ts --bundle --platform=node --outfile=.tests/importParsers.cjs --log-level=error && node .tests/importParsers.cjs && esbuild src/renderer/tests/reviewQuality.test.ts --bundle --platform=node --outfile=.tests/reviewQuality.cjs --log-level=error && node .tests/reviewQuality.cjs",
     "test": "npm run test:db && npm run test:parsers",
-    "release": "electron-vite build && electron-builder --win --publish always"
+    "release": "electron-vite build && electron-builder --win --publish always",
+    "build:mobile": "vite build --config vite.mobile.config.ts",
+    "android:sync": "npm run build:mobile && cap sync android"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/cli": "8.6.2",
+    "@capacitor/core": "8.6.2",
     "@electric-sql/pglite": "^0.6.1",
     "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/literata": "5.3.0",

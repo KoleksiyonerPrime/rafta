@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth'
 import { APP_NAME } from '../config'
 import UsernameField, { type UsernameState } from '../components/UsernameField'
 import PasswordField from '../components/PasswordField'
+import { openExternal } from '../lib/native'
 
 type Mode = 'login' | 'signup' | 'forgot'
 
@@ -78,8 +79,7 @@ export default function AuthPage() {
     })
     if (error || !data.url) return setError(t(errorKey(error)))
     setGoogleWaiting(true)
-    if (window.desktop) await window.desktop.openExternal(data.url)
-    else window.open(data.url, '_blank')
+    await openExternal(data.url)
   }
 
   const canSubmit =

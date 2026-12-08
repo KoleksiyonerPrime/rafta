@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#5B8FE0</color>
+    <!-- Uygulamanın koyu zemini: açılışta beyaz parlama olmasın -->
+    <color name="rafta_bg">#14120F</color>
+</resources>

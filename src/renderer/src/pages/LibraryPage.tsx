@@ -17,9 +17,9 @@ export default function LibraryPage() {
           <h1 className="text-3xl font-semibold tracking-tight">{t('library.title')}</h1>
           <p className="mt-1 text-sm text-muted">{t('library.items', { count: myEntries.size })}</p>
         </div>
-        <button className="btn btn-ghost" onClick={openImport}><Upload size={16} />{t('library.import')}</button>
+        <button className="btn btn-ghost max-md:hidden" onClick={openImport}><Upload size={16} />{t('library.import')}</button>
         <button className="btn btn-primary" onClick={openSearch}>
-          <Plus size={16} />{t('library.add')}<kbd className="ml-1 rounded bg-white/20 px-1.5 text-[10px]">Ctrl K</kbd>
+          <Plus size={16} />{t('library.add')}<kbd className="ml-1 rounded bg-white/20 px-1.5 text-[10px] max-md:hidden">Ctrl K</kbd>
         </button>
       </div>
       <LibraryBrowser userId={profile.id} ownerName={profile.display_name ?? profile.username} editable />
