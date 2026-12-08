@@ -1,6 +1,6 @@
 {
   "name": "rafta",
-  "version": "1.12.2",
+  "version": "1.13.0",
   "private": true,
   "description": "Kitap, film ve dizilerini kaydet, arkadaşlarınla paylaş ve sohbet et.",
   "main": "out/main/index.js",
