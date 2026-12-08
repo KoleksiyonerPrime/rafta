@@ -6,8 +6,18 @@ import Avatar from './Avatar'
 import { navItemClass } from './navItemClass'
 import { answerFollowRequest } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { getNotifications, markAllRead, subscribeNotifications, unreadCount, type AppNotification } from '../lib/feed'
+import { getNotification, getNotifications, markAllRead, markNotificationRead, NOTIFICATIONS_READ, subscribeNotifications, unreadCount, type AppNotification } from '../lib/feed'
 import { timeAgo } from '../lib/time'
+
+const snippet = (n: AppNotification) => n.writing?.title ?? n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
+
+/** Bildirime tıklanınca açılacak sayfa */
+function notificationPath(n: AppNotification): string {
+  if (n.kind === 'achievement') return '/profile'
+  if (n.writing_id) return n.chapter_id ? `/read/${n.writing_id}/${n.chapter_id}` : `/read/${n.writing_id}`
+  if (n.post_id) return `/post/${n.post_id}`
+  return `/u/${n.actor.username}`
+}
 
 export default function NotificationBell() {
   const { t, i18n } = useTranslation()
@@ -20,38 +30,57 @@ export default function NotificationBell() {
 
   const refreshCount = useCallback(() => { unreadCount().then(setCount).catch(() => {}) }, [])
 
+  // Panel açıkken listeyi getir ve hepsini okundu say; bu oturumda yeni olanlar vurgulu kalır
+  const loadAndMark = useCallback(() => {
+    getNotifications().then((list) => {
+      setItems(list)
+      if (list.some((n) => !n.read_at)) markAllRead().catch(() => {})
+      else setCount(0)
+    }).catch(() => setItems((cur) => cur ?? []))
+  }, [])
+
   useEffect(() => {
     if (!profile) return
     refreshCount()
-    // Yeni bildirim gelince sayaç anında artar
-    return subscribeNotifications(profile.id, () => {
+    window.addEventListener(NOTIFICATIONS_READ, refreshCount)
+    // Yeni bildirim gelince sayaç anında artar; uygulamaya bakılmıyorsa sağ altta kutu çıkar
+    const off = subscribeNotifications(profile.id, ({ id }) => {
       refreshCount()
-      if (open) getNotifications().then(setItems).catch(() => {})
+      if (open) loadAndMark()
+      if (id && !document.hasFocus() && window.desktop?.notify) {
+        getNotification(id).then((n) => {
+          if (!n) return
+          const snip = snippet(n)
+          const text = t(`notifications.${n.kind}`, { emoji: n.emoji ?? '' }) +
+            (n.achievement_id ? ` ${t(`achievements.items.${n.achievement_id}.name`)} 🏆` : '') + (snip ? ` “${snip}”` : '')
+          window.desktop?.notify?.({
+            title: n.kind === 'achievement' ? 'Rafta' : n.actor.display_name ?? n.actor.username,
+            body: text,
+            path: notificationPath(n),
+            avatar: n.kind === 'achievement' ? null : n.actor.avatar_url,
+            readId: n.id
+          })
+        }).catch(() => {})
+      }
     })
-  }, [profile, refreshCount, open])
+    return () => { off(); window.removeEventListener(NOTIFICATIONS_READ, refreshCount) }
+  }, [profile, refreshCount, open, loadAndMark, t])
 
-  useEffect(() => {
-    if (!open) return
-    getNotifications().then(setItems).catch(() => setItems([]))
-    // Panel açılınca okundu say (biraz bekle ki "yeni" vurgusu görünsün)
-    const timer = setTimeout(() => markAllRead().then(() => setCount(0)).catch(() => {}), 1500)
-    return () => clearTimeout(timer)
-  }, [open])
+  useEffect(() => { if (open) loadAndMark() }, [open, loadAndMark])
 
   function go(n: AppNotification) {
     setOpen(false)
-    if (n.kind === 'achievement') navigate('/profile')
-    else if (n.writing_id) navigate(n.chapter_id ? `/read/${n.writing_id}/${n.chapter_id}` : `/read/${n.writing_id}`)
-    else if (n.post_id) navigate(`/post/${n.post_id}`)
-    else navigate(`/u/${n.actor.username}`)
+    if (!n.read_at) {
+      setItems((cur) => cur?.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)) ?? null)
+      markNotificationRead(n.id).catch(() => {})
+    }
+    navigate(notificationPath(n))
   }
 
   async function answer(n: AppNotification, accept: boolean) {
     await answerFollowRequest(n.actor.id, accept)
     setAnswered((a) => ({ ...a, [n.id]: accept ? 'accepted' : 'declined' }))
   }
-
-  const snippet = (n: AppNotification) => n.writing?.title ?? n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
 
   return (
     <>

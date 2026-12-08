@@ -208,10 +208,13 @@ export function CallProvider({ children }: { children: ReactNode }) {
         }
         if (conv.muted) return
         setRinging(ac)
-        window.desktop?.notifyMessage({
+        // Arama kutusu zil boyunca biraz daha uzun kalır
+        window.desktop?.notify?.({
           title: conv.kind === 'group' ? conv.title ?? t('call.groupCall') : caller?.display_name ?? t('call.incoming'),
           body: conv.kind === 'group' ? t('call.groupCallFrom', { name: caller?.display_name ?? '?' }) : t('call.incomingBody'),
-          conversationId: conv.id
+          path: `/chat/${conv.id}`,
+          avatar: conv.kind === 'group' ? null : caller?.avatar_url,
+          duration: 20
         })
       }).catch(() => {})
     })

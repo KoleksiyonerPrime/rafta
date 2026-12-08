@@ -1,7 +1,9 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, session, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron'
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 import { DiscordPresence, type PresenceActivity } from './discord'
+import { createToaster, type Toast } from './toast'
 
 const PROTOCOL = 'rafta' // Google girişi ve e-posta linkleri buraya döner
 const APP_NAME = 'Rafta'
@@ -11,6 +13,20 @@ let tray: Tray | null = null
 let quitting = false
 let pendingAuthUrl: string | null = null
 let trayHintShown = false
+let toaster: ReturnType<typeof createToaster> | null = null
+
+// Güncellemeden sonra kendiliğinden yeniden açılırken pencere öne fırlamasın (oyun oynarken bozmasın):
+// kurulumdan önce pencerenin durumu yazılır, yeni sürüm açılınca ona göre gösterilir.
+type StartMode = 'hidden' | 'inactive'
+const startModeFile = () => join(app.getPath('userData'), 'start-mode')
+function takeStartMode(): StartMode | null {
+  try {
+    if (!existsSync(startModeFile())) return null
+    const m = readFileSync(startModeFile(), 'utf8').trim()
+    unlinkSync(startModeFile())
+    return m === 'hidden' || m === 'inactive' ? m : null
+  } catch { return null }
+}
 
 // ----- Tek örnek: ikinci kez açılırsa mevcut pencere öne gelir -----
 if (!app.requestSingleInstanceLock()) {
@@ -72,7 +88,12 @@ function createWindow(): void {
     }
   })
 
-  win.once('ready-to-show', () => win?.show())
+  const mode = takeStartMode()
+  win.once('ready-to-show', () => {
+    if (mode === 'hidden') return // tepside kalsın
+    if (mode === 'inactive') win?.showInactive() // görünür ama odağı almadan
+    else win?.show()
+  })
   watchForBlankScreen(win)
 
   // Kapat düğmesi: uygulamayı kapatma, sistem tepsisine küçült
@@ -167,15 +188,26 @@ ipcMain.on('chat:badge', (_e, count: number) => {
   }
 })
 
-// Yeni mesaj: pencere arka plandaysa Windows bildirimi göster, tıklayınca sohbeti aç
-ipcMain.on('chat:notify', (_e, msg: { title: string; body: string; conversationId: string }) => {
-  if (!win || (win.isVisible() && win.isFocused()) || !Notification.isSupported()) return
-  const n = new Notification({ title: String(msg.title).slice(0, 100), body: String(msg.body).slice(0, 200), icon: asset('icon.png'), silent: false })
-  n.on('click', () => {
-    showWindow()
-    win?.webContents.send('app:navigate', `/chat/${msg.conversationId}`)
+// Bildirim kutusu (Steam gibi sağ altta): pencereye bakılıyorsa çıkmaz; tıklayınca ilgili sayfa açılır
+function notify(t: Toast): void {
+  if (!win || (win.isVisible() && win.isFocused() && !win.isMinimized())) return
+  toaster?.show(t).catch(() => {})
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+ipcMain.on('app:notify', (_e, t: Toast) => {
+  if (!t || typeof t.title !== 'string' || typeof t.body !== 'string' || typeof t.path !== 'string') return
+  if (!/^\/[A-Za-z0-9/_-]{0,200}$/.test(t.path)) return
+  notify({
+    title: t.title, body: t.body, path: t.path,
+    avatar: typeof t.avatar === 'string' ? t.avatar.slice(0, 1000) : null,
+    duration: typeof t.duration === 'number' ? t.duration : 5,
+    readId: typeof t.readId === 'string' && UUID.test(t.readId) ? t.readId : undefined
   })
-  n.show()
+})
+// Eski köprü (sohbet mesajı)
+ipcMain.on('chat:notify', (_e, msg: { title: string; body: string; conversationId: string }) => {
+  if (!msg || !UUID.test(String(msg.conversationId))) return
+  notify({ title: String(msg.title), body: String(msg.body), path: `/chat/${msg.conversationId}` })
 })
 
 ipcMain.handle('shell:openExternal', (_e, url: string) => {
@@ -199,6 +231,11 @@ function installNow(): void {
   if (installing) return
   installing = true
   quitting = true
+  // Uygulamayı kullanmıyorken (tepside ya da başka pencerede) güncellendiyse sessizce geri gelsin
+  if (!updateStatus.startup) {
+    const mode: StartMode | null = !win || !win.isVisible() || win.isMinimized() ? 'hidden' : !win.isFocused() ? 'inactive' : null
+    try { if (mode) writeFileSync(startModeFile(), mode) } catch { /* yoksay */ }
+  }
   autoUpdater.quitAndInstall(true, true) // sessiz kur, ardından yeniden aç
 }
 
@@ -286,6 +323,13 @@ app.whenReady().then(() => {
   setupEmbeds()
   createWindow()
   createTray()
+  toaster = createToaster({
+    icon: nativeImage.createFromPath(asset('icon.png')).resize({ width: 96, height: 96 }).toDataURL(),
+    onClick: (t) => {
+      showWindow()
+      win?.webContents.send('app:navigate', t.path, t.readId ?? null)
+    }
+  })
   setupAutoUpdate()
 })
 

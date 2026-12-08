@@ -6,7 +6,8 @@ interface DesktopBridge {
   onAuthCallback(cb: (url: string) => void): () => void
   setBadge(count: number): void
   notifyMessage(msg: { title: string; body: string; conversationId: string }): void
-  onNavigate(cb: (path: string) => void): () => void
+  notify?(t: { title: string; body: string; path: string; avatar?: string | null; duration?: number; readId?: string }): void
+  onNavigate(cb: (path: string, readId: string | null) => void): () => void
   appVersion(): Promise<string>
   updateStatus?(): Promise<UpdateStatus>
   onUpdateStatus?(cb: (s: UpdateStatus) => void): () => void

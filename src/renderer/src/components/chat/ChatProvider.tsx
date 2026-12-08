@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../lib/auth'
 import { checkAchievements } from '../../lib/achievements'
 import { isBlockedLocally } from '../../lib/safety'
+import { markNotificationRead } from '../../lib/feed'
 import {
   conversationDisplay, getMessage, joinPresence, myConversations, subscribeAllMessages, subscribeMemberships,
   type Conversation, type Message
@@ -63,15 +64,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const sender0 = conv.members.find((x) => x.id === m.sender_id)
         getMessage(m.id).then((full) => {
           if (!full?.call || full.call.answered_at) return
-          window.desktop?.notifyMessage({ title: sender0?.display_name ?? t('chat.newMessage'), body: `📞 ${t('call.log.missed')}`, conversationId: conv.id })
+          window.desktop?.notify?.({ title: sender0?.display_name ?? t('chat.newMessage'), body: `📞 ${t('call.log.missed')}`, path: `/chat/${conv.id}`, avatar: sender0?.avatar_url })
         }).catch(() => {})
         return
       }
       const text = m.body ?? (m.work_id ? '📖' : m.post_id ? t('chat.sharedPost') : '')
-      window.desktop?.notifyMessage({
+      window.desktop?.notify?.({
         title: conv.kind === 'group' ? title : sender?.display_name ?? t('chat.newMessage'),
         body: conv.kind === 'group' ? t('chat.messageFrom', { name: sender?.display_name ?? '?', text }) : text,
-        conversationId: conv.id
+        path: `/chat/${conv.id}`,
+        avatar: sender?.avatar_url
       })
     })
     const offMembers = subscribeMemberships(profile.id, () => { refresh(); checkAchievements() })
@@ -80,7 +82,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [profile, refresh, t])
 
   // Windows bildirimine tıklanınca sohbeti aç
-  useEffect(() => window.desktop?.onNavigate((path) => navigate(path)), [navigate])
+  // Zil bildirimiyse tıklanan bildirim okundu sayılır
+  useEffect(() => window.desktop?.onNavigate((path, readId) => {
+    navigate(path)
+    if (readId) markNotificationRead(readId).catch(() => {})
+  }), [navigate])
 
   const { unreadTotal, requestCount } = useMemo(() => {
     let unread = 0

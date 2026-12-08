@@ -168,10 +168,12 @@ export interface AppNotification {
   writing: { id: string; title: string } | null
 }
 
+const NOTIFICATION_COLUMNS = 'id, kind, emoji, post_id, comment_id, read_at, created_at, achievement_id, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), post:posts(id, body, quote_text, work:works(title)), writing_id, chapter_id, writing:writings(id, title)'
+
 export async function getNotifications(): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from('notifications')
-    .select('id, kind, emoji, post_id, comment_id, read_at, created_at, achievement_id, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), post:posts(id, body, quote_text, work:works(title)), writing_id, chapter_id, writing:writings(id, title)')
+    .select(NOTIFICATION_COLUMNS)
     .order('created_at', { ascending: false })
     .limit(60)
   if (error) throw error
@@ -187,11 +189,32 @@ export async function unreadCount(): Promise<number> {
 export async function markAllRead(): Promise<void> {
   const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null)
   if (error) throw error
+  window.dispatchEvent(new Event(NOTIFICATIONS_READ))
+}
+
+/** Okundu sayılınca zil sayacı tazelensin */
+export const NOTIFICATIONS_READ = 'rafta:notifications-read'
+
+export async function markNotificationRead(id: string): Promise<void> {
+  const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).is('read_at', null)
+  if (error) throw error
+  window.dispatchEvent(new Event(NOTIFICATIONS_READ))
+}
+
+/** Tek bildirim (sağ alttaki kutu için) */
+export async function getNotification(id: string): Promise<AppNotification | null> {
+  const { data, error } = await supabase
+    .from('notifications')
+    .select(NOTIFICATION_COLUMNS)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw error
+  return (data ?? null) as unknown as AppNotification | null
 }
 
 /** Yeni bildirim gelince çağrılır (kişiye özel kanal) */
-export function subscribeNotifications(userId: string, cb: () => void): () => void {
-  return onUserEvent(userId, 'notification', () => cb())
+export function subscribeNotifications(userId: string, cb: (n: { id?: string; kind?: string }) => void): () => void {
+  return onUserEvent(userId, 'notification', (p) => cb({ id: typeof p.id === 'string' ? p.id : undefined, kind: typeof p.kind === 'string' ? p.kind : undefined }))
 }
 
 // ------------------------------------------------------------------ Kişiler
