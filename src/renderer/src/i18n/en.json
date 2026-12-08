@@ -1543,7 +1543,10 @@
       "noAnswer": "Call · no answer",
       "missedShort": "Missed call",
       "answeredShort": "Voice call"
-    }
+    },
+    "minimize": "Minimize",
+    "expand": "Expand",
+    "dragHint": "Drag to move"
   },
   "audio": {
     "title": "Audio settings",

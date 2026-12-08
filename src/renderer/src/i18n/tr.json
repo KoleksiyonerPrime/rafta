@@ -1543,7 +1543,10 @@
       "noAnswer": "Arama · cevap yok",
       "missedShort": "Cevapsız arama",
       "answeredShort": "Sesli arama"
-    }
+    },
+    "minimize": "Küçült",
+    "expand": "Büyüt",
+    "dragHint": "Taşımak için sürükle"
   },
   "audio": {
     "title": "Ses ayarları",
