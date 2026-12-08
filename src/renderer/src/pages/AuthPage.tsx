@@ -9,7 +9,7 @@ import UsernameField, { type UsernameState } from '../components/UsernameField'
 import PasswordField from '../components/PasswordField'
 import { openExternal } from '../lib/native'
 
-type Mode = 'login' | 'signup' | 'forgot'
+type Mode = 'login' | 'signup' | 'forgot' | 'code'
 
 function GoogleIcon() {
   return (
@@ -34,12 +34,16 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [code, setCode] = useState('')
   const [googleWaiting, setGoogleWaiting] = useState(false)
   // Google girişi Supabase'de açık değilse düğme hiç gösterilmez (yoksa tarayıcıda hata sayfası açılıyordu)
   const [googleEnabled, setGoogleEnabled] = useState(false)
   useEffect(() => { enabledProviders().then((p) => setGoogleEnabled(p.google)) }, [])
 
-  const switchMode = (m: Mode) => { setMode(m); setError(null); setNotice(null) }
+  // Giriş/sıfırlama bağlantısından gelen hata (ör. süresi dolmuş bağlantı) anlaşılır dille
+  const cbKey = callbackError ? errorKey({ message: callbackError }) : null
+  const cbError = callbackError ? (cbKey === 'errors.generic' ? callbackError : t(cbKey!)) : null
+  const switchMode = (m: Mode) => { setMode(m); setError(null); setNotice(null); setCode('') }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -59,10 +63,14 @@ export default function AuthPage() {
         })
         if (error) throw error
         if (!data.session) setNotice(t('auth.checkEmail', { email: email.trim() }))
-      } else {
+      } else if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT })
         if (error) throw error
-        setNotice(t('auth.resetSent', { email: email.trim() }))
+        setMode('code'); setCode('')
+      } else {
+        // E-postadaki kod: doğrulanınca oturum açılır ve yeni şifre ekranı gelir (PASSWORD_RECOVERY)
+        const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'recovery' })
+        if (error) throw error
       }
     } catch (err) {
       setError(t(errorKey(err)))
@@ -84,7 +92,7 @@ export default function AuthPage() {
 
   const canSubmit =
     email.includes('@') &&
-    (mode === 'forgot' || password.length >= (mode === 'signup' ? 8 : 1)) &&
+    (mode === 'forgot' || (mode === 'code' ? /^\d{6,10}$/.test(code) : password.length >= (mode === 'signup' ? 8 : 1))) &&
     (mode !== 'signup' || usernameState === 'available')
 
   return (
@@ -112,6 +120,7 @@ export default function AuthPage() {
           <h1 className="mb-6 text-2xl font-semibold tracking-tight">
             {mode === 'login' ? t('auth.login') : mode === 'signup' ? t('auth.signup') : t('auth.forgot')}
           </h1>
+          {mode === 'code' && <p className="-mt-3 mb-5 text-sm text-muted">{t('auth.codeSent', { email: email.trim() })}</p>}
 
           {notice ? (
             <div className="card flex gap-3 text-sm">
@@ -145,11 +154,20 @@ export default function AuthPage() {
                     <UsernameField value={username} onChange={setUsername} onState={setUsernameState} />
                   </>
                 )}
-                <div>
-                  <label className="label">{t('auth.email')}</label>
-                  <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
-                {mode !== 'forgot' && (
+                {mode === 'code' ? (
+                  <div>
+                    <label className="label">{t('auth.code')}</label>
+                    <input className="input text-center text-xl tracking-[0.5em] tabular-nums" inputMode="numeric" autoComplete="one-time-code" autoFocus
+                      maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="••••••" />
+                    <p className="mt-1.5 text-xs text-muted">{t('auth.codeHint')}</p>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="label">{t('auth.email')}</label>
+                    <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  </div>
+                )}
+                {mode !== 'forgot' && mode !== 'code' && (
                   <PasswordField
                     label={t('auth.password')}
                     value={password}
@@ -164,14 +182,17 @@ export default function AuthPage() {
                   </button>
                 )}
 
-                {(error || callbackError) && (
-                  <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{error ?? callbackError}</p>
+                {(error || cbError) && (
+                  <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{error ?? cbError}</p>
                 )}
 
                 <button className="btn btn-primary" disabled={!canSubmit || busy}>
                   {busy && <Loader2 size={16} className="animate-spin" />}
-                  {mode === 'login' ? t('auth.login') : mode === 'signup' ? t('auth.signup') : t('auth.sendReset')}
+                  {mode === 'login' ? t('auth.login') : mode === 'signup' ? t('auth.signup') : mode === 'code' ? t('auth.verifyCode') : t('auth.sendReset')}
                 </button>
+                {mode === 'code' && (
+                  <button type="button" onClick={() => switchMode('forgot')} className="-mt-1 text-xs text-muted hover:text-text">{t('auth.resendCode')}</button>
+                )}
               </form>
             </>
           )}

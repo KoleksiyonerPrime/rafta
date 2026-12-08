@@ -291,8 +291,8 @@ export function CallOverlay() {
                 <span className="relative grid h-2.5 w-2.5 shrink-0 place-items-center"><span className="absolute h-full w-full animate-ping rounded-full bg-emerald-400/60" /><span className="h-2 w-2 rounded-full bg-emerald-400" /></span>
                 <span className="flex shrink-0 -space-x-2">
                   {call.participants.slice(0, 3).map((id) => (
-                    <span key={id} className={`rounded-full p-[2px] ${call.speaking.has(id) ? 'bg-emerald-400' : 'bg-transparent'}`}>
-                      <Avatar profile={memberOf(active.conversationId, id)} size="sm" className="!h-6 !w-6 !text-[10px] ring-2 ring-panel" />
+                    <span key={id} className={`rounded-full p-[2px] ring-2 ring-panel ${call.speaking.has(id) ? 'bg-emerald-400' : 'bg-panel'}`}>
+                      <Avatar profile={memberOf(active.conversationId, id)} size="sm" className="!h-6 !w-6 !text-[10px]" />
                     </span>
                   ))}
                 </span>
@@ -337,8 +337,8 @@ export function CallOverlay() {
                 return (
                   <div key={id} className="flex flex-col items-center gap-1" title={p?.display_name ?? ''}>
                     <div className="relative">
-                      <div className={`rounded-full p-0.5 transition ${talking ? 'bg-emerald-400' : 'bg-transparent'} ${st !== 'connected' ? 'opacity-50' : ''}`}>
-                        <Avatar profile={p} size="sm" className="ring-2 ring-panel" />
+                      <div className={`rounded-full p-[3px] transition ${talking ? 'bg-emerald-400' : 'bg-transparent'} ${st !== 'connected' ? 'opacity-50' : ''}`}>
+                        <Avatar profile={p} size="sm" />
                       </div>
                       {isDj ? <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-amber-400 text-black ring-2 ring-panel" title={t('call.lt.dj')}><Crown size={9} /></span>
                         : listens && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-accent text-white ring-2 ring-panel"><Headphones size={9} /></span>}

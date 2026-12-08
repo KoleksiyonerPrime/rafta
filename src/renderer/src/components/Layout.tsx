@@ -21,6 +21,7 @@ import { MusicProvider, useMusic } from './music/MusicProvider'
 import MusicDock from './music/MusicDock'
 import { CallProvider, useCall } from './call/CallProvider'
 import { CallOverlay } from './call/CallUI'
+import MiniPanelBridge from './MiniPanelBridge'
 import PhoneShell from './PhoneShell'
 import { useIsPhone } from '../lib/useIsPhone'
 import { callsSupported } from '../lib/platform'
@@ -115,6 +116,7 @@ function Shell() {
         </span>
       ) : undefined} />
       {callsSupported && <CallOverlay />}
+      {window.desktop?.mini && <MiniPanelBridge />}
     </>
   )
 

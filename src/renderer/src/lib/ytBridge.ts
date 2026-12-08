@@ -16,18 +16,35 @@ export type YTEvent =
   | { type: 'state'; state: number }
   | { type: 'error'; code: number }
 
+/** Mini panel, iframe'i her yüklendiğinde bu işareti gönderir */
+export const REMOTE_LOADED = '__rafta_yt_loaded'
+
 export const YT_STATE = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } as const
 
 export class YTBridge {
   private frame: HTMLIFrameElement | null = null
+  /** Oynatıcı başka bir penceredeyse (tepsi mini paneli) mesajlar bu yoldan gider */
+  private remote: ((msg: string) => void) | null = null
   private ready = false
   private pending: string[] = []
   private handshake: ReturnType<typeof setInterval> | undefined
   private readonly onMessage = (e: MessageEvent) => {
     if (!this.frame || e.source !== this.frame.contentWindow) return
     if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return
+    this.handle(e.data)
+  }
+
+  /** Mini paneldeki oynatıcıdan gelen ham mesaj */
+  injectRemote(data: unknown): void {
+    if (!this.remote) return
+    // Paneldeki iframe (yeniden) yüklendi: el sıkışmayı baştan başlat
+    if (data === REMOTE_LOADED) { this.ready = false; this.startHandshake(); return }
+    this.handle(data)
+  }
+
+  private handle(raw: unknown) {
     let d: { event?: string; info?: unknown }
-    try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data } catch { return }
+    try { d = typeof raw === 'string' ? JSON.parse(raw) : raw as typeof d } catch { return }
     if (!d || typeof d !== 'object') return
     switch (d.event) {
       case 'onReady':
@@ -51,24 +68,37 @@ export class YTBridge {
   }
 
   attach(frame: HTMLIFrameElement | null): void {
-    if (frame === this.frame) return
+    if (frame === this.frame && !this.remote) return
+    // Oynatıcı mini paneldeyken buradaki iframe'in kalkması bağlantıyı koparmasın
+    if (!frame && this.remote) return
     clearInterval(this.handshake)
     this.frame = frame
+    this.remote = null
     this.ready = false
     if (!frame) return
-    const start = () => {
-      clearInterval(this.handshake)
-      let n = 0
-      this.handshake = setInterval(() => {
-        if (this.ready || ++n > 40 || !this.frame) { clearInterval(this.handshake); return }
-        this.post(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }))
-      }, 250)
-    }
-    frame.addEventListener('load', start)
-    start()
+    frame.addEventListener('load', () => this.startHandshake())
+    this.startHandshake()
   }
 
-  get isAttached(): boolean { return !!this.frame }
+  /** Oynatıcıyı başka penceredeki bir iframe'e bağla (send: o iframe'e mesaj iletir) */
+  attachRemote(send: ((msg: string) => void) | null): void {
+    clearInterval(this.handshake)
+    this.frame = null
+    this.remote = send
+    this.ready = false
+    if (send) this.startHandshake()
+  }
+
+  private startHandshake(): void {
+    clearInterval(this.handshake)
+    let n = 0
+    this.handshake = setInterval(() => {
+      if (this.ready || ++n > 40 || (!this.frame && !this.remote)) { clearInterval(this.handshake); return }
+      this.post(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }))
+    }, 250)
+  }
+
+  get isAttached(): boolean { return !!this.frame || !!this.remote }
 
   command(func: string, args: unknown[] = []): void {
     const msg = JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' })
@@ -84,6 +114,7 @@ export class YTBridge {
     clearInterval(this.handshake)
     window.removeEventListener('message', this.onMessage)
     this.frame = null
+    this.remote = null
   }
 
   private markReady() {
@@ -99,6 +130,7 @@ export class YTBridge {
   }
 
   private post(msg: string) {
+    if (this.remote) { this.remote(msg); return }
     this.frame?.contentWindow?.postMessage(msg, 'https://www.youtube-nocookie.com')
   }
 }

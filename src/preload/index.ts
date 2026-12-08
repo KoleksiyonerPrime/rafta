@@ -1,7 +1,15 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+const on = (channel: string) => (cb: (...a: unknown[]) => void) => {
+  const listener = (_e: unknown, ...a: unknown[]) => cb(...a)
+  ipcRenderer.on(channel, listener)
+  return () => { ipcRenderer.removeListener(channel, listener) }
+}
+
 contextBridge.exposeInMainWorld('desktop', {
   openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
+  /** Dosyayı "Farklı kaydet" penceresiyle indir */
+  download: (url: string) => ipcRenderer.invoke('shell:download', url),
   /** Uygulama protokol linkiyle açıldıysa bekleyen URL */
   takePendingAuthUrl: (): Promise<string | null> => ipcRenderer.invoke('auth:pending'),
   setBadge: (count: number) => ipcRenderer.send('chat:badge', count),
@@ -26,6 +34,20 @@ contextBridge.exposeInMainWorld('desktop', {
   discordAvailable: (): Promise<boolean> => ipcRenderer.invoke('discord:available'),
   setDiscordPresence: (a: unknown): Promise<boolean> => ipcRenderer.invoke('discord:set', a),
   discordOff: () => ipcRenderer.send('discord:off'),
+  /** Tepsi mini paneli. Ana pencere: state, onMode, onCmd, ytOut, onYtIn. Panel: hello, onState, cmd, ytIn, onYtOut, size */
+  mini: {
+    state: (s: unknown) => ipcRenderer.send('mini:state', s),
+    onMode: on('mini:mode'),
+    onCmd: on('mini:cmd'),
+    ytOut: (msg: string) => ipcRenderer.send('mini:yt-out', msg),
+    onYtIn: on('mini:yt-in'),
+    hello: () => ipcRenderer.send('mini:hello'),
+    onState: on('mini:state'),
+    cmd: (type: string) => ipcRenderer.send('mini:cmd', type),
+    ytIn: (data: string) => ipcRenderer.send('mini:yt-in', data),
+    onYtOut: on('mini:yt-out'),
+    size: (h: number) => ipcRenderer.send('mini:size', h)
+  },
   onAuthCallback: (cb: (url: string) => void) => {
     const listener = (_e: unknown, url: string) => cb(url)
     ipcRenderer.on('auth:callback', listener)

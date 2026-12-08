@@ -7,6 +7,7 @@ import { useBlockedIds } from '../../lib/safety'
 import Avatar from '../Avatar'
 import RichText from '../RichText'
 import WorkCover from '../WorkCover'
+import ChatAttachment from './ChatAttachment'
 import { useLibraryActions } from '../LibraryActions'
 import { MESSAGE_REACTIONS, type ChatMember, type Message, type MessageReaction } from '../../lib/chat'
 import { getPosts, type FeedPost } from '../../lib/feed'
@@ -40,6 +41,8 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
   const [reporting, setReporting] = useState(false)
   const [reveal, setReveal] = useState(false)
   const deleted = !!m.deleted_at
+  // Yalnızca fotoğraf: balon rengi olmadan
+  const imageOnly = !deleted && m.attachment?.kind === 'image' && (!m.body || !!m.attachment.auto_body) && !m.reply_to
   const blocked = useBlockedIds()
   // Gruplarda engellediğim kişinin mesajları kapalı gelir
   const hidden = !mine && !reveal && !!m.sender_id && blocked.has(m.sender_id)
@@ -94,7 +97,7 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
           <div
             title={fullDate(m.created_at, i18n.language)}
             className={`overflow-hidden rounded-2xl text-[14px] leading-relaxed ${deleted ? 'border border-dashed border-line bg-transparent px-3.5 py-2 italic text-muted'
-              : mine ? 'bg-accent text-white' : 'bg-panel-2'}`}
+              : imageOnly ? '' : mine ? 'bg-accent text-white' : 'bg-panel-2'}`}
           >
             {deleted ? t('chat.unsent') : (
               <>
@@ -123,7 +126,8 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
                     </Link>
                   ) : <div className="m-1.5 w-60 rounded-xl bg-black/20 p-3 text-xs opacity-70">{post === null ? t('feed.unavailable') : '…'}</div>
                 )}
-                {m.body && <RichText text={m.body} className={`px-3.5 py-2 ${mine ? '[&_a]:text-white [&_a]:underline' : ''}`} />}
+                {m.attachment && <ChatAttachment a={m.attachment} mine={mine} />}
+                {m.body && !m.attachment?.auto_body && <RichText text={m.body} className={`px-3.5 py-2 ${mine ? '[&_a]:text-white [&_a]:underline' : ''}`} />}
               </>
             )}
           </div>
@@ -133,7 +137,7 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
             <div className={`relative hidden items-center gap-0.5 group-hover:flex ${picker ? '!flex' : ''}`}>
               <ToolBtn title={t('chat.react')} onClick={() => setPicker((p) => !p)}><SmilePlus size={15} /></ToolBtn>
               <ToolBtn title={t('chat.reply')} onClick={onReply}><CornerUpLeft size={15} /></ToolBtn>
-              {mine && m.body && <ToolBtn title={t('chat.edit')} onClick={onEdit}><Pencil size={14} /></ToolBtn>}
+              {mine && m.body && !m.attachment?.auto_body && <ToolBtn title={t('chat.edit')} onClick={onEdit}><Pencil size={14} /></ToolBtn>}
               {mine && <ToolBtn title={t('chat.unsend')} onClick={onUnsend}><Undo2 size={15} /></ToolBtn>}
               {!mine && <ToolBtn title={t('safety.reportMessage')} onClick={() => setReporting(true)}><Flag size={14} /></ToolBtn>}
               {picker && (

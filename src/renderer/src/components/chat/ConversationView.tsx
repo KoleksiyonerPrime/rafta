@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Bell, BellOff, BookPlus, CheckCheck, Hash, Loader2, LogOut, Pencil, Send, Settings, X } from 'lucide-react'
+import { ArrowLeft, Bell, BellOff, BookPlus, CheckCheck, FileText, Hash, Loader2, LogOut, Paperclip, Pencil, Send, Settings, Upload, X } from 'lucide-react'
 import ChatAvatar from './ChatAvatar'
 import MessageBubble from './MessageBubble'
 import GroupSettingsModal from './GroupSettingsModal'
@@ -19,10 +19,16 @@ import {
   sendMessage, setMuted, subscribeConversationExtras, typingChannel, unsendMessage, type ChatMember, type Conversation, type Message
 } from '../../lib/chat'
 import { supabase } from '../../lib/supabase'
+import { ChatFileError, formatSize, prepareChatFile, removeChatFile, uploadChatFile, type PreparedFile } from '../../lib/chatFiles'
 import type { MiniProfile } from '../../lib/feed'
 import { getWork } from '../../lib/library'
 
 const PAGE = 50
+const MAX_PENDING = 10
+
+/** Gönderilmeyi bekleyen ek (seçilince hemen hazırlanır: küçültme, boyut kontrolü) */
+interface Pending { id: number; name: string; preview: string | null; ready?: PreparedFile; error?: string }
+let pendingSeq = 0
 
 export default function ConversationView({ conversation: c }: { conversation: Conversation }) {
   const { t, i18n } = useTranslation()
@@ -41,6 +47,11 @@ export default function ConversationView({ conversation: c }: { conversation: Co
   const [picking, setPicking] = useState(false)
   const [settings, setSettings] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState<Pending[]>([])
+  const [sending, setSending] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const dragDepth = useRef(0)
   const scroller = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const prevHeight = useRef<number | null>(null)
@@ -86,6 +97,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
   // Sohbet açılınca mesajları yükle
   useEffect(() => {
     setMessages(null); setReplyTo(null); setEditing(null); setText(''); setError(null)
+    setPending((cur) => { cur.forEach((p) => p.preview && URL.revokeObjectURL(p.preview)); return [] })
     stick.current = true
     setActive(c.id)
     getMessages(c.id, undefined, PAGE).then((m) => { setMessages(m); setHasMore(m.length === PAGE) }).catch(() => setMessages([]))
@@ -160,8 +172,88 @@ export default function ConversationView({ conversation: c }: { conversation: Co
     setLoadingOlder(false)
   }
 
+  function fileError(e: unknown): string {
+    if (e instanceof ChatFileError) return t(`chat.file.${e.code}`)
+    return t('chat.file.uploadFailed')
+  }
+
+  function addFiles(list: FileList | File[]) {
+    const files = [...list]
+    if (!files.length || editing) return
+    setError(null)
+    setPending((cur) => {
+      const room = MAX_PENDING - cur.length
+      if (files.length > room) setError(t('chat.file.tooMany', { count: MAX_PENDING }))
+      const added = files.slice(0, Math.max(0, room)).map((f) => {
+        const p: Pending = { id: ++pendingSeq, name: f.name || 'dosya', preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : null }
+        prepareChatFile(f).then(
+          (ready) => setPending((x) => x.map((y) => (y.id === p.id ? { ...y, ready } : y))),
+          (e) => setPending((x) => x.map((y) => (y.id === p.id ? { ...y, error: fileError(e) } : y)))
+        )
+        return p
+      })
+      return [...cur, ...added]
+    })
+    input.current?.focus()
+  }
+
+  function dropPending(id: number) {
+    setPending((cur) => cur.filter((p) => { if (p.id === id && p.preview) URL.revokeObjectURL(p.preview); return p.id !== id }))
+  }
+
+  async function sendFiles(body: string) {
+    const ready = pending.filter((p) => p.ready)
+    setSending(true)
+    let caption = body
+    let reply = replyTo?.id
+    let sentAny = false
+    try {
+      for (const p of ready) {
+        const f = p.ready!
+        const att = await uploadChatFile(c.id, me.id, f)
+        const auto = !caption
+        let sent: Message
+        try {
+          sent = await sendMessage({
+            conversation_id: c.id,
+            body: caption || (f.kind === 'image' ? t('chat.file.photoBody') : `📎 ${f.name}`),
+            reply_to: reply,
+            attachment: { ...att, auto_body: auto }
+          })
+        } catch (e) {
+          removeChatFile(att.path).catch(() => {})
+          throw e
+        }
+        caption = ''; reply = undefined; sentAny = true
+        dropPending(p.id)
+        setMessages((cur) => (cur && !cur.some((x) => x.id === sent.id) ? [...cur, sent] : cur))
+      }
+      // Hatalı ekler (çok büyük vb.) listede kalır, gerisi gitti
+      setText(''); setReplyTo(null)
+      refresh()
+    } catch (e) {
+      setError(e instanceof ChatFileError ? fileError(e) : errorKey(e) === 'errors.generic' ? t('chat.file.uploadFailed') : t(errorKey(e)))
+      if (sentAny) { setText(''); setReplyTo(null); refresh() }
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const preparing = pending.some((p) => !p.ready && !p.error)
+  const readyCount = pending.filter((p) => p.ready).length
+
   async function submit() {
     const body = text.trim()
+    if (sending) return
+    if (!editing && pending.length) {
+      if (preparing) return
+      if (readyCount) {
+        setError(null)
+        stick.current = true
+        await sendFiles(body)
+        return
+      }
+    }
     if (!body) return
     setError(null)
     stick.current = true
@@ -210,7 +302,9 @@ export default function ConversationView({ conversation: c }: { conversation: Co
   async function unsend(m: Message) {
     if (!confirm(t('chat.unsendConfirm'))) return
     await unsendMessage(m.id)
-    setMessages((cur) => cur?.map((x) => (x.id === m.id ? { ...x, body: null, work_id: null, work: null, post_id: null, deleted_at: new Date().toISOString() } : x)) ?? null)
+    // Geri alınan mesajın dosyası da silinir (silinemezse günlük temizlik yakalar)
+    if (m.attachment && m.sender_id === me.id) removeChatFile(m.attachment.path).catch(() => {})
+    setMessages((cur) => cur?.map((x) => (x.id === m.id ? { ...x, body: null, work_id: null, work: null, post_id: null, attachment: null, deleted_at: new Date().toISOString() } : x)) ?? null)
     refresh()
   }
 
@@ -243,8 +337,24 @@ export default function ConversationView({ conversation: c }: { conversation: Co
     return d.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
   }
 
+  const canAttach = !isRequest && !blockedDm && !editing
+  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
+
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div className="relative flex min-w-0 flex-1 flex-col"
+      onDragEnter={(e) => { if (!canAttach || !hasFiles(e)) return; e.preventDefault(); dragDepth.current++; setDragging(true) }}
+      onDragOver={(e) => { if (canAttach && hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }}
+      onDragLeave={() => { if (dragDepth.current > 0 && --dragDepth.current === 0) setDragging(false) }}
+      onDrop={(e) => {
+        if (!canAttach || !hasFiles(e)) return
+        e.preventDefault(); dragDepth.current = 0; setDragging(false)
+        addFiles(e.dataTransfer.files)
+      }}>
+      {dragging && (
+        <div className="pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-dashed border-accent bg-bg/80 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-2 text-sm font-medium text-accent-2"><Upload size={26} />{t('chat.file.dropHere')}</div>
+        </div>
+      )}
       {/* Başlık */}
       <header className="flex items-center gap-3 border-b border-line px-5 py-3 max-md:px-3 max-md:pt-[calc(var(--safe-top)+12px)]">
         {/* Telefonda sohbet listesine dönüş */}
@@ -349,11 +459,44 @@ export default function ConversationView({ conversation: c }: { conversation: Co
               <button onClick={() => { setReplyTo(null); if (editing) { setEditing(null); setText('') } }} className="p-1 text-muted hover:text-text"><X size={14} /></button>
             </div>
           )}
+          {pending.length > 0 && (
+            <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+              {pending.map((p) => (
+                <div key={p.id} title={p.error ?? p.name}
+                  className={`relative flex h-16 shrink-0 items-center gap-2 overflow-hidden rounded-xl border ${p.error ? 'border-red-400/50 bg-red-500/10' : 'border-line bg-panel-2'} ${p.preview && !p.error ? 'w-16' : 'w-48 px-2.5'}`}>
+                  {p.preview && !p.error ? (
+                    <img src={p.preview} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <>
+                      <FileText size={18} className={`shrink-0 ${p.error ? 'text-red-300' : 'text-accent-2'}`} />
+                      <div className="min-w-0 text-xs">
+                        <div className="truncate font-medium"><bdi>{p.name}</bdi></div>
+                        <div className={`truncate ${p.error ? 'text-red-300' : 'text-muted'}`}>{p.error ?? (p.ready ? formatSize(p.ready.blob.size) : '…')}</div>
+                      </div>
+                    </>
+                  )}
+                  {((!p.ready && !p.error) || (sending && p.ready)) && (
+                    <div className="absolute inset-0 grid place-items-center bg-black/40"><Loader2 size={16} className="animate-spin text-white" /></div>
+                  )}
+                  {!sending && (
+                    <button onClick={() => dropPending(p.id)} title={t('common.remove')}
+                      className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"><X size={12} /></button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <input ref={fileInput} type="file" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = '' }} />
           <div className="flex items-end gap-2">
+            <button title={t('chat.file.attach')} onClick={() => fileInput.current?.click()} disabled={!!editing || sending}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-panel-2 hover:text-text disabled:opacity-40">
+              <Paperclip size={19} />
+            </button>
             <button title={t('chat.attachWork')} onClick={() => setPicking(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-panel-2 hover:text-text">
               <BookPlus size={19} />
             </button>
-            <div className="min-w-0 flex-1 rounded-2xl border border-line bg-panel-2 px-4 focus-within:border-accent">
+            <div className="min-w-0 flex-1 rounded-2xl border border-line bg-panel-2 px-4 focus-within:border-accent"
+              onPaste={(e) => { if (canAttach && e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files) } }}>
               <MentionInput
                 ref={input}
                 value={text}
@@ -369,9 +512,9 @@ export default function ConversationView({ conversation: c }: { conversation: Co
                 onEscape={() => { setReplyTo(null); if (editing) { setEditing(null); setText('') } }}
               />
             </div>
-            <button onClick={submit} disabled={!text.trim()} title={t('chat.send')}
+            <button onClick={submit} disabled={sending || (!editing && preparing) || (!text.trim() && (!!editing || !readyCount))} title={t('chat.send')}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-white transition disabled:opacity-40">
-              <Send size={17} />
+              {sending ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
             </button>
           </div>
           {error && <p className="mt-1 text-xs text-red-300">{error}</p>}

@@ -2,6 +2,7 @@
 
 interface DesktopBridge {
   openExternal(url: string): Promise<void>
+  download?(url: string): Promise<void>
   takePendingAuthUrl(): Promise<string | null>
   onAuthCallback(cb: (url: string) => void): () => void
   setBadge(count: number): void
@@ -15,6 +16,19 @@ interface DesktopBridge {
   discordAvailable?(): Promise<boolean>
   setDiscordPresence?(a: DiscordActivity | null): Promise<boolean>
   discordOff?(): void
+  mini?: {
+    state(s: unknown): void
+    onMode(cb: (on: unknown) => void): () => void
+    onCmd(cb: (type: unknown) => void): () => void
+    ytOut(msg: string): void
+    onYtIn(cb: (data: unknown) => void): () => void
+    hello(): void
+    onState(cb: (s: unknown) => void): () => void
+    cmd(type: string): void
+    ytIn(data: string): void
+    onYtOut(cb: (msg: unknown) => void): () => void
+    size(h: number): void
+  }
 }
 
 interface UpdateStatus {

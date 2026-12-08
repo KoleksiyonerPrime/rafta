@@ -133,6 +133,8 @@ export function errorKey(e: unknown): string {
   const msg = err?.message ?? ''
   if (err?.code === '23505' && msg.includes('username')) return 'errors.usernameTaken'
   if (msg.includes('Invalid login credentials')) return 'errors.invalidLogin'
+  if (/token has expired or is invalid|otp.*(expired|invalid)/i.test(msg)) return 'errors.badCode'
+  if (/flow state/i.test(msg)) return 'errors.linkExpired'
   if (msg.includes('Email not confirmed')) return 'errors.emailNotConfirmed'
   if (msg.includes('User already registered')) return 'errors.emailTaken'
   if (msg.toLowerCase().includes('password')) return 'errors.weakPassword'

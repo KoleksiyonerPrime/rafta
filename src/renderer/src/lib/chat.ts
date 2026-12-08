@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { onUserEvent, onUserEvents } from './userChannel'
 import type { MiniProfile } from './feed'
 import type { Work, WorkType } from './types'
+import type { Attachment } from './chatFiles'
 
 export const MESSAGE_REACTIONS = ['❤️', '😂', '😮', '😢', '🔥', '👍'] as const
 export type MessageReaction = (typeof MESSAGE_REACTIONS)[number]
@@ -47,6 +48,7 @@ export interface Message {
   edited_at: string | null
   deleted_at: string | null
   call_id?: string | null
+  attachment?: Attachment | null
   call?: { created_at: string; answered_at: string | null; ended_at: string | null; started_by: string } | null
   work?: Work | null
   reactions?: { user_id: string; emoji: MessageReaction }[]
@@ -78,10 +80,12 @@ export async function getMessage(id: string): Promise<Message | null> {
   return data as Message | null
 }
 
-export async function sendMessage(m: { conversation_id: string; body?: string; reply_to?: string | null; work_id?: string; post_id?: string }): Promise<Message> {
+export async function sendMessage(m: { conversation_id: string; body?: string; reply_to?: string | null; work_id?: string; post_id?: string; attachment?: Attachment | null }): Promise<Message> {
+  const row: Record<string, unknown> = { conversation_id: m.conversation_id, body: m.body?.trim() || null, reply_to: m.reply_to ?? null, work_id: m.work_id ?? null, post_id: m.post_id ?? null, sender_id: await myId() }
+  if (m.attachment) row.attachment = m.attachment
   const { data, error } = await supabase
     .from('messages')
-    .insert({ conversation_id: m.conversation_id, body: m.body?.trim() || null, reply_to: m.reply_to ?? null, work_id: m.work_id ?? null, post_id: m.post_id ?? null, sender_id: await myId() })
+    .insert(row)
     .select(MESSAGE_SELECT)
     .single()
   if (error) throw error

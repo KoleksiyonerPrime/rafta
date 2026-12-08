@@ -81,7 +81,7 @@
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
     "forgot": "Şifremi unuttum",
-    "sendReset": "Sıfırlama linki gönder",
+    "sendReset": "Sıfırlama kodu gönder",
     "resetSent": "Şifre sıfırlama linki {{email}} adresine gönderildi. Linke bu bilgisayarda tıklayın.",
     "checkEmail": "Neredeyse bitti! {{email}} adresine gönderilen doğrulama linkine bu bilgisayarda tıklayın.",
     "noAccount": "Hesabın yok mu?",
@@ -96,7 +96,12 @@
     },
     "newPasswordTitle": "Yeni şifre belirle",
     "newPassword": "Yeni şifre",
-    "passwordUpdated": "Şifren güncellendi."
+    "passwordUpdated": "Şifren güncellendi.",
+    "codeSent": "{{email}} adresine 6 haneli bir kod gönderdik. E-posta birkaç dakika gecikebilir; spam klasörüne de bak.",
+    "code": "E-postadaki kod",
+    "codeHint": "Kod 1 saat geçerli. E-postayı başka bir cihazda açsan da olur.",
+    "verifyCode": "Kodu doğrula",
+    "resendCode": "Kod gelmedi mi? Yeniden gönder"
   },
   "username": {
     "checking": "Kontrol ediliyor…",
@@ -181,7 +186,9 @@
     "weakPassword": "Şifre en az 8 karakter olmalı.",
     "rateLimit": "Çok fazla deneme yapıldı, biraz bekle.",
     "usernameTaken": "Bu kullanıcı adı alınmış.",
-    "imageTooLarge": "Resim çok büyük (en fazla 10 MB)."
+    "imageTooLarge": "Resim çok büyük (en fazla 10 MB).",
+    "badCode": "Kod hatalı ya da süresi dolmuş. Yeni kod isteyebilirsin.",
+    "linkExpired": "Bu bağlantının süresi dolmuş. \"Şifremi unuttum\" ile yeni bir kod iste."
   },
   "library": {
     "title": "Kütüphanem",
@@ -492,7 +499,24 @@
     "today": "Bugün",
     "yesterday": "Dün",
     "newMessage": "Yeni mesaj",
-    "messageFrom": "{{name}}: {{text}}"
+    "messageFrom": "{{name}}: {{text}}",
+    "file": {
+      "attach": "Fotoğraf veya dosya ekle",
+      "photoBody": "📷 Fotoğraf",
+      "dropHere": "Göndermek için bırak",
+      "tooBig": "Dosya en fazla 10 MB olabilir",
+      "blocked": "Bu dosya türü güvenlik nedeniyle gönderilemez",
+      "empty": "Dosya boş",
+      "tooMany": "Bir seferde en fazla {{count}} dosya",
+      "uploadFailed": "Dosya gönderilemedi, tekrar dene",
+      "download": "İndir",
+      "open": "Büyüt",
+      "unavailable": "Görüntülenemiyor",
+      "expired": "Süresi doldu",
+      "daysLeft_one": "{{count}} gün sonra silinir",
+      "daysLeft_other": "{{count}} gün sonra silinir",
+      "failed": "İndirilemedi"
+    }
   },
   "achievements": {
     "title": "Başarımlar",
@@ -1591,5 +1615,9 @@
   "presence": {
     "hide": "Çevrimiçi durumumu gizle",
     "hideHint": "Çevrimiçi olduğunu yalnızca sohbet ettiğin ve karşılıklı takipleştiğin kişiler görür. Gizlersen kimse göremez; karşılığında sen de kimsenin çevrimiçi olduğunu göremezsin."
+  },
+  "mini": {
+    "open": "Uygulamayı aç",
+    "close": "Paneli kapat (müzik durur)"
   }
 }

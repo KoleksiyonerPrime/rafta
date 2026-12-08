@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth'
 import { checkAchievements } from '../../lib/achievements'
 import { isBlockedLocally } from '../../lib/safety'
 import { markNotificationRead } from '../../lib/feed'
+import { cleanupMyChatFiles } from '../../lib/chatFiles'
 import {
   conversationDisplay, getMessage, joinPresence, myConversations, subscribeAllMessages, subscribeMemberships,
   type Conversation, type Message
@@ -42,6 +43,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       myConversations().then((c) => { convRef.current = c; setConversations(c) }).catch(() => setConversations((cur) => cur ?? []))
     }, 150)
   }, [])
+
+  // Süresi dolan kendi dosyalarımı sil (günde bir kez, açılıştan biraz sonra)
+  useEffect(() => {
+    if (!profile) return
+    const id = setTimeout(() => cleanupMyChatFiles(profile.id).catch(() => {}), 20_000)
+    return () => clearTimeout(id)
+  }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!profile) return

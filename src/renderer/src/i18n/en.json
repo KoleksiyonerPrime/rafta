@@ -81,7 +81,7 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "forgot": "Forgot password",
-    "sendReset": "Send reset link",
+    "sendReset": "Send reset code",
     "resetSent": "A reset link was sent to {{email}}. Open it on this computer.",
     "checkEmail": "Almost done! Click the confirmation link sent to {{email}} on this computer.",
     "noAccount": "No account yet?",
@@ -96,7 +96,12 @@
     },
     "newPasswordTitle": "Set a new password",
     "newPassword": "New password",
-    "passwordUpdated": "Your password was updated."
+    "passwordUpdated": "Your password was updated.",
+    "codeSent": "We sent a 6-digit code to {{email}}. The email may take a few minutes; check your spam folder too.",
+    "code": "Code from the email",
+    "codeHint": "The code is valid for 1 hour. You can open the email on any device.",
+    "verifyCode": "Verify code",
+    "resendCode": "Didn't get it? Send again"
   },
   "username": {
     "checking": "Checking…",
@@ -181,7 +186,9 @@
     "weakPassword": "Password must be at least 8 characters.",
     "rateLimit": "Too many attempts, please wait a bit.",
     "usernameTaken": "That username is taken.",
-    "imageTooLarge": "Image is too large (max 10 MB)."
+    "imageTooLarge": "Image is too large (max 10 MB).",
+    "badCode": "The code is wrong or has expired. You can request a new one.",
+    "linkExpired": "This link has expired. Use \"Forgot password\" to get a new code."
   },
   "library": {
     "title": "My Library",
@@ -492,7 +499,24 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "newMessage": "New message",
-    "messageFrom": "{{name}}: {{text}}"
+    "messageFrom": "{{name}}: {{text}}",
+    "file": {
+      "attach": "Attach a photo or file",
+      "photoBody": "📷 Photo",
+      "dropHere": "Drop to send",
+      "tooBig": "Files can be up to 10 MB",
+      "blocked": "This file type can't be sent for safety reasons",
+      "empty": "The file is empty",
+      "tooMany": "Up to {{count}} files at a time",
+      "uploadFailed": "Couldn't send the file, try again",
+      "download": "Download",
+      "open": "Enlarge",
+      "unavailable": "Not available",
+      "expired": "Expired",
+      "daysLeft_one": "Deleted in {{count}} day",
+      "daysLeft_other": "Deleted in {{count}} days",
+      "failed": "Download failed"
+    }
   },
   "achievements": {
     "title": "Achievements",
@@ -1591,5 +1615,9 @@
   "presence": {
     "hide": "Hide my online status",
     "hideHint": "Only people you chat with or follow each other with can see when you are online. If you hide it, nobody can see it, and in return you cannot see anyone's online status either."
+  },
+  "mini": {
+    "open": "Open app",
+    "close": "Close panel (music stops)"
   }
 }

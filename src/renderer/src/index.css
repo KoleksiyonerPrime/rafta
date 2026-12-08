@@ -248,3 +248,6 @@ html.native body { overscroll-behavior: none; }
   .app-canvas .px-8 { padding-left: 1rem; padding-right: 1rem; }
   .app-canvas .py-8 { padding-top: 1rem; padding-bottom: 1rem; }
 }
+
+/* Tepsi mini paneli: pencere saydam, yalnızca kart görünür */
+html.mini-panel, html.mini-panel body, html.mini-panel #root { background: transparent !important; overflow: hidden; }

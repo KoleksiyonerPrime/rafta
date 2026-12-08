@@ -30,7 +30,8 @@ await db.exec(`
   alter table realtime.messages enable row level security;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid,
+    metadata jsonb, created_at timestamptz default now());
   create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
   grant usage on schema storage to authenticated; grant all on storage.objects to authenticated;
   alter table storage.objects enable row level security;
@@ -1262,6 +1263,61 @@ console.log('--- Akışta inceleme')
   check('akıştaki paylaşımda inceleme ve spoiler bilgisi geliyor', j?.entry?.review === 'Harika bir kitap' && j.entry.review_spoiler === true && j.entry.rating === 9)
   await as(ru.id, () => q(`update library_entries set review = 'Düzenlendi' where work_id = $1`, [w.id]))
   check('inceleme düzenlenince paylaşımda da güncel', (await one())?.entry?.review === 'Düzenlendi')
+}
+
+console.log('--- Sohbette fotoğraf ve dosya')
+{
+  const up = (uid, name, mime = 'image/webp', size = 1000) =>
+    as(uid, () => q(`insert into storage.objects (bucket_id, name, metadata) values ('chat-files', $1, $2)`, [name, { mimetype: mime, size }]))
+  const p1 = `${conv}/${sara.id}/a.webp`
+  await up(sara.id, p1)
+  await expectFail('başkasının klasörüne dosya yüklenemez', () => up(sara.id, `${conv}/${ali.id}/b.webp`))
+  await expectFail('üyesi olmadığın sohbete dosya yüklenemez', () => up(ali2.id, `${conv}/${ali2.id}/c.webp`))
+  await expectFail('çalıştırılabilir dosya yüklenemez', () => up(sara.id, `${conv}/${sara.id}/kurulum.EXE`, 'application/x-msdownload'))
+  await expectFail('geçersiz klasör adı', () => up(sara.id, `../${sara.id}/x.webp`))
+  await as(ali.id, async () => check('sohbetteki kişi dosyayı görür', (await q(`select 1 from storage.objects where name=$1`, [p1])).length === 1))
+  await as(ali2.id, async () => check('dışarıdan biri dosyayı göremez', (await q(`select 1 from storage.objects where name=$1`, [p1])).length === 0))
+
+  const send = (uid, a, body = null) => as(uid, () => q(`insert into messages (conversation_id, body, attachment) values ($1, $2, $3) returning attachment, body`, [conv, body, a]))
+  const [img] = await send(sara.id, { path: p1, name: 'a.webp', kind: 'image', size: 999999999, w: 800, h: 600, auto_body: true, evil: 'x' }, '📷 Fotoğraf')
+  check('ek sunucu bilgileriyle yazıldı (gerçek boyut, bilinmeyen alan yok)', img.attachment.size === 1000 && !('evil' in img.attachment) && img.attachment.kind === 'image' && img.attachment.auto_body === true)
+  check('fotoğraf kalıcı (son tarih yok)', !('expires_at' in img.attachment))
+  await expectFail('aynı dosya ikinci kez eklenemez', () => send(sara.id, { path: p1, name: 'a.webp', kind: 'image' }))
+  await expectFail('yüklenmemiş dosya eklenemez', () => send(sara.id, { path: `${conv}/${sara.id}/yok.pdf`, name: 'yok.pdf', kind: 'file' }))
+  await expectFail('başkasının dosyası mesaja eklenemez', () => send(ali.id, { path: `${conv}/${sara.id}/x.pdf`, name: 'x.pdf', kind: 'file' }))
+
+  const p2 = `${conv}/${sara.id}/rapor.pdf`
+  await up(sara.id, p2, 'application/pdf', 5000)
+  const [doc] = await send(sara.id, { path: p2, name: 'rapor.pdf', kind: 'image' })
+  check('resim olmayan dosya "dosya" sayılır ve 30 gün sonra silinir', doc.attachment.kind === 'file' && new Date(doc.attachment.expires_at) > new Date(Date.now() + 29 * 864e5))
+  check('metinsiz ekli mesaj gönderilebilir', doc.body === null)
+
+  const [m] = await q(`select id from messages where attachment->>'path' = $1`, [p1])
+  await expectFail('ek sonradan değiştirilemez', () => as(sara.id, () => q(`update messages set attachment = '{"path":"x","kind":"file"}' where id=$1`, [m.id])))
+  await as(sara.id, () => q(`update messages set body = 'Kapak tasarımı' where id=$1`, [m.id]))
+  check('metin düzenlenince otomatik metin işareti kalkar', !('auto_body' in (await q(`select attachment from messages where id=$1`, [m.id]))[0].attachment))
+  await as(sara.id, () => q(`update messages set deleted_at = now() where id=$1`, [m.id]))
+  check('geri alınan mesajın eki kalkar', (await q(`select attachment from messages where id=$1`, [m.id]))[0].attachment === null)
+
+  // 30 gün geçmiş gibi yap (tetikleyiciyi atlayarak)
+  await db.exec(`alter table messages disable trigger messages_before_update`)
+  await q(`update messages set attachment = attachment || '{"expires_at":"2000-01-01T00:00:00Z"}' where attachment->>'path' = $1`, [p2])
+  await db.exec(`alter table messages enable trigger messages_before_update`)
+  await as(ali.id, async () => check('süresi dolan dosya alıcıya kapanır', (await q(`select 1 from storage.objects where name=$1`, [p2])).length === 0))
+  await as(sara.id, async () => check('gönderen silebilmek için görür', (await q(`select 1 from storage.objects where name=$1`, [p2])).length === 1))
+  await q(`update storage.objects set created_at = now() - interval '2 days' where name = $1`, [p1])
+  const due = await as(sara.id, () => q(`select path, message_id from my_chat_files_due(10)`))
+  check('temizlik: süresi dolan dosya ve sahipsiz yükleme bulunur', due.some((r) => r.path === p2 && r.message_id) && due.some((r) => r.path === p1 && !r.message_id))
+  check('başkasının temizlik listesi boş', (await as(ali.id, () => q(`select path from my_chat_files_due(10)`))).length === 0)
+  const docId = due.find((r) => r.path === p2).message_id
+  await as(sara.id, () => q(`select chat_files_mark_purged($1)`, [[docId]]))
+  check('dosya silinmeden "silindi" işareti konmaz', !('purged' in (await q(`select attachment from messages where id=$1`, [docId]))[0].attachment))
+  await q(`delete from storage.objects where name = $1`, [p2])
+  await as(ali.id, () => q(`select chat_files_mark_purged($1)`, [[docId]]))
+  check('başkası işaret koyamaz', !('purged' in (await q(`select attachment from messages where id=$1`, [docId]))[0].attachment))
+  await as(sara.id, () => q(`select chat_files_mark_purged($1)`, [[docId]]))
+  check('silinen dosya işaretlenir ve listeden düşer', !!(await q(`select attachment from messages where id=$1`, [docId]))[0].attachment.purged
+    && !(await as(sara.id, () => q(`select path from my_chat_files_due(10)`))).some((r) => r.path === p2))
 }
 
 console.log('--- Ölçek denetimleri')

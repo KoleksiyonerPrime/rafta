@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  ChevronDown, ExternalLink, ListMusic, Maximize2, Music2, Pause, Play, Plus, SkipBack, SkipForward, Trash2, Volume1, Volume2, VolumeX, X
+  ChevronDown, ExternalLink, ListMusic, Maximize2, Pause, Play, Plus, SkipBack, SkipForward, Trash2, Volume1, Volume2, VolumeX, X
 } from 'lucide-react'
 import { useMusic } from './MusicProvider'
 import TrackRow from './TrackRow'
@@ -18,6 +18,7 @@ const MIN_W = 320
 const BIG_W = 480 // bu genişlikten sonra kontroller videonun dışına taşınır
 const SNAP = 56
 const SPOTIFY_W = 356
+const MINI_W = 356 // küçük hal: YouTube'un en küçük oynatıcı boyutu (200 px yükseklik)
 const DEFAULT_POS: DockPos = { w: 356, corner: 'br', x: 0, y: 0 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi))
@@ -132,19 +133,22 @@ export default function MusicDock({ extra }: { extra?: React.ReactNode }) {
   const bridge = m.bridge
   const frameRef = useCallback((el: HTMLIFrameElement | null) => bridge.attach(el), [bridge])
   const c = m.current
-  if (!c) return null
+  if (!c || m.remote) return null // tepsideyken oynatıcı mini panelde
 
   const isYt = c.s === 'yt'
   const lock = m.locked
   const VolIcon = m.volume === 0 ? VolumeX : m.volume < 50 ? Volume1 : Volume2
   const iconBtn = 'grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-panel-2 hover:text-text disabled:opacity-40'
 
-  const big = isYt && pos.w >= BIG_W
+  // Küçük hal: video görünür kalır (YouTube kuralı), yanında yalnızca temel düğmeler
+  const mini = !m.expanded
+  const big = isYt && !mini && pos.w >= BIG_W
   const barShown = big && (hover || !m.playing || showQueue || !!busy)
   const posStyle: React.CSSProperties = pos.corner
     ? { [pos.corner[0] === 't' ? 'top' : 'bottom']: MARGIN, [pos.corner[1] === 'l' ? 'left' : 'right']: MARGIN }
     : { left: pos.x, top: pos.y }
-  const width = isYt ? pos.w : SPOTIFY_W
+  const width = mini ? MINI_W : isYt ? pos.w : SPOTIFY_W
+  const videoW = mini ? MINI_W : pos.w
   // Boyut tutamacı ekranın ortasına bakan köşede görünsün
   const grip: Corner = pos.corner ? (`${pos.corner[0] === 't' ? 'b' : 't'}${pos.corner[1] === 'l' ? 'r' : 'l'}` as Corner) : 'br'
 
@@ -204,25 +208,11 @@ export default function MusicDock({ extra }: { extra?: React.ReactNode }) {
 
   return (
     <>
-      {/* Küçültülmüş hali */}
-      {!m.expanded && (
-        <button onClick={() => m.setExpanded(true)}
-          className="modal-panel fixed bottom-4 right-4 z-40 flex max-w-[320px] items-center gap-2.5 rounded-full border border-line/70 bg-panel/95 py-1.5 pl-1.5 pr-4 backdrop-blur"
-          style={{ boxShadow: 'var(--shadow-lift)' }} title={t('music.expand')}>
-          <span className="grid h-8 w-8 place-items-center rounded-full text-white" style={{ background: 'linear-gradient(135deg, var(--color-accent), var(--color-accent-2))' }}><Music2 size={15} /></span>
-          <span className="min-w-0 text-left">
-            <span className="bidi block truncate text-sm font-medium">{c.t}</span>
-            <span className="block text-[11px] text-muted">{t('music.pausedWhileHidden')}</span>
-          </span>
-          <Maximize2 size={14} className="shrink-0 text-muted" />
-        </button>
-      )}
-
-      <div ref={boxRef} data-testid="music-dock" className={`group/dock fixed z-40 ${m.expanded ? '' : 'hidden'}`} style={{ ...posStyle, width }}
+      <div ref={boxRef} data-testid="music-dock" className="group/dock fixed z-40" style={{ ...posStyle, width }}
         onMouseEnter={() => { measureBar(); setHover(true) }} onMouseLeave={() => setHover(false)}>
         <div className="modal-panel overflow-hidden rounded-[1.25rem] border border-line/70 bg-panel/95 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
           {/* Başlık: tutup taşı */}
-          <div className={`flex select-none items-center gap-2 px-3.5 pb-2 pt-2.5 ${busy === 'move' ? 'cursor-grabbing' : 'cursor-grab'}`}
+          {!mini && <div className={`flex select-none items-center gap-2 px-3.5 pb-2 pt-2.5 ${busy === 'move' ? 'cursor-grabbing' : 'cursor-grab'}`}
             onPointerDown={startMove} onDoubleClick={resetPos} title={t('music.dragHint')}>
             <SourceIcon source={c.s} size={14} />
             <span className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{big ? c.t : t('music.nowPlaying')}</span>
@@ -232,22 +222,38 @@ export default function MusicDock({ extra }: { extra?: React.ReactNode }) {
               <button className={iconBtn} onClick={() => m.setExpanded(false)} title={t('music.minimize')}><ChevronDown size={16} /></button>
               {!lock && <button className={iconBtn} onClick={m.clear} title={t('music.close')}><X size={15} /></button>}
             </div>
-          </div>
+          </div>}
 
           {/* Oynatıcı: YouTube kuralı gereği görünür ve üstü açık tutulur */}
           {isYt && m.ytMount && (
             <iframe key={`${m.ytMount.id}`} ref={frameRef} title="YouTube"
               src={ytEmbedSrc(m.ytMount.id, m.ytMount.start, m.ytMount.autoplay)}
-              width={pos.w} height={Math.round(pos.w * 9 / 16)} className="block bg-black" style={busy ? { pointerEvents: 'none' } : undefined}
+              width={videoW} height={Math.round(videoW * 9 / 16)} className="block bg-black" style={busy ? { pointerEvents: 'none' } : undefined}
               allow="autoplay; encrypted-media; picture-in-picture" />
           )}
           {c.s === 'sp' && (
-            <iframe key={`sp:${c.k}:${c.id}`} title="Spotify" src={spotifyEmbed(c)} width={SPOTIFY_W} height={152}
+            <iframe key={`sp:${c.k}:${c.id}`} title="Spotify" src={spotifyEmbed(c)} width={SPOTIFY_W} height={mini ? 80 : 152}
               className="block" style={busy ? { pointerEvents: 'none' } : undefined} allow="autoplay; clipboard-write; encrypted-media" />
           )}
 
-          {!big && controls}
-          {!big && queue}
+          {mini && (
+            <div className={`flex select-none items-center gap-0.5 py-1.5 pl-3 pr-1.5 ${busy === 'move' ? 'cursor-grabbing' : 'cursor-grab'}`}
+              onPointerDown={startMove} title={t('music.dragHint')}>
+              <SourceIcon source={c.s} size={13} />
+              <span className="bidi ml-1.5 min-w-0 flex-1 truncate text-xs font-medium">{c.t}</span>
+              {extra}
+              <button className={iconBtn} onClick={m.prev} disabled={lock || (m.index === 0 && !(isYt && m.position > 5))} title={t('music.prev')}><SkipBack size={14} /></button>
+              {isYt && (
+                <button className={iconBtn} onClick={m.toggle} disabled={lock} title={m.playing ? t('music.pause') : t('music.play')}>
+                  {m.playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="translate-x-px" />}
+                </button>
+              )}
+              <button className={iconBtn} onClick={m.next} disabled={lock || m.index >= m.queue.length - 1} title={t('music.next')}><SkipForward size={14} /></button>
+              <button className={iconBtn} onClick={() => m.setExpanded(true)} title={t('music.expand')}><Maximize2 size={13} /></button>
+            </div>
+          )}
+          {!big && !mini && controls}
+          {!big && !mini && queue}
         </div>
 
         {/* Büyükken kontroller videonun altına (yer yoksa üstüne) yapışık şerit olarak çıkar; video örtülmez */}
@@ -262,7 +268,7 @@ export default function MusicDock({ extra }: { extra?: React.ReactNode }) {
         )}
 
         {/* Köşelerden boyutlandır (YouTube) */}
-        {isYt && (['tl', 'tr', 'bl', 'br'] as Corner[]).map((h) => (
+        {isYt && !mini && (['tl', 'tr', 'bl', 'br'] as Corner[]).map((h) => (
           <div key={h} onPointerDown={(e) => startResize(e, h)} title={t('music.resize')} data-handle={h}
             className={`absolute z-10 h-3.5 w-3.5 ${h[0] === 't' ? '-top-1' : '-bottom-1'} ${h[1] === 'l' ? '-left-1' : '-right-1'} ${h === 'tl' || h === 'br' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`}>
             {h === grip && (

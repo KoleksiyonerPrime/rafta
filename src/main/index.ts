@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 import { DiscordPresence, type PresenceActivity } from './discord'
 import { createToaster, type Toast } from './toast'
+import { createMiniPanel } from './miniPanel'
 
 const PROTOCOL = 'rafta' // Google girişi ve e-posta linkleri buraya döner
 const APP_NAME = 'Rafta'
@@ -14,6 +15,7 @@ let quitting = false
 let pendingAuthUrl: string | null = null
 let trayHintShown = false
 let toaster: ReturnType<typeof createToaster> | null = null
+let mini: ReturnType<typeof createMiniPanel> | null = null
 
 // Güncellemeden sonra kendiliğinden yeniden açılırken pencere öne fırlamasın (oyun oynarken bozmasın):
 // kurulumdan önce pencerenin durumu yazılır, yeni sürüm açılınca ona göre gösterilir.
@@ -118,12 +120,72 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
+  // Küçültülünce / tepsiye gidince müzik ve arama mini panele geçer
+  for (const ev of ['minimize', 'hide'] as const) win.on(ev as 'minimize', () => syncMini())
+  for (const ev of ['restore', 'show'] as const) win.on(ev as 'restore', () => { miniDismissed = false; syncMini() })
+
+  loadRenderer(win)
+}
+
+function loadRenderer(w: BrowserWindow, hash?: string): void {
   if (process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    w.loadURL(process.env['ELECTRON_RENDERER_URL'] + (hash ? `#/${hash}` : ''))
   } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
+    w.loadFile(join(__dirname, '../renderer/index.html'), hash ? { hash: `/${hash}` } : undefined)
   }
 }
+
+// ----- Tepsi mini paneli (müzik + sesli arama) -----
+let miniState: { music?: unknown; call?: unknown } | null = null
+let miniActive = false     // oynatıcı şu an panelde
+let miniDismissed = false  // kullanıcı paneli kapattı: pencere yeniden açılana kadar çıkmasın
+
+function syncMini(): void {
+  if (!mini || !win || win.isDestroyed()) return
+  const away = !win.isVisible() || win.isMinimized()
+  const should = away && !miniDismissed && !!(miniState && (miniState.music || miniState.call))
+  if (should && !miniActive) {
+    miniActive = true
+    mini.send('mini:state', miniState)
+    mini.show()
+    win.webContents.send('mini:mode', true)
+  } else if (!should && miniActive) {
+    miniActive = false
+    mini.send('mini:state', null) // paneldeki oynatıcılar kalksın (gizli pencerede çalmasın)
+    mini.hide()
+    win.webContents.send('mini:mode', false)
+  }
+}
+
+const fromMain = (e: Electron.IpcMainEvent) => !!win && !win.isDestroyed() && e.sender.id === win.webContents.id
+const fromMini = (e: Electron.IpcMainEvent) => !!mini && mini.isSender(e.sender.id)
+const MINI_CMDS = new Set(['toggle', 'next', 'prev', 'mute', 'leave'])
+
+ipcMain.on('mini:state', (e, s: unknown) => {
+  if (!fromMain(e)) return
+  miniState = s && typeof s === 'object' ? (s as typeof miniState) : null
+  if (miniActive) mini?.send('mini:state', miniState)
+  syncMini()
+})
+ipcMain.on('mini:hello', (e) => { if (fromMini(e)) mini?.send('mini:state', miniState) })
+ipcMain.on('mini:size', (e, h: unknown) => { if (fromMini(e) && typeof h === 'number' && Number.isFinite(h)) mini?.setHeight(h) })
+ipcMain.on('mini:cmd', (e, type: unknown) => {
+  if (!fromMini(e) || typeof type !== 'string') return
+  if (type === 'open') return showWindow()
+  if (type === 'close') {
+    miniDismissed = true
+    win?.webContents.send('mini:cmd', 'close')
+    return syncMini()
+  }
+  if (MINI_CMDS.has(type)) win?.webContents.send('mini:cmd', type)
+})
+// YouTube oynatıcı mesajları: ana arayüz <-> paneldeki iframe
+ipcMain.on('mini:yt-out', (e, msg: unknown) => {
+  if (fromMain(e) && miniActive && typeof msg === 'string' && msg.length <= 8192) mini?.send('mini:yt-out', msg)
+})
+ipcMain.on('mini:yt-in', (e, data: unknown) => {
+  if (fromMini(e) && miniActive && typeof data === 'string' && data.length <= 65536) win?.webContents.send('mini:yt-in', data)
+})
 
 // ----- Son güvenlik ağı: arayüz çökerse veya boş kalırsa kullanıcıya açıkça söyle -----
 function watchForBlankScreen(w: BrowserWindow): void {
@@ -212,6 +274,11 @@ ipcMain.on('chat:notify', (_e, msg: { title: string; body: string; conversationI
 
 ipcMain.handle('shell:openExternal', (_e, url: string) => {
   if (typeof url === 'string' && url.startsWith('https://')) return shell.openExternal(url)
+})
+
+// Sohbet dosyaları: Electron'un kendi indirmesi ("Farklı kaydet" penceresi açılır)
+ipcMain.handle('shell:download', (e, url: string) => {
+  if (typeof url === 'string' && url.startsWith('https://') && url.length < 4096 && e.sender === win?.webContents) e.sender.downloadURL(url)
 })
 
 // ----- Otomatik güncelleme (GitHub Releases) -----
@@ -330,6 +397,7 @@ app.whenReady().then(() => {
       win?.webContents.send('app:navigate', t.path, t.readId ?? null)
     }
   })
+  mini = createMiniPanel({ preload: join(__dirname, '../preload/index.js'), load: loadRenderer })
   setupAutoUpdate()
 })
 

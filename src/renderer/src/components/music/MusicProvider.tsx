@@ -49,6 +49,10 @@ interface MusicState {
   setLock: (lock: { onSuggest: (t: Track) => void } | null) => void
   /** Biri konuşurken müziği kıs (1 = tam ses) */
   setDuck: (factor: number) => void
+  /** Pencere tepsideyken oynatıcı mini panelde: send o paneldeki YouTube'a mesaj iletir (null: geri al) */
+  remote: boolean
+  remoteMount: { id: string; start: number; autoplay: boolean; n: number } | null
+  setRemote: (send: ((msg: string) => void) | null) => void
 }
 
 const Ctx = createContext<MusicState | null>(null)
@@ -72,14 +76,16 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [ytMount, setYtMount] = useState<MusicState['ytMount']>(null)
+  const [remote, setRemoteState] = useState(false)
+  const [remoteMount, setRemoteMount] = useState<MusicState['remoteMount']>(null)
+  const remoteRef = useRef(false)
+  const remoteSeq = useRef(0)
   const [search, setSearch] = useState<{ onPick?: (t: Track) => void } | null>(null)
   const [locked, setLocked] = useState(false)
   const lockRef = useRef<{ onSuggest: (t: Track) => void } | null>(null)
   const duckRef = useRef(1)
   const volRef = useRef(volume)
   volRef.current = volume
-  const expandedRef = useRef(expanded)
-  expandedRef.current = expanded
   const effVol = () => Math.round(volRef.current * duckRef.current)
 
   const current = queue[index] ?? null
@@ -124,10 +130,13 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     setError(null); setPosition(start); setDuration(t?.d ?? 0)
     if (!t) { setYtMount(null); setPlaying(false); return }
     if (t.s === 'yt') {
-      if (bridge.isAttached) { bridge.load(t.id, start, autoplay); setPlaying(autoplay) }
+      // Mini paneldeyken yeni parça orada yeni bir oynatıcıyla açılır
+      if (remoteRef.current) { setRemoteMount({ id: t.id, start, autoplay, n: ++remoteSeq.current }); setPlaying(autoplay) }
+      else if (bridge.isAttached) { bridge.load(t.id, start, autoplay); setPlaying(autoplay) }
       else setYtMount({ id: t.id, start, autoplay })
     } else {
       setYtMount(null)          // Spotify kendi oynatıcısında; YouTube durur
+      if (remoteRef.current) setRemoteMount(null)
       setPlaying(false)
     }
   }, [bridge])
@@ -162,8 +171,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const prev = st.current.current
     setQueue(q); setIndex(i)
     const t = q[i] ?? null
-    // Küçültülmüşken YouTube çalmaz (kural); açınca bir sonraki eşitlemede devam eder
-    const play = s.playing && expandedRef.current
+    const play = s.playing
     if (!sameTrack(prev, t)) { startTrack(t, pos, play); return }
     if (t?.s === 'yt') {
       if (Math.abs(st.current.position - pos) > 2.5) bridge.command('seekTo', [pos, true])
@@ -266,11 +274,27 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     bridge.command('setVolume', [effVol()])
   }, [bridge]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // YouTube kuralı: oynatıcı görünür olmalı; küçültünce video durur
-  const setExpandedSafe = useCallback((v: boolean) => {
-    setExpanded(v)
-    if (!v && st.current.playing) { bridge.command('pauseVideo'); setPlaying(false); emitLocal({ playing: false }) }
-  }, [bridge, emitLocal])
+  // Küçük halde de video görünür kalır (YouTube kuralı), bu yüzden müzik durmaz
+  const setExpandedSafe = useCallback((v: boolean) => { setExpanded(v) }, [])
+
+  // ---------------------------------------------------------------- Tepsi mini paneli
+  const setRemote = useCallback((send: ((msg: string) => void) | null) => {
+    const c = st.current.current
+    if (send) {
+      if (remoteRef.current) return
+      remoteRef.current = true
+      setRemoteState(true)
+      setRemoteMount(c?.s === 'yt' ? { id: c.id, start: st.current.position, autoplay: st.current.playing, n: ++remoteSeq.current } : null)
+      bridge.attachRemote(send)
+    } else {
+      if (!remoteRef.current) return
+      remoteRef.current = false
+      bridge.attachRemote(null)
+      setRemoteState(false); setRemoteMount(null)
+      // Uygulamaya dönünce kaldığı saniyeden devam eder
+      if (c?.s === 'yt') setYtMount({ id: c.id, start: st.current.position, autoplay: st.current.playing })
+    }
+  }, [bridge])
 
   // ---------------------------------------------------------------- Şu an dinliyor
   const lastShared = useRef<{ key: string; at: number } | null>(null)
@@ -296,7 +320,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     playNow, enqueue, remove, clear, jump, toggle, next, prev, seek, setVolume,
     setExpanded: setExpandedSafe,
     openSearch: (onPick) => setSearch({ onPick }),
-    onLocalChange, applyRemote, snapshot, locked, setLock, setDuck
+    onLocalChange, applyRemote, snapshot, locked, setLock, setDuck,
+    remote, remoteMount, setRemote
   }
 
   return (
