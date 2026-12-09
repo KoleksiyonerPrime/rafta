@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Mic, MicOff, Pause, PhoneOff, Play, SkipBack, SkipForward, X } from 'lucide-react'
+import { ExternalLink, Mic, MicOff, Pause, PhoneOff, Play, SkipBack, SkipForward, Square, Timer, X } from 'lucide-react'
 import type { MiniCommand, MiniState } from '../lib/miniPanel'
 import { REMOTE_LOADED, ytEmbedSrc } from '../lib/ytBridge'
 
@@ -53,11 +53,12 @@ export default function MiniPanel() {
 
   // Arama süresi
   const callStart = state?.call?.startedAt ?? null
+  const readStart = state?.reading?.startedAt ?? null
   useEffect(() => {
-    if (!callStart) return
+    if (!callStart && !readStart) return
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
-  }, [callStart])
+  }, [callStart, readStart])
 
   // Pencere içeriğe göre boyutlansın
   useEffect(() => {
@@ -69,8 +70,8 @@ export default function MiniPanel() {
   }, [bridge, !!state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cmd = (c: MiniCommand) => bridge?.cmd(c)
-  if (!state || (!state.music && !state.call)) return <div ref={boxRef} />
-  const { music, call } = state
+  if (!state || (!state.music && !state.call && !state.reading)) return <div ref={boxRef} />
+  const { music, call, reading } = state
   const btn = 'grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-panel-2 hover:text-text disabled:opacity-40'
 
   return (
@@ -135,6 +136,19 @@ export default function MiniPanel() {
               <button onClick={() => cmd('leave')} style={noDrag} title={t('call.leave')}
                 className="grid h-9 w-11 shrink-0 place-items-center rounded-full bg-red-500/90 text-white transition hover:bg-red-500"><PhoneOff size={16} /></button>
             </div>
+          </div>
+        )}
+
+        {reading && (
+          <div className={`flex items-center gap-2.5 py-2 pl-3.5 pr-2 ${music || call ? 'border-t border-line/60' : ''}`} data-testid="mini-reading">
+            <Timer size={16} className="shrink-0 text-accent" />
+            <div className="min-w-0 flex-1">
+              <div className="bidi truncate text-xs font-medium">{reading.title || reading.label}</div>
+              <div className="text-[11px] text-muted">{reading.label}</div>
+            </div>
+            <span className="font-display text-base font-semibold tabular-nums">{elapsedText(readStart, now)}</span>
+            <button onClick={() => cmd('readstop')} style={noDrag} title={reading.stopLabel}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-white transition hover:brightness-110"><Square size={11} fill="currentColor" /></button>
           </div>
         )}
       </div>

@@ -136,14 +136,14 @@ function loadRenderer(w: BrowserWindow, hash?: string): void {
 }
 
 // ----- Tepsi mini paneli (müzik + sesli arama) -----
-let miniState: { music?: unknown; call?: unknown } | null = null
+let miniState: { music?: unknown; call?: unknown; reading?: unknown } | null = null
 let miniActive = false     // oynatıcı şu an panelde
 let miniDismissed = false  // kullanıcı paneli kapattı: pencere yeniden açılana kadar çıkmasın
 
 function syncMini(): void {
   if (!mini || !win || win.isDestroyed()) return
   const away = !win.isVisible() || win.isMinimized()
-  const should = away && !miniDismissed && !!(miniState && (miniState.music || miniState.call))
+  const should = away && !miniDismissed && !!(miniState && (miniState.music || miniState.call || miniState.reading))
   if (should && !miniActive) {
     miniActive = true
     mini.send('mini:state', miniState)
@@ -166,12 +166,14 @@ ipcMain.on('mini:state', (e, s: unknown) => {
   miniState = s && typeof s === 'object' ? (s as typeof miniState) : null
   if (miniActive) mini?.send('mini:state', miniState)
   syncMini()
+  setTrayReading(parseReading(miniState?.reading))
 })
 ipcMain.on('mini:hello', (e) => { if (fromMini(e)) mini?.send('mini:state', miniState) })
 ipcMain.on('mini:size', (e, h: unknown) => { if (fromMini(e) && typeof h === 'number' && Number.isFinite(h)) mini?.setHeight(h) })
 ipcMain.on('mini:cmd', (e, type: unknown) => {
   if (!fromMini(e) || typeof type !== 'string') return
   if (type === 'open') return showWindow()
+  if (type === 'readstop') { showWindow(); win?.webContents.send('mini:cmd', 'readstop'); return }
   if (type === 'close') {
     miniDismissed = true
     win?.webContents.send('mini:cmd', 'close')
@@ -217,17 +219,64 @@ function watchForBlankScreen(w: BrowserWindow): void {
   })
 }
 
-function createTray(): void {
-  tray = new Tray(nativeImage.createFromPath(asset('tray.png')))
-  tray.setToolTip(APP_NAME)
+// ----- Tepsi: okuma sayacı (ipucunda süre, menüde "Okumayı bitir") -----
+interface TrayReading { title: string; startedAt: number; label: string; stopLabel: string }
+let trayReading: TrayReading | null = null
+let trayTip = APP_NAME // okunmamış mesaj ipucu
+let trayTimer: ReturnType<typeof setInterval> | null = null
+
+function parseReading(r: unknown): TrayReading | null {
+  if (!r || typeof r !== 'object') return null
+  const o = r as Record<string, unknown>
+  const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '')
+  if (typeof o.startedAt !== 'number' || !Number.isFinite(o.startedAt)) return null
+  return { title: str(o.title, 120), startedAt: o.startedAt, label: str(o.label, 40) || 'Reading', stopLabel: str(o.stopLabel, 40) || 'Stop' }
+}
+
+function readingClock(since: number): string {
+  const m = Math.max(0, Math.floor((Date.now() - since) / 60000))
+  return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${m} dk`
+}
+
+function refreshTray(): void {
+  if (!tray) return
+  const r = trayReading
+  tray.setToolTip(r ? `${trayTip}\n⏱ ${r.label} · ${readingClock(r.startedAt)}${r.title ? ` · ${r.title}` : ''}`.slice(0, 127) : trayTip)
+}
+
+function buildTrayMenu(): void {
+  if (!tray) return
+  const r = trayReading
   tray.setContextMenu(
     Menu.buildFromTemplate([
+      ...(r ? [
+        { label: `⏱ ${r.title || r.label}`.slice(0, 60), enabled: false },
+        { label: `■ ${r.stopLabel}`, click: () => { showWindow(); win?.webContents.send('mini:cmd', 'readstop') } },
+        { type: 'separator' as const }
+      ] : []),
       { label: 'Aç / Open', click: showWindow },
       { label: 'Güncellemeleri denetle / Check for updates', click: () => checkForUpdate(true) },
       { type: 'separator' },
       { label: 'Çıkış / Quit', click: () => { quitting = true; app.quit() } }
     ])
   )
+}
+
+function setTrayReading(r: TrayReading | null): void {
+  const same = (a: TrayReading | null, b: TrayReading | null) =>
+    a === b || (!!a && !!b && a.title === b.title && a.startedAt === b.startedAt && a.label === b.label && a.stopLabel === b.stopLabel)
+  if (same(trayReading, r)) return
+  trayReading = r
+  buildTrayMenu()
+  refreshTray()
+  if (r && !trayTimer) trayTimer = setInterval(refreshTray, 30_000)
+  if (!r && trayTimer) { clearInterval(trayTimer); trayTimer = null }
+}
+
+function createTray(): void {
+  tray = new Tray(nativeImage.createFromPath(asset('tray.png')))
+  tray.setToolTip(APP_NAME)
+  buildTrayMenu()
   tray.on('click', showWindow)
 }
 
@@ -242,7 +291,8 @@ ipcMain.on('chat:badge', (_e, count: number) => {
   if (!tray || !win) return
   const n = Number(count) || 0
   tray.setImage(nativeImage.createFromPath(asset(n > 0 ? 'tray-badge.png' : 'tray.png')))
-  tray.setToolTip(n > 0 ? `${APP_NAME} · ${n} okunmamış mesaj` : APP_NAME)
+  trayTip = n > 0 ? `${APP_NAME} · ${n} okunmamış mesaj` : APP_NAME
+  refreshTray()
   if (process.platform === 'win32') {
     win.setOverlayIcon(n > 0 ? nativeImage.createFromPath(asset('overlay.png')) : null, n > 0 ? `${n} okunmamış mesaj` : '')
   } else {

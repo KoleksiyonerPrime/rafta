@@ -29,9 +29,19 @@ export interface MiniCall {
   people: MiniPerson[]
 }
 
+/** Çalışan okuma sayacı */
+export interface MiniReading {
+  title: string
+  startedAt: number
+  /** Tepsi menüsü ve ipucu için hazır metinler */
+  label: string
+  stopLabel: string
+}
+
 export interface MiniState {
   music: MiniMusic | null
   call: MiniCall | null
+  reading?: MiniReading | null
 }
 
-export type MiniCommand = 'toggle' | 'next' | 'prev' | 'mute' | 'leave' | 'open' | 'close'
+export type MiniCommand = 'toggle' | 'next' | 'prev' | 'mute' | 'leave' | 'open' | 'close' | 'readstop'

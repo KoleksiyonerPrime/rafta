@@ -8,6 +8,7 @@ import { useAudioPrefs } from '../lib/audioPrefs'
 import { useMusic } from './music/MusicProvider'
 import { useCall } from './call/CallProvider'
 import { useChat } from './chat/ChatProvider'
+import { useReadingOptional } from './reading/ReadingProvider'
 
 /**
  * Ana pencere tarafı: müzik ve arama durumunu tepsi mini paneline gönderir,
@@ -21,6 +22,9 @@ export default function MiniPanelBridge() {
   const music = useMusic()
   const call = useCall()
   const prefs = useAudioPrefs()
+  const reading = useReadingOptional()
+  const rs = reading?.running ?? null
+  const rTitle = reading?.runningWork?.title ?? ''
 
   const c = music.current
   const active = call.call
@@ -59,11 +63,17 @@ export default function MiniPanelBridge() {
             me: id === profile.id
           }
         })
+      } : null,
+      reading: rs ? {
+        title: rTitle,
+        startedAt: new Date(rs.started_at).getTime(),
+        label: t('reading.running'),
+        stopLabel: t('reading.stop')
       } : null
     }
     // Konum her an değiştiği için yalnızca "geri" düğmesinin durumu için kaba bir eşik kullanılır
   }, [c, music.playing, music.index, music.queue.length, music.locked, music.remoteMount, music.position > 5, // eslint-disable-line react-hooks/exhaustive-deps
-    active, conv, profile, call.muted, call.participants, speakingKey, prefs.peerMuted, t])
+    active, conv, profile, call.muted, call.participants, speakingKey, prefs.peerMuted, rs, rTitle, t])
 
   useEffect(() => { bridge?.state(state) }, [bridge, state])
 
@@ -76,8 +86,8 @@ export default function MiniPanelBridge() {
   }, [bridge, music.setRemote, music.bridge]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Paneldeki düğmeler (dinleyici her zaman güncel fonksiyonları görsün)
-  const latest = useRef({ music, call })
-  latest.current = { music, call }
+  const latest = useRef({ music, call, reading })
+  latest.current = { music, call, reading }
   useEffect(() => {
     if (!bridge) return
     return bridge.onCmd((type) => {
@@ -88,6 +98,8 @@ export default function MiniPanelBridge() {
         case 'prev': m.prev(); break
         case 'mute': k.toggleMute(); break
         case 'leave': k.leave(); break
+        // Panelden ya da tepsi menüsünden: pencere açılır, sayfa sorulur
+        case 'readstop': latest.current.reading?.requestStop(); break
         // Panel kapatıldı: video görünmeyeceği için YouTube durur (kural)
         case 'close': if (m.playing && m.current?.s === 'yt') m.toggle(); break
       }

@@ -5,6 +5,7 @@ import WorkCover from './WorkCover'
 import { GridCard } from './LibraryBrowser'
 import { STATUS_PILL } from './status'
 import { useLibraryActions } from './LibraryActions'
+import { RowReadingButtons } from './reading/ReadingWidgets'
 import { checkAchievements } from '../lib/achievements'
 import { getLibrary, setQueueOrder, updateEntry } from '../lib/library'
 import { groupByYear, itemsForList, type ListDef } from '../lib/lists'
@@ -178,7 +179,7 @@ function ProgressRow({ item, editable, ownerName }: { item: LibraryItem; editabl
         )}
       </div>
       {editable && (
-        <div className="flex shrink-0 items-center gap-1.5 max-md:w-full max-md:justify-end">
+        <div className="flex shrink-0 items-center gap-1.5 max-md:w-full max-md:flex-wrap max-md:justify-end">
           {unit && (
             <div className="flex items-center rounded-full border border-line bg-panel-2/60">
               <button onClick={() => change(value - step)} disabled={value <= 0} title={t(`lists.minus.${unit}`, { count: step })}
@@ -191,6 +192,7 @@ function ProgressRow({ item, editable, ownerName }: { item: LibraryItem; editabl
                 className="grid h-8 w-8 place-items-center rounded-full text-muted hover:text-text disabled:opacity-30"><Plus size={14} /></button>
             </div>
           )}
+          <RowReadingButtons work={w} />
           <button onClick={() => finishWork(w)} className={`btn ${done || !unit ? 'btn-primary' : 'btn-ghost'} py-1.5 text-sm`}>
             <Check size={15} />{w.type === 'book' ? t('lists.finishBook') : t('lists.finishWatch')}
           </button>

@@ -24,6 +24,8 @@ import { CallOverlay } from './call/CallUI'
 import MiniPanelBridge from './MiniPanelBridge'
 import PhoneShell from './PhoneShell'
 import { SidebarLists } from './ListNav'
+import { ReadingProvider } from './reading/ReadingProvider'
+import { PhoneReadingPill, SidebarReading } from './reading/ReadingWidgets'
 import { useIsPhone } from '../lib/useIsPhone'
 import { callsSupported } from '../lib/platform'
 
@@ -53,6 +55,7 @@ const groups = [
 export default function Layout() {
   return (
     <LibraryActionsProvider>
+      <ReadingProvider>
       <ChatProvider>
         <MusicProvider>
           <CallProvider>
@@ -60,6 +63,7 @@ export default function Layout() {
           </CallProvider>
         </MusicProvider>
       </ChatProvider>
+      </ReadingProvider>
     </LibraryActionsProvider>
   )
 }
@@ -118,6 +122,7 @@ function Shell() {
       ) : undefined} />
       {callsSupported && <CallOverlay />}
       {window.desktop?.mini && <MiniPanelBridge />}
+      {phone && <PhoneReadingPill />}
     </>
   )
 
@@ -170,6 +175,7 @@ function Shell() {
         </nav>
 
         <div className="mt-auto flex flex-col gap-3">
+          <SidebarReading />
           {points && (
             <Link to="/shop" className="mt-4 flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/[.08] px-3.5 py-2 text-sm text-amber-200 transition hover:bg-amber-400/15">
               <Coins size={16} /><span className="font-semibold tabular-nums">{points.balance.toLocaleString(i18n.language)}</span>
