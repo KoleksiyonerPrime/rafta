@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, PenLine, ScanBarcode, Search } from 'lucide-react'
+import { BookImage, Loader2, PenLine, ScanBarcode, Search } from 'lucide-react'
 import { searchWorks } from '../lib/api'
 import { lookupIsbn, searchBooks, searchScreen, type ExternalWork } from '../lib/external'
 import { normalizeIsbn } from '../lib/isbn'
@@ -8,6 +8,7 @@ import type { LibraryEntry, Work, WorkType } from '../lib/types'
 import WorkCover from './WorkCover'
 import { STATUS_PILL } from './status'
 import IsbnScanner from './IsbnScanner'
+import CoverScanner from './CoverScanner'
 
 type Filter = 'all' | WorkType
 type Candidate = Work | ExternalWork
@@ -36,6 +37,7 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
   const [sections, setSections] = useState<Section[]>([])
   const [active, setActive] = useState(0)
   const [scanning, setScanning] = useState(false)
+  const [coverScan, setCoverScan] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -120,6 +122,11 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
           className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted transition hover:bg-panel-2 hover:text-text">
           <ScanBarcode size={18} /><span className="hidden sm:inline">{t('scanner.short')}</span>
         </button>
+        <button type="button" onClick={() => setCoverScan(true)} title={t('coverScan.open')} data-testid="cover-scan"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted transition hover:bg-panel-2 hover:text-text">
+          <BookImage size={18} /><span className="hidden sm:inline">{t('coverScan.short')}</span>
+        </button>
+        {coverScan && <CoverScanner onClose={() => setCoverScan(false)} onSearch={(text) => { setCoverScan(false); setFilter('book'); setQ(text) }} />}
         {scanning && <IsbnScanner onClose={() => setScanning(false)} onDetected={(isbn) => { setScanning(false); setFilter('all'); setQ(isbn) }} />}
       </div>
       <div className="flex gap-1.5 border-b border-line px-4 py-2">

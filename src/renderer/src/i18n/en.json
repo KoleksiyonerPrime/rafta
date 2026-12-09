@@ -1945,5 +1945,23 @@
       "note": "Note",
       "notePh": "e.g. please keep the cover nice"
     }
+  },
+  "coverScan": {
+    "open": "Find from a cover photo",
+    "short": "Cover",
+    "title": "Find by cover",
+    "howto": "Hold the front cover in the frame and take a photo. The text is read on this device and the photo is never uploaded. The first time, the text recognition model (about 5 MB) is downloaded once.",
+    "capture": "Capture and read",
+    "fromPhoto": "Choose photo",
+    "again": "Retake",
+    "loadingModel": "Preparing text recognition (model downloads the first time)",
+    "reading": "Reading the cover text",
+    "pickLines": "Here's what I found on the cover. Pick what to search for:",
+    "queryPlaceholder": "Text to search",
+    "search": "Search with this",
+    "nothing": "No readable text found on the cover. Try a closer, straight, well-lit photo or type the title.",
+    "failed": "Couldn't start text recognition. Check your internet connection and try again (the model downloads only the first time).",
+    "denied": "Camera permission was denied. You can choose a photo of the cover instead.",
+    "noCamera": "No camera found. You can choose a photo of the cover instead."
   }
 }

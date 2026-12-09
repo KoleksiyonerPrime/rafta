@@ -1945,5 +1945,23 @@
       "note": "Not",
       "notePh": "ör. kapağı yıpranmasın"
     }
+  },
+  "coverScan": {
+    "open": "Kapak fotoğrafından bul",
+    "short": "Kapak",
+    "title": "Kapaktan bul",
+    "howto": "Kitabın ön kapağını çerçeveye tut ve çek. Yazı bu cihazda okunur, fotoğraf hiçbir yere gönderilmez. İlk kullanımda yazı tanıma modeli (yaklaşık 5 MB) bir kez indirilir.",
+    "capture": "Çek ve oku",
+    "fromPhoto": "Fotoğraf seç",
+    "again": "Yeniden çek",
+    "loadingModel": "Yazı tanıma hazırlanıyor (ilk seferde model iner)",
+    "reading": "Kapaktaki yazı okunuyor",
+    "pickLines": "Kapakta bunları buldum. Aramaya eklemek istediklerini seç:",
+    "queryPlaceholder": "Aranacak metin",
+    "search": "Bununla ara",
+    "nothing": "Kapakta okunabilir yazı bulunamadı. Daha yakından, düz ve aydınlık bir fotoğraf dene ya da adını yaz.",
+    "failed": "Yazı tanıma başlatılamadı. İnternet bağlantını kontrol edip tekrar dene (model yalnızca ilk seferde iner).",
+    "denied": "Kamera izni verilmedi. Kapağın fotoğrafını seçerek de bulabilirsin.",
+    "noCamera": "Kamera bulunamadı. Kapağın fotoğrafını seçerek de bulabilirsin."
   }
 }
