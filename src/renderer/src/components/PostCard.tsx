@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Ban, BellOff, Check, Copy, Download, Flag, MessageCircle, MoreHorizontal, Pencil, Repeat2, Send, SmilePlus, Trash2, Undo2 } from 'lucide-react'
+import { Ban, BellOff, Check, Flag, Image as ImageIcon, MessageCircle, MoreHorizontal, Pencil, Repeat2, Send, SmilePlus, Trash2, Undo2 } from 'lucide-react'
 import ReportModal from './safety/ReportModal'
 import { blockUser, muteUser } from '../lib/safety'
 import Avatar from './Avatar'
@@ -18,7 +18,7 @@ import { useLibraryActions } from './LibraryActions'
 import { useAuth } from '../lib/auth'
 import { createPost, deletePost, react, REACTIONS, setRepostComment, vote, type FeedPost, type Poll, type Reaction } from '../lib/feed'
 import { fullDate, timeAgo, timeLeft } from '../lib/time'
-import { copyImage, downloadBlob, renderQuoteImage, safeFilename } from '../lib/quoteImage'
+import QuoteImageStudio from './QuoteImageStudio'
 import type { Work } from '../lib/types'
 
 export default function PostCard({ post: initial, defaultOpenComments = false }: { post: FeedPost; defaultOpenComments?: boolean }) {
@@ -369,24 +369,16 @@ function RepostButton({ post, canRepost, onRepost, onEdit, onUndo }: {
 export function QuoteCard({ text, page, work, username }: { text: string; page: number | null; work: Work; username?: string }) {
   const { t } = useTranslation()
   const { openWork } = useLibraryActions()
-  const [done, setDone] = useState<'saved' | 'copied' | null>(null)
-  async function image(action: 'save' | 'copy') {
-    const blob = await renderQuoteImage({ text, title: work.title, author: work.creators[0], page, pageLabel: t('quotes.pageShort'), username })
-    if (action === 'save') downloadBlob(blob, `${safeFilename(work.title)}-alinti.png`)
-    else await copyImage(blob)
-    setDone(action === 'save' ? 'saved' : 'copied')
-    setTimeout(() => setDone(null), 2000)
-  }
+  const [studio, setStudio] = useState(false)
+  const input = useMemo(() => ({ text, title: work.title, author: work.creators[0], page, pageLabel: t('quotes.pageShort'), username }),
+    [text, work.title, work.creators, page, username, t])
   return (
     <figure className="group relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-accent/10 via-panel-2 to-accent-2/5 px-6 pb-4 pt-7">
-      <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition group-hover:opacity-100">
-        {done ? <span className="rounded-lg bg-panel px-2 py-1 text-[11px] text-accent-2">{t(`quotes.${done}`)}</span> : (
-          <>
-            <button type="button" title={t('quotes.saveImage')} onClick={() => image('save')} className="rounded-lg bg-panel/80 p-1.5 text-muted hover:text-text"><Download size={14} /></button>
-            <button type="button" title={t('quotes.copyImage')} onClick={() => image('copy').catch(() => {})} className="rounded-lg bg-panel/80 p-1.5 text-muted hover:text-text"><Copy size={14} /></button>
-          </>
-        )}
+      <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+        <button type="button" title={t('quotes.studio')} onClick={() => setStudio(true)} data-testid="quote-studio"
+          className="rounded-lg bg-panel/80 p-1.5 text-muted hover:text-text"><ImageIcon size={14} /></button>
       </div>
+      {studio && <QuoteImageStudio input={input} onClose={() => setStudio(false)} />}
       <span className="pointer-events-none absolute left-4 top-0 font-serif text-6xl leading-none text-accent/40">“</span>
       <blockquote className="bidi whitespace-pre-line font-serif text-lg italic leading-relaxed">{text}</blockquote>
       <figcaption className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">

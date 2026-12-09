@@ -916,7 +916,18 @@
     "saveImage": "Görsel olarak kaydet",
     "copyImage": "Görseli kopyala",
     "saved": "Kaydedildi",
-    "copied": "Kopyalandı"
+    "copied": "Kopyalandı",
+    "studio": "Alıntı görseli",
+    "style": "Şablon",
+    "styles": {
+      "theme": "Tema",
+      "typewriter": "Daktilo",
+      "page": "Kitap sayfası",
+      "minimal": "Sade",
+      "dark": "Gece",
+      "gradient": "Renkli",
+      "hand": "El yazısı"
+    }
   },
   "wrapped": {
     "button": "Rafta {{year}}",

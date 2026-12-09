@@ -916,7 +916,18 @@
     "saveImage": "Save as image",
     "copyImage": "Copy image",
     "saved": "Saved",
-    "copied": "Copied"
+    "copied": "Copied",
+    "studio": "Quote image",
+    "style": "Template",
+    "styles": {
+      "theme": "Theme",
+      "typewriter": "Typewriter",
+      "page": "Book page",
+      "minimal": "Minimal",
+      "dark": "Night",
+      "gradient": "Gradient",
+      "hand": "Handwritten"
+    }
   },
   "wrapped": {
     "button": "Rafta {{year}}",
