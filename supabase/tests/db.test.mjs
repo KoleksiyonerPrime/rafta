@@ -1342,6 +1342,126 @@ console.log('--- Okuyacağım sırası')
   await expectFail('çok uzun sıra reddedildi', () => as(qu.id, () => q(`select set_queue_order(array_fill(gen_random_uuid(), array[2001]))`)))
 }
 
+console.log('--- Okuma günlüğü, oturumlar, istatistik')
+const [rd] = await q(`insert into auth.users (email) values ('reader@x.com') returning id`)
+const [rf] = await q(`insert into auth.users (email) values ('friend@x.com') returning id`)
+const [rx] = await q(`insert into auth.users (email) values ('stranger@x.com') returning id`)
+await q(`update profiles set onboarded = true where id = any($1)`, [[rd.id, rf.id, rx.id]])
+await q(`insert into follows (follower_id, following_id, status) values ($1, $2, 'accepted'), ($2, $1, 'accepted')`, [rd.id, rf.id])
+const [lw] = await as(rd.id, () => q(`insert into works (type, title, creators, page_count, created_by) values ('book', 'Uzun Kitap', '{Yazar A}', 300, $1) returning id`, [rd.id]))
+const [sw] = await as(rd.id, () => q(`insert into works (type, title, episode_count, created_by) values ('series', 'Dizi', 10, $1) returning id`, [rd.id]))
+const logSum = async (uid, unit) => Number((await q(`select coalesce(sum(amount),0) s from reading_log where user_id=$1 and unit=$2`, [uid, unit]))[0].s)
+{
+  await as(rd.id, async () => {
+    await q(`insert into library_entries (work_id, status, progress) values ($1, 'in_progress', 20)`, [lw.id])
+    await q(`update library_entries set progress = 50 where work_id = $1`, [lw.id])
+    await q(`update library_entries set progress = 30 where work_id = $1`, [lw.id])
+    await q(`update library_entries set progress = 80 where work_id = $1`, [lw.id])
+    await q(`update library_entries set progress = 9999 where work_id = $1`, [lw.id]).catch(() => {})
+  })
+  check('sayfa ilerlemesi günlüğe yazıldı, geri alıp ileri almak şişirmez, kitap uzunluğu aşılamaz', await logSum(rd.id, 'page') === 300)
+  await expectFail('en yüksek ilerleme elle yazılamaz', () => as(rd.id, () => q(`update library_entries set progress_high = 0 where work_id = $1`, [lw.id])))
+  await as(rd.id, () => q(`insert into library_entries (work_id, status, progress) values ($1, 'in_progress', 3)`, [sw.id]))
+  check('dizi bölümü günlüğe yazıldı', await logSum(rd.id, 'episode') === 3)
+  const [iw] = await as(rd.id, () => q(`insert into works (type, title, page_count, created_by) values ('book', 'İçe aktarılan', 200, $1) returning id`, [rd.id]))
+  await as(rd.id, () => q(`insert into library_entries (work_id, status, progress, finished_at) values ($1, 'completed', 200, '2020-05-01')`, [iw.id]))
+  check('içe aktarılan bitmiş kitap günlüğe yazılmaz', await logSum(rd.id, 'page') === 300)
+  await expectFail('günlüğe elle yazılamaz', () => as(rd.id, () => q(`insert into reading_log (user_id, work_id, day, unit, amount) values ($1, $2, current_date, 'page', 500)`, [rd.id, lw.id])))
+  await expectFail('günlük fonksiyonu doğrudan çağrılamaz', () => as(rd.id, () => q(`select log_reading_progress($1, $2, 0, 300)`, [rd.id, lw.id])))
+
+  // Oturumlar
+  const s1 = (await as(rd.id, () => q(`select * from start_reading_session($1)`, [lw.id])))[0]
+  check('sayaç başladı', !!s1.id && !s1.ended_at)
+  const sh = (await as(rd.id, () => q(`select * from stop_reading_session()`)))[0]
+  check('1 dakikadan kısa oturum kaydedilmez', !sh.id && (await q(`select count(*)::int n from reading_sessions where user_id=$1`, [rd.id]))[0].n === 0)
+  await as(rd.id, () => q(`select start_reading_session($1)`, [lw.id]))
+  await q(`update reading_sessions set started_at = now() - interval '45 minutes' where user_id=$1 and ended_at is null`, [rd.id])
+  await as(rd.id, () => q(`select start_reading_session($1)`, [sw.id]))
+  const done = await q(`select minutes, manual from reading_sessions where user_id=$1 and ended_at is not null`, [rd.id])
+  check('yeni sayaç çalışanı bitirir, süre sunucuda hesaplanır', done.length === 1 && done[0].minutes === 45 && !done[0].manual)
+  await q(`update reading_sessions set started_at = now() - interval '30 hours' where user_id=$1 and ended_at is null`, [rd.id])
+  const capped = (await as(rd.id, () => q(`select * from stop_reading_session()`)))[0]
+  check('unutulan sayaç en çok 10 saat sayılır', capped.minutes === 600)
+  await as(rd.id, () => q(`select add_reading_session($1, current_date - 1, 40)`, [lw.id]))
+  await expectFail('gelecek güne elle oturum eklenemez', () => as(rd.id, () => q(`select add_reading_session($1, current_date + 1, 40)`, [lw.id])))
+  await expectFail('10 saatten uzun elle oturum eklenemez', () => as(rd.id, () => q(`select add_reading_session($1, current_date, 700)`, [lw.id])))
+  await expectFail('kütüphanede olmayan esere oturum açılamaz', () => as(rx.id, () => q(`select start_reading_session($1)`, [lw.id])))
+  await expectFail('oturum tablosuna doğrudan yazılamaz', () => as(rd.id, () => q(`insert into reading_sessions (user_id, work_id, day, minutes, ended_at) values ($1, $2, current_date, 500, now())`, [rd.id, lw.id])))
+  check('başkasının oturumları görünmez', (await as(rx.id, () => q(`select * from reading_sessions where user_id=$1`, [rd.id]))).length === 0)
+
+  // İstatistik
+  await as(rd.id, () => q(`update library_entries set status = 'completed', rating = 9 where work_id = $1`, [lw.id]))
+  const st = (await as(rd.id, () => q(`select reading_stats($1, null) r`, [rd.id])))[0].r
+  check('istatistik: sayfa, bölüm, süre, kitap, seri', st.totals.pages === 300 && st.totals.episodes === 3 && st.totals.minutes === 685
+    && st.totals.books === 2 && st.streak >= 1 && st.months.length === 12 && st.creators[0]?.name === 'Yazar A' && st.ratings[8].count === 1)
+  await q(`update profiles set is_private = true where id=$1`, [rd.id])
+  check('gizli hesabın istatistiği yabancıya kapalı, takipçiye açık',
+    (await as(rx.id, () => q(`select reading_stats($1, null) r`, [rd.id])))[0].r.can_view === false
+    && (await as(rf.id, () => q(`select reading_stats($1, null) r`, [rd.id])))[0].r.can_view === true)
+  await q(`update profiles set is_private = false where id=$1`, [rd.id])
+  const st26 = (await as(rd.id, () => q(`select reading_stats($1, extract(year from now())::int) r`, [rd.id])))[0].r
+  check('yıl seçince içe aktarılan eski yıl sayılmaz', st26.totals.books === 1 && st26.years.includes(2020))
+}
+
+console.log('--- Yarışmalar')
+{
+  await as(rf.id, () => q(`insert into library_entries (work_id, status, progress) values ($1, 'in_progress', 10)`, [lw.id]))
+  const cid = (await as(rd.id, () => q(`select create_challenge('Kim çok okur', 'pages', now(), now() + interval '9 days', $1) id`, [[rf.id, rx.id]])))[0].id
+  await expectFail('geçmişte başlayan yarışma kurulamaz', () => as(rd.id, () => q(`select create_challenge('Eski', 'pages', now() - interval '8 days', now() + interval '1 day', '{}')`)))
+  await q(`update challenges set starts_at = now() - interval '8 days', ends_at = now() + interval '1 day' where id=$1`, [cid])
+  const mem = await q(`select user_id, status from challenge_members where challenge_id=$1`, [cid])
+  check('yalnızca karşılıklı takipleşilen davet edilir', mem.length === 2 && mem.some((m) => m.user_id === rf.id && m.status === 'invited'))
+  check('davet bildirimi gitti', (await q(`select 1 from notifications where user_id=$1 and kind='challenge_invite' and challenge_id=$2`, [rf.id, cid])).length === 1)
+  check('davetli olmayan yarışmayı göremez', (await as(rx.id, () => q(`select * from challenges where id=$1`, [cid]))).length === 0
+    && (await as(rx.id, () => q(`select challenge_board($1) b`, [cid])))[0].b === null)
+  await as(rf.id, () => q(`select answer_challenge($1, true)`, [cid]))
+  const board = (await as(rf.id, () => q(`select challenge_board($1) b`, [cid])))[0].b
+  const sc = Object.fromEntries(board.members.map((m) => [m.id, m.score]))
+  check('sıralama tablosu puanları günlükten hesaplar', sc[rd.id] === 300 && sc[rf.id] === 10)
+  await expectFail('yarışma tablosuna doğrudan yazılamaz', () => as(rf.id, () => q(`update challenges set winner_ids = array[$1::uuid] where id=$2`, [rf.id, cid])))
+  await expectFail('sonuçlandırma doğrudan çağrılamaz', () => as(rf.id, () => q(`select finalize_challenge($1)`, [cid])))
+  await q(`update reading_log set created_at = created_at - interval '1 hour'`)
+  await q(`update reading_sessions set started_at = started_at - interval '1 hour', ended_at = ended_at - interval '1 hour'`)
+  await q(`update challenges set ends_at = now() - interval '1 minute' where id=$1`, [cid])
+  const fin = (await as(rf.id, () => q(`select challenge_board($1) b`, [cid])))[0].b
+  check('bitince kazanan belirlenir', fin.challenge.finalized_at && fin.challenge.winner_ids.length === 1 && fin.challenge.winner_ids[0] === rd.id)
+  check('kazanana bildirim ve 150 puan', (await q(`select 1 from notifications where user_id=$1 and kind='challenge_won'`, [rd.id])).length === 1
+    && (await q(`select amount from point_events where user_id=$1 and kind='challenge'`, [rd.id]))[0]?.amount === 150)
+  const ach = (await as(rd.id, () => q(`select check_achievements() a`))).map((r) => r.a.id)
+  check('kazanınca başarım (kutlama + paylaşma)', ach.includes('challenge_win_1') && ach.includes('reading_hours_10'))
+  const mine = (await as(rd.id, () => q(`select my_challenges() c`)))[0].c
+  check('yarışmalarım listesi', mine.length === 1 && mine[0].i_won && mine[0].my_rank === 1)
+  const lb = (await as(rd.id, () => q(`select monthly_leaderboard('pages') l`)))[0].l
+  check('aylık sıralama: ben + takip ettiklerim', lb.length === 2 && lb[0].id === rd.id && lb[0].score === 300)
+  const solo = (await as(rx.id, () => q(`select create_challenge('Yalnız', 'books', now(), now() + interval '8 days', '{}') id`)))[0].id
+  await q(`update challenges set starts_at = now() - interval '9 days', ends_at = now() - interval '1 minute' where id=$1`, [solo])
+  await as(rx.id, () => q(`select challenge_board($1)`, [solo]))
+  check('tek kişilik yarışmada kazanan ve puan yok', (await q(`select winner_ids from challenges where id=$1`, [solo]))[0].winner_ids.length === 0)
+}
+
+console.log('--- Ödünç')
+{
+  const lid = (await as(rd.id, () => q(`select add_loan($1, 'lent', $2, null, current_date - 20, current_date - 1, 'Dikkatli oku') id`, [lw.id, rf.id])))[0].id
+  check('ödünç iki tarafta da görünür', (await as(rf.id, () => q(`select * from loans where id=$1`, [lid]))).length === 1
+    && (await as(rx.id, () => q(`select * from loans where id=$1`, [lid]))).length === 0)
+  check('karşı tarafa bildirim', (await q(`select 1 from notifications where user_id=$1 and kind='loan_added' and loan_id=$2`, [rf.id, lid])).length === 1)
+  await expectFail('karşılıklı takipleşmeyen kişiyle ödünç kaydı açılamaz', () => as(rd.id, () => q(`select add_loan($1, 'lent', $2, null)`, [lw.id, rx.id])))
+  await expectFail('ödünç tablosuna doğrudan yazılamaz', () => as(rf.id, () => q(`update loans set status='returned' where id=$1`, [lid])))
+  const n = (await as(rd.id, () => q(`select loan_due_check() n`)))[0].n
+  check('geciken ödünç için bir kez bildirim', n === 1 && (await as(rd.id, () => q(`select loan_due_check() n`)))[0].n === 0
+    && (await q(`select count(*)::int c from notifications where kind='loan_due' and loan_id=$1`, [lid]))[0].c === 2)
+  check('ödünç alan "geri verdim" der, onay bekler', (await as(rf.id, () => q(`select loan_returned($1) r`, [lid])))[0].r === 'return_claimed')
+  check('veren onaylar', (await as(rd.id, () => q(`select loan_returned($1) r`, [lid])))[0].r === 'returned'
+    && (await q(`select returned_on from loans where id=$1`, [lid]))[0].returned_on)
+  const l2 = (await as(rd.id, () => q(`select add_loan($1, 'borrowed', null, 'Kütüphane') id`, [lw.id])))[0].id
+  check('serbest isimle ödünç aldım', (await q(`select lender_name, borrower_id from loans where id=$1`, [l2]))[0].lender_name === 'Kütüphane')
+  check('serbest isimli kaydı kendim kapatırım', (await as(rd.id, () => q(`select loan_returned($1) r`, [l2])))[0].r === 'returned')
+  const l3 = (await as(rd.id, () => q(`select add_loan($1, 'lent', $2, null) id`, [lw.id, rf.id])))[0].id
+  await as(rf.id, () => q(`select remove_loan($1)`, [l3]))
+  check('karşı taraf yanlış kaydı kendinden gizler', (await as(rf.id, () => q(`select * from loans where id=$1`, [l3]))).length === 0
+    && (await as(rd.id, () => q(`select * from loans where id=$1`, [l3]))).length === 1)
+}
+
 console.log('--- Ölçek denetimleri')
 {
   const slow = await q(`select tablename, policyname from pg_policies where schemaname = 'public'
