@@ -19,6 +19,10 @@ export interface Profile {
   timezone: string | null
   ui_theme: import('./theme').ThemeId
   ui_scale: 'sm' | 'md' | 'lg'
+  /** Sisteme uy (0037 ile geldi; eski kayıtlarda olmayabilir) */
+  ui_theme_auto?: boolean
+  ui_theme_dark?: import('./theme').ThemeId
+  ui_theme_light?: import('./theme').ThemeId
   profile_wallpaper: string | null
   app_wallpaper: string | null
   created_at: string

@@ -872,7 +872,14 @@
     },
     "discord": "Discord status",
     "discordHint": "Show what you're reading or watching on your Discord profile (the Discord desktop app must be running).",
-    "discordUnavailable": "Discord connection isn't enabled in this version yet."
+    "discordUnavailable": "Discord connection isn't enabled in this version yet.",
+    "autoTheme": "Match system",
+    "autoThemeHint": "Uses your dark theme when Windows or your phone is in dark mode and your light theme in light mode, switching instantly.",
+    "autoFor": {
+      "dark": "In dark mode",
+      "light": "In light mode"
+    },
+    "autoNow": "now"
   },
   "wallpapers": {
     "parchment": "Old Parchment",

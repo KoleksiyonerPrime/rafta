@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import i18n from 'i18next'
 import { supabase } from './supabase'
 import { getProfileById, updateProfile } from './api'
-import { applyAppearance } from './theme'
+import { applyAppearance, autoOf } from './theme'
 import type { Profile } from './types'
 import { onNativeAuthUrl } from './native'
 
@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const p = await getProfileById(userId)
     setProfile(p)
     if (p && p.locale !== i18n.language) i18n.changeLanguage(p.locale)
-    if (p) applyAppearance(p.ui_theme ?? 'night', p.ui_scale ?? 'md')
+    if (p) applyAppearance(p.ui_theme ?? 'night', p.ui_scale ?? 'md', autoOf(p))
     // Saate bağlı başarımlar (Gece Kuşu vb.) için bilgisayarın saat dilimini kaydet
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (p && tz && p.timezone !== tz) updateProfile(p.id, { timezone: tz }).catch(() => {})

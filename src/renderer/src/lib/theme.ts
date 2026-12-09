@@ -19,23 +19,61 @@ export const THEMES: { id: ThemeId; bg: string; panel: string; accent: string; a
   { id: 'mint',     bg: '#eef5f1', panel: '#fbfefc', accent: '#0f8a62', accent2: '#6b5bd6', text: '#17271f', light: true }
 ]
 
+/** Sisteme uy: işletim sistemi koyu moddaysa `dark`, açıktaysa `light` teması */
+export interface AutoTheme { dark: ThemeId; light: ThemeId }
+
+const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
+export const systemIsDark = (): boolean => darkQuery?.matches ?? true
+
+export function resolveTheme(theme: ThemeId, auto: AutoTheme | null): ThemeId {
+  return auto ? (systemIsDark() ? auto.dark : auto.light) : theme
+}
+
+// Son istenen ayar: sistem modu değişince yeniden uygulamak için
+let current: { theme: ThemeId; scale: Scale; auto: AutoTheme | null } | null = null
+darkQuery?.addEventListener('change', () => {
+  if (current?.auto) applyAppearance(current.theme, current.scale, current.auto)
+})
+
 /** Temayı ve yazı boyutunu hemen uygular; açılışta yanıp sönmesin diye yerelde de saklar */
-export function applyAppearance(theme: ThemeId, scale: Scale): void {
+export function applyAppearance(theme: ThemeId, scale: Scale, auto: AutoTheme | null = null): void {
+  current = { theme, scale, auto }
   const root = document.documentElement
-  root.dataset.theme = theme
+  const shown = resolveTheme(theme, auto)
+  root.dataset.theme = shown
   root.dataset.scale = scale
-  try { localStorage.setItem('appearance', JSON.stringify({ theme, scale })) } catch { /* yok say */ }
+  try { localStorage.setItem('appearance', JSON.stringify({ theme: shown, scale, auto })) } catch { /* yok say */ }
 }
 
 export function loadSavedAppearance(): void {
   try {
-    const saved = JSON.parse(localStorage.getItem('appearance') ?? 'null') as { theme: ThemeId; scale: Scale } | null
-    if (saved) applyAppearance(saved.theme, saved.scale)
+    const saved = JSON.parse(localStorage.getItem('appearance') ?? 'null') as { theme: ThemeId; scale: Scale; auto?: AutoTheme | null } | null
+    if (saved) applyAppearance(saved.theme, saved.scale, saved.auto ?? null)
   } catch { /* yok say */ }
 }
 
+/** Profildeki ayarlardan otomatik tema (kapalıysa null) */
+export function autoOf(p: { ui_theme_auto?: boolean | null; ui_theme_dark?: ThemeId | null; ui_theme_light?: ThemeId | null }): AutoTheme | null {
+  return p.ui_theme_auto ? { dark: p.ui_theme_dark ?? 'night', light: p.ui_theme_light ?? 'paper' } : null
+}
+
 export async function saveAppearance(userId: string, theme: ThemeId, scale: Scale): Promise<void> {
+  // Elle bir tema seçmek "sisteme uy"u kapatır
   applyAppearance(theme, scale)
-  const { error } = await supabase.from('profiles').update({ ui_theme: theme, ui_scale: scale }).eq('id', userId)
+  const { error } = await supabase.from('profiles').update({ ui_theme: theme, ui_scale: scale, ui_theme_auto: false }).eq('id', userId)
+  if (error) throw error
+}
+
+export async function saveScale(userId: string, theme: ThemeId, scale: Scale, auto: AutoTheme | null): Promise<void> {
+  applyAppearance(theme, scale, auto)
+  const { error } = await supabase.from('profiles').update({ ui_scale: scale }).eq('id', userId)
+  if (error) throw error
+}
+
+export async function saveAutoTheme(userId: string, theme: ThemeId, scale: Scale, auto: AutoTheme | null): Promise<void> {
+  applyAppearance(theme, scale, auto)
+  const patch: Record<string, unknown> = { ui_theme_auto: !!auto }
+  if (auto) { patch.ui_theme_dark = auto.dark; patch.ui_theme_light = auto.light }
+  const { error } = await supabase.from('profiles').update(patch).eq('id', userId)
   if (error) throw error
 }

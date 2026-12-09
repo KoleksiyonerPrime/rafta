@@ -872,7 +872,14 @@
     },
     "discord": "Discord durumu",
     "discordHint": "Okuduğun ya da izlediğin eser Discord profilinde görünsün (Discord masaüstü uygulaması açık olmalı).",
-    "discordUnavailable": "Bu sürümde Discord bağlantısı henüz etkin değil."
+    "discordUnavailable": "Bu sürümde Discord bağlantısı henüz etkin değil.",
+    "autoTheme": "Sisteme uy",
+    "autoThemeHint": "Windows ya da telefon koyu moddayken koyu temanı, açık moddayken açık temanı kullanır; mod değişince hemen geçer.",
+    "autoFor": {
+      "dark": "Koyu modda",
+      "light": "Açık modda"
+    },
+    "autoNow": "şu an"
   },
   "wallpapers": {
     "parchment": "Eski Parşömen",

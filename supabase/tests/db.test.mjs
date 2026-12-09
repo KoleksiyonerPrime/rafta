@@ -1462,6 +1462,19 @@ console.log('--- Ödünç')
     && (await as(rd.id, () => q(`select * from loans where id=$1`, [l3]))).length === 1)
 }
 
+console.log('--- Otomatik tema')
+{
+  await as(pl.id, () => q(`update profiles set ui_theme_auto=true, ui_theme_dark='nord', ui_theme_light='mint' where id=$1`, [pl.id]))
+  const r = (await q(`select ui_theme_auto, ui_theme_dark, ui_theme_light from profiles where id=$1`, [pl.id]))[0]
+  check('otomatik tema seçimi kaydedildi', r.ui_theme_auto === true && r.ui_theme_dark === 'nord' && r.ui_theme_light === 'mint')
+  await expectFail('geçersiz koyu tema reddedildi', () => as(pl.id, () => q(`update profiles set ui_theme_dark='hacker' where id=$1`, [pl.id])))
+  await expectFail('başkasının tema ayarı değiştirilemez', () => as(pl.id, async () => {
+    const res = await q(`update profiles set ui_theme_light='paper' where id<>$1 returning id`, [pl.id])
+    if (res.length) return
+    throw new Error('değişmedi')
+  }))
+}
+
 console.log('--- Ölçek denetimleri')
 {
   const slow = await q(`select tablename, policyname from pg_policies where schemaname = 'public'
