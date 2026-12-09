@@ -1619,5 +1619,83 @@
   "mini": {
     "open": "Uygulamayı aç",
     "close": "Paneli kapat (müzik durur)"
+  },
+  "lists": {
+    "navToggle": "Listelerim",
+    "allLibrary": "Tüm kütüphane",
+    "mine": {
+      "reading": "Okuyorum",
+      "read": "Okudum",
+      "to-read": "Okuyacağım",
+      "watching": "İzliyorum",
+      "watched": "İzledim",
+      "to-watch": "İzleyeceğim",
+      "dropped": "Yarım bıraktım"
+    },
+    "other": {
+      "reading": "Okuyor",
+      "read": "Okudu",
+      "to-read": "Okuyacak",
+      "watching": "İzliyor",
+      "watched": "İzledi",
+      "to-watch": "İzleyecek",
+      "dropped": "Yarım bıraktı"
+    },
+    "hint": {
+      "reading": "Şu an okuduğun kitaplar. Sayfanı buradan hızlıca güncelle.",
+      "read": "Bitirdiğin kitaplar, yıllara göre.",
+      "to-read": "Okuma listen. Sürükleyerek sıraya koy; en üstteki sıradaki kitabın.",
+      "watching": "Şu an izlediğin film ve diziler.",
+      "watched": "İzlediğin film ve diziler, yıllara göre.",
+      "to-watch": "İzleme listen. Sürükleyerek sıraya koy.",
+      "dropped": "Yarıda bıraktığın kitaplar, filmler ve diziler."
+    },
+    "empty": {
+      "reading": "Şu an okuduğun bir kitap yok.",
+      "read": "Henüz bitirdiğin bir kitap yok.",
+      "to-read": "Okuma listen boş.",
+      "watching": "Şu an izlediğin bir şey yok.",
+      "watched": "Henüz izlediğin bir şey yok.",
+      "to-watch": "İzleme listen boş.",
+      "dropped": "Yarım bıraktığın bir şey yok."
+    },
+    "emptyOther": "Burada henüz bir şey yok.",
+    "undated": "Tarihsiz",
+    "yearCount": {
+      "read_one": "{{count}} kitap",
+      "read_other": "{{count}} kitap",
+      "watch_one": "{{count}} yapım",
+      "watch_other": "{{count}} yapım",
+      "other_one": "{{count}} eser",
+      "other_other": "{{count}} eser"
+    },
+    "page_one": "Sayfa {{count}}",
+    "page_other": "Sayfa {{count}}",
+    "episode_one": "Bölüm {{count}}",
+    "episode_other": "Bölüm {{count}}",
+    "pages_one": "{{count}} sayfa",
+    "pages_other": "{{count}} sayfa",
+    "episodes_one": "{{count}} bölüm",
+    "episodes_other": "{{count}} bölüm",
+    "plus": {
+      "page_one": "+{{count}} sayfa",
+      "page_other": "+{{count}} sayfa",
+      "episode_one": "+{{count}} bölüm",
+      "episode_other": "+{{count}} bölüm"
+    },
+    "minus": {
+      "page_one": "−{{count}} sayfa",
+      "page_other": "−{{count}} sayfa",
+      "episode_one": "−{{count}} bölüm",
+      "episode_other": "−{{count}} bölüm"
+    },
+    "finishBook": "Bitirdim",
+    "finishWatch": "İzledim",
+    "startBook": "Okumaya başla",
+    "startWatch": "İzlemeye başla",
+    "toTop": "En üste al",
+    "dragHint": "Tutamaçtan sürükleyerek sırala",
+    "dragAllHint": "Sıralamak için “Tümü”nü seç",
+    "saveFailed": "Kaydedilemedi, tekrar dene"
   }
 }

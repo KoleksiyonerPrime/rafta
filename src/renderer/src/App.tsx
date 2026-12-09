@@ -49,6 +49,7 @@ function Gate() {
           <Route path="feed" element={<FeedPage />} />
           <Route path="post/:id" element={<PostPage />} />
           <Route path="library" element={<LibraryPage />} />
+          <Route path="library/:list" element={<LibraryPage />} />
           <Route path="discover" element={<DiscoverPage />} />
           <Route path="clubs" element={<ClubsPage />} />
           <Route path="clubs/:id" element={<ClubPage />} />

@@ -11,25 +11,27 @@ import { errorKey } from '../lib/api'
 import { onLibraryChanged } from '../lib/events'
 import type { ExternalWork } from '../lib/external'
 import { ensureWork, getLibrary, getShelves, isExternal } from '../lib/library'
-import type { LibraryEntry, LibraryItem, Shelf, Work, WorkType } from '../lib/types'
+import type { EntryStatus, LibraryItem, Shelf, Work, WorkType } from '../lib/types'
 
 interface Actions {
   /** Ctrl+K paleti */
   openSearch: () => void
   /** Eseri kendi kütüphanemde aç (dış kaynaktansa önce kataloğa ekler) */
   openWork: (w: Work | ExternalWork) => void
+  /** Bitirdim/İzledim: düzenleyici "tamamlandı" seçili açılır (puan + paylaşım) */
+  finishWork: (w: Work) => void
   /** Başkasının kaydını salt okunur göster */
   viewEntry: (item: LibraryItem, ownerName: string, ownerShelves: Shelf[]) => void
   openManual: (title?: string, type?: WorkType) => void
   openImport: () => void
-  myEntries: Map<string, LibraryEntry>
+  myEntries: Map<string, LibraryItem>
   myShelves: Shelf[]
 }
 
 type Dialog =
   | { kind: 'search' }
   | { kind: 'resolving' }
-  | { kind: 'editor'; work: Work }
+  | { kind: 'editor'; work: Work; initialStatus?: EntryStatus }
   | { kind: 'view'; item: LibraryItem; ownerName: string; shelves: Shelf[] }
   | { kind: 'manual'; title?: string; type?: WorkType }
   | { kind: 'import' }
@@ -40,7 +42,7 @@ export function LibraryActionsProvider({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation()
   const { profile } = useAuth()
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [myEntries, setMyEntries] = useState<Map<string, LibraryEntry>>(new Map())
+  const [myEntries, setMyEntries] = useState<Map<string, LibraryItem>>(new Map())
   const [myShelves, setMyShelves] = useState<Shelf[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -76,6 +78,7 @@ export function LibraryActionsProvider({ children }: { children: ReactNode }) {
   const actions: Actions = {
     openSearch: () => setDialog({ kind: 'search' }),
     openWork,
+    finishWork: (w) => { setError(null); setDialog({ kind: 'editor', work: w, initialStatus: 'completed' }) },
     viewEntry: (item, ownerName, shelves) => setDialog({ kind: 'view', item, ownerName, shelves }),
     openManual: (title, type) => setDialog({ kind: 'manual', title, type }),
     openImport: () => setDialog({ kind: 'import' }),
@@ -109,6 +112,7 @@ export function LibraryActionsProvider({ children }: { children: ReactNode }) {
           shelves={myShelves}
           onClose={close}
           onShelvesChanged={reload}
+          initialStatus={dialog.initialStatus}
         />
       )}
       {dialog?.kind === 'view' && (

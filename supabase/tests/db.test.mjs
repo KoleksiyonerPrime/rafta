@@ -1320,6 +1320,28 @@ console.log('--- Sohbette fotoğraf ve dosya')
     && !(await as(sara.id, () => q(`select path from my_chat_files_due(10)`))).some((r) => r.path === p2))
 }
 
+console.log('--- Okuyacağım sırası')
+{
+  const [qu] = await q(`insert into auth.users (email) values ('queue@x.com') returning id`)
+  const ids = await as(qu.id, async () => {
+    const ws = (await q(`insert into works (type, title, created_by) select 'book', 'Sıra ' || g, $1 from generate_series(1, 3) g returning id`, [qu.id])).map((r) => r.id)
+    const out = []
+    for (const w of ws) out.push((await q(`insert into library_entries (work_id, status) values ($1, 'planned') returning id`, [w]))[0].id)
+    return out
+  })
+  const before = new Map((await q(`select id, updated_at from library_entries where id = any($1)`, [ids])).map((r) => [r.id, +r.updated_at]))
+  await new Promise((r) => setTimeout(r, 20))
+  await as(qu.id, () => q(`select set_queue_order($1)`, [[ids[2], ids[0], ids[1]]]))
+  const rows = await q(`select id, queue_pos, updated_at from library_entries where id = any($1) order by queue_pos`, [ids])
+  check('sıra kaydedildi', rows.map((r) => r.id).join() === [ids[2], ids[0], ids[1]].join())
+  check('yalnızca sıra değişince "son güncellenen" bozulmaz', rows.every((r) => +r.updated_at === before.get(r.id)))
+  await as(qu.id, () => q(`update library_entries set rating = 7 where id = $1`, [ids[0]]))
+  check('başka alan değişince güncellenme zamanı yenilenir', +(await q(`select updated_at from library_entries where id=$1`, [ids[0]]))[0].updated_at > before.get(ids[0]))
+  await as(sara.id, () => q(`select set_queue_order($1)`, [[ids[1], ids[0], ids[2]]]))
+  check('başkasının sırası değiştirilemez', (await q(`select queue_pos from library_entries where id=$1`, [ids[1]]))[0].queue_pos === 3)
+  await expectFail('çok uzun sıra reddedildi', () => as(qu.id, () => q(`select set_queue_order(array_fill(gen_random_uuid(), array[2001]))`)))
+}
+
 console.log('--- Ölçek denetimleri')
 {
   const slow = await q(`select tablename, policyname from pg_policies where schemaname = 'public'

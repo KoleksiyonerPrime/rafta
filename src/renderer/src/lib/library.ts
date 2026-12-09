@@ -151,6 +151,20 @@ export async function saveEntry(input: EntryInput): Promise<LibraryEntry> {
   return data
 }
 
+/** Tek alan güncelle (hızlı ilerleme, bitirdim) */
+export async function updateEntry(id: string, patch: Partial<Pick<LibraryEntry, 'status' | 'progress'>>): Promise<void> {
+  const { error } = await supabase.from('library_entries').update(patch).eq('id', id)
+  if (error) throw error
+  emitLibraryChanged()
+}
+
+/** Okuyacağım/İzleyeceğim sırasını kaydet (verilen sırayla) */
+export async function setQueueOrder(ids: string[]): Promise<void> {
+  const { error } = await supabase.rpc('set_queue_order', { p_ids: ids })
+  if (error) throw error
+  emitLibraryChanged()
+}
+
 export async function deleteEntry(id: string): Promise<void> {
   const { error } = await supabase.from('library_entries').delete().eq('id', id)
   if (error) throw error

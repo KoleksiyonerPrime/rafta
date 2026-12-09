@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BookOpen, BookOpenText, Coins, Compass, Feather, Headphones, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Store, UserRound, UsersRound } from 'lucide-react'
@@ -23,6 +23,7 @@ import { CallProvider, useCall } from './call/CallProvider'
 import { CallOverlay } from './call/CallUI'
 import MiniPanelBridge from './MiniPanelBridge'
 import PhoneShell from './PhoneShell'
+import { SidebarLists } from './ListNav'
 import { useIsPhone } from '../lib/useIsPhone'
 import { callsSupported } from '../lib/platform'
 
@@ -143,13 +144,16 @@ function Shell() {
             <div key={g.key} className="flex flex-col gap-0.5">
               <div className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted/70">{t(g.key)}</div>
               {g.items.map(({ to, key, icon: Icon }) => (
-                <NavLink key={to} to={to} className={({ isActive }) => navItemClass(isActive)}>
-                  <Icon size={17} strokeWidth={1.9} />
-                  <span className="flex-1">{t(key)}</span>
-                  {to === '/chat' && chatBadge > 0 && (
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[10px] font-semibold text-white">{chatBadge > 99 ? '99+' : chatBadge}</span>
-                  )}
-                </NavLink>
+                <Fragment key={to}>
+                  <NavLink to={to} end={to === '/library'} className={({ isActive }) => navItemClass(isActive)}>
+                    <Icon size={17} strokeWidth={1.9} />
+                    <span className="flex-1">{t(key)}</span>
+                    {to === '/chat' && chatBadge > 0 && (
+                      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[10px] font-semibold text-white">{chatBadge > 99 ? '99+' : chatBadge}</span>
+                    )}
+                  </NavLink>
+                  {to === '/library' && <SidebarLists />}
+                </Fragment>
               ))}
               {gi === groups.length - 1 && (
                 <>

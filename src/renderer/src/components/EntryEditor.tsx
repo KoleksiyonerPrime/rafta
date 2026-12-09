@@ -21,7 +21,7 @@ import { openExternal } from '../lib/native'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-export default function EntryEditor({ work, entry, shelves, readOnly = false, ownerName, onClose, onAddToMine, onShelvesChanged }: {
+export default function EntryEditor({ work, entry, shelves, readOnly = false, ownerName, onClose, onAddToMine, onShelvesChanged, initialStatus }: {
   work: Work
   entry: LibraryEntry | null
   /** düzenlemede: kendi raflarım; salt okunurda: sahibinin görünür rafları */
@@ -31,11 +31,17 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
   onClose: () => void
   onAddToMine?: () => void
   onShelvesChanged?: () => void
+  /** "Bitirdim" tuşundan: durum önceden seçili gelir (puan ve paylaşım için) */
+  initialStatus?: EntryStatus
 }) {
   const { t, i18n } = useTranslation()
-  const [status, setStatus] = useState<EntryStatus>(entry?.status ?? 'planned')
+  const [status, setStatus] = useState<EntryStatus>(initialStatus ?? entry?.status ?? 'planned')
   const [rating, setRating] = useState<number | null>(entry?.rating ?? null)
-  const [progress, setProgress] = useState(entry?.progress?.toString() ?? '')
+  const [progress, setProgress] = useState(() => {
+    const total = work.type === 'book' ? work.page_count : work.type === 'series' ? work.episode_count : null
+    if (initialStatus === 'completed' && total) return String(total)
+    return entry?.progress?.toString() ?? ''
+  })
   const [startedAt, setStartedAt] = useState(entry?.started_at ?? '')
   const [finishedAt, setFinishedAt] = useState(entry?.finished_at ?? '')
   const [readLanguage, setReadLanguage] = useState(entry?.read_language ?? '')

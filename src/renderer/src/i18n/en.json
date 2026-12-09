@@ -1619,5 +1619,83 @@
   "mini": {
     "open": "Open app",
     "close": "Close panel (music stops)"
+  },
+  "lists": {
+    "navToggle": "My lists",
+    "allLibrary": "Whole library",
+    "mine": {
+      "reading": "Reading",
+      "read": "Read",
+      "to-read": "Want to read",
+      "watching": "Watching",
+      "watched": "Watched",
+      "to-watch": "Want to watch",
+      "dropped": "Dropped"
+    },
+    "other": {
+      "reading": "Reading",
+      "read": "Read",
+      "to-read": "Wants to read",
+      "watching": "Watching",
+      "watched": "Watched",
+      "to-watch": "Wants to watch",
+      "dropped": "Dropped"
+    },
+    "hint": {
+      "reading": "Books you are reading now. Update your page here quickly.",
+      "read": "Books you finished, by year.",
+      "to-read": "Your reading list. Drag to order it; the top one is your next book.",
+      "watching": "Movies and series you are watching now.",
+      "watched": "Movies and series you watched, by year.",
+      "to-watch": "Your watchlist. Drag to order it.",
+      "dropped": "Books, movies and series you dropped."
+    },
+    "empty": {
+      "reading": "You are not reading a book right now.",
+      "read": "You have not finished a book yet.",
+      "to-read": "Your reading list is empty.",
+      "watching": "You are not watching anything right now.",
+      "watched": "You have not watched anything yet.",
+      "to-watch": "Your watchlist is empty.",
+      "dropped": "Nothing dropped."
+    },
+    "emptyOther": "Nothing here yet.",
+    "undated": "No date",
+    "yearCount": {
+      "read_one": "{{count}} book",
+      "read_other": "{{count}} books",
+      "watch_one": "{{count}} title",
+      "watch_other": "{{count}} titles",
+      "other_one": "{{count}} item",
+      "other_other": "{{count}} items"
+    },
+    "page_one": "Page {{count}}",
+    "page_other": "Page {{count}}",
+    "episode_one": "Episode {{count}}",
+    "episode_other": "Episode {{count}}",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "episodes_one": "{{count}} episode",
+    "episodes_other": "{{count}} episodes",
+    "plus": {
+      "page_one": "+{{count}} page",
+      "page_other": "+{{count}} pages",
+      "episode_one": "+{{count}} episode",
+      "episode_other": "+{{count}} episodes"
+    },
+    "minus": {
+      "page_one": "−{{count}} page",
+      "page_other": "−{{count}} pages",
+      "episode_one": "−{{count}} episode",
+      "episode_other": "−{{count}} episodes"
+    },
+    "finishBook": "Finished",
+    "finishWatch": "Watched",
+    "startBook": "Start reading",
+    "startWatch": "Start watching",
+    "toTop": "Move to top",
+    "dragHint": "Drag the handle to reorder",
+    "dragAllHint": "Choose “All” to reorder",
+    "saveFailed": "Could not save, try again"
   }
 }

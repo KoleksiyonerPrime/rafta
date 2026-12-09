@@ -4,12 +4,17 @@ import { useTranslation } from 'react-i18next'
 import { Ban, CalendarDays, Lock, MessageCircle, Pencil, Sparkles, Star, Trophy } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { follow, getFavorites, getGoals, getProfileByUsername, getStats, unfollow } from '../lib/api'
-import { WORK_TYPES, type Favorite, type Profile, type ProfileStats, type YearlyGoal } from '../lib/types'
+import { WORK_TYPES, type Favorite, type LibraryItem, type Profile, type ProfileStats, type YearlyGoal } from '../lib/types'
 import Avatar from '../components/Avatar'
 import WorkCover from '../components/WorkCover'
 import EditProfileModal from '../components/EditProfileModal'
 import FollowRequests from '../components/FollowRequests'
 import LibraryBrowser from '../components/LibraryBrowser'
+import StatusList from '../components/StatusList'
+import { ListChips } from '../components/ListNav'
+import { useLibraryActions } from '../components/LibraryActions'
+import { getLibrary } from '../lib/library'
+import { listDef, type ListKey } from '../lib/lists'
 import PostList from '../components/PostList'
 import UserWritings from '../components/writing/UserWritings'
 import AchievementsPanel from '../components/AchievementsPanel'
@@ -232,7 +237,7 @@ export default function ProfilePage() {
                 ))}
               </div>
               {tab === 'library' ? (
-                <LibraryBrowser key={profile.id} userId={profile.id} ownerName={profile.display_name ?? profile.username} editable={isMe} layout="embedded" />
+                <ProfileLibrary key={profile.id} userId={profile.id} ownerName={profile.display_name ?? profile.username} isMe={isMe} />
               ) : tab === 'writings' ? (
                 <UserWritings key={`w-${profile.id}`} userId={profile.id} isMe={isMe} />
               ) : tab === 'posts' ? (
@@ -294,5 +299,29 @@ function FollowButton({ status, busy, onClick }: { status: ProfileStats['follow_
     >
       {label}
     </button>
+  )
+}
+
+/** Profilde kütüphane: Tümü ya da Okuduğu / Okuyacağı… sekmeleri */
+function ProfileLibrary({ userId, ownerName, isMe }: { userId: string; ownerName: string; isMe: boolean }) {
+  const { t } = useTranslation()
+  const { myEntries } = useLibraryActions()
+  const [list, setList] = useState<ListKey | null>(null)
+  const [items, setItems] = useState<LibraryItem[] | null>(null)
+  useEffect(() => {
+    if (isMe) return
+    getLibrary(userId).then(setItems).catch(() => setItems([]))
+  }, [isMe, userId])
+  const def = listDef(list ?? undefined)
+  const source = isMe ? [...myEntries.values()] : items
+  return (
+    <>
+      <ListChips active={list} items={source} who={isMe ? 'mine' : 'other'} onPick={setList} allLabel={t('lists.allLibrary')} />
+      {def ? (
+        <StatusList key={def.key} def={def} userId={userId} editable={isMe} ownerName={ownerName} mode="profile" items={isMe ? undefined : items} />
+      ) : (
+        <LibraryBrowser userId={userId} ownerName={ownerName} editable={isMe} layout="embedded" />
+      )}
+    </>
   )
 }

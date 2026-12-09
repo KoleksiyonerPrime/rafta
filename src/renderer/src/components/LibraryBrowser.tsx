@@ -208,7 +208,7 @@ function ShelfButton({ active, label, count, isPrivate, onClick }: { active: boo
   )
 }
 
-function GridCard({ item, onClick }: { item: LibraryItem; onClick: () => void }) {
+export function GridCard({ item, onClick }: { item: LibraryItem; onClick: () => void }) {
   const { t } = useTranslation()
   const w = item.work
   return (

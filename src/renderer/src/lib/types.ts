@@ -60,6 +60,8 @@ export interface LibraryEntry {
   read_language: string | null
   translator: string | null
   review_spoiler: boolean
+  /** Okuyacağım/İzleyeceğim sırası (küçük önde, boş olanlar sonda) */
+  queue_pos?: number | null
   created_at: string
   updated_at: string
 }
