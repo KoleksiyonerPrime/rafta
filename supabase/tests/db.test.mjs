@@ -1462,6 +1462,109 @@ console.log('--- Ödünç')
     && (await as(rd.id, () => q(`select * from loans where id=$1`, [l3]))).length === 1)
 }
 
+console.log('--- Birlikte okuma')
+{
+  const mk = async (e) => (await q(`insert into auth.users (email) values ($1) returning id`, [e]))[0].id
+  const A = await mk('ra-a@x.com'), B = await mk('ra-b@x.com'), C = await mk('ra-c@x.com'), D = await mk('ra-d@x.com')
+  await q(`update profiles set onboarded = true where id = any($1)`, [[A, B, C, D]])
+  await q(`insert into follows (follower_id, following_id, status) values ($1,$2,'accepted'),($2,$1,'accepted'),($1,$3,'accepted'),($3,$1,'accepted')`, [A, B, C])
+  const g = (await as(A, () => q(`select create_group('Okuma grubu', array[$1::uuid, $2::uuid]) c`, [B, C])))[0].c
+  const [bk] = await as(A, () => q(`insert into works (type, title, page_count, created_by) values ('book', 'Ortak Kitap', 150, $1) returning id`, [A]))
+  await as(C, () => q(`insert into library_entries (work_id, status) values ($1, 'planned')`, [bk.id]))
+  const stops = JSON.stringify([{ label: 's. 1-50', end_at: 50 }, { label: 's. 51-100', end_at: 100 }, { label: 's. 101-150', end_at: 150 }])
+  const ra = (await as(A, () => q(`select create_readalong($1, null, $2, 'page', $3::jsonb) id`, [g, bk.id, stops])))[0].id
+  const mem = await q(`select user_id, status from readalong_members where readalong_id=$1`, [ra])
+  check('gruptakiler davetli, başlatan katıldı', mem.length === 3 && mem.find((m) => m.user_id === A).status === 'joined' && mem.filter((m) => m.status === 'invited').length === 2)
+  check('başlama bildirimi gitti', (await q(`select count(*)::int n from notifications where kind='readalong_started' and readalong_id=$1`, [ra]))[0].n === 2)
+  await expectFail('aynı sohbette ikinci birlikte okuma açılamaz', () => as(B, () => q(`select create_readalong($1, null, $2, 'page', $3::jsonb)`, [g, bk.id, stops])))
+  await expectFail('sohbette olmayan başlatamaz', () => as(D, () => q(`select create_readalong($1, null, $2, 'page', $3::jsonb)`, [g, bk.id, stops])))
+  await expectFail('sıralı olmayan duraklar reddedilir', () => as(A, () => q(`select readalong_set_stops($1, $2::jsonb)`, [ra, JSON.stringify([{ label: 'x', end_at: 90 }, { label: 'y', end_at: 10 }])])))
+  check('dışarıdan görülemez', (await as(D, () => q(`select readalong_get($1) r`, [ra])))[0].r === null
+    && (await as(D, () => q(`select * from readalongs where id=$1`, [ra]))).length === 0)
+  await expectFail('tabloya doğrudan yazılamaz', () => as(A, () => q(`update readalongs set current_stop = 3 where id=$1`, [ra])))
+  await expectFail('üye tablosuna doğrudan yazılamaz', () => as(A, () => q(`insert into readalong_members (readalong_id, user_id, status) values ($1, $2, 'joined')`, [ra, D])))
+  await as(B, () => q(`select readalong_join($1)`, [ra]))
+  await as(C, () => q(`select readalong_join($1)`, [ra]))
+  check('herkes bitirmeden ilerlemez', (await as(A, () => q(`select readalong_mark($1, 1) r`, [ra])))[0].r.advanced === false
+    && (await as(B, () => q(`select readalong_mark($1, 1) r`, [ra])))[0].r.advanced === false)
+  await expectFail('açılmamış durak işaretlenemez', () => as(C, () => q(`select readalong_mark($1, 2)`, [ra])))
+  await as(A, () => q(`select readalong_nudge($1, $2)`, [ra, C]))
+  check('dürtme bildirimi', (await q(`select 1 from notifications where user_id=$1 and kind='readalong_nudge'`, [C])).length === 1)
+  await expectFail('12 saatte bir dürtülür', () => as(B, () => q(`select readalong_nudge($1, $2)`, [ra, C])))
+  await expectFail('bitirmiş biri dürtülemez', () => as(C, () => q(`select readalong_nudge($1, $2)`, [ra, A])))
+  check('son kişi bitirince sonraki durak açılır', (await as(C, () => q(`select readalong_mark($1, 1) r`, [ra])))[0].r.advanced === true
+    && (await q(`select current_stop from readalongs where id=$1`, [ra]))[0].current_stop === 2)
+  check('durak açıldı bildirimi', (await q(`select count(*)::int n from notifications where kind='readalong_stop_open' and readalong_id=$1`, [ra]))[0].n === 2)
+  const le = (await q(`select status, progress from library_entries where user_id=$1 and work_id=$2`, [C, bk.id]))[0]
+  check('kütüphane ilerlemesi durağa göre güncellendi', le.status === 'in_progress' && le.progress === 50)
+  // Tartışma
+  await as(A, () => q(`select readalong_post($1, 0, 'Başlıyoruz!')`, [ra]))
+  await expectFail('bitirmediği durağa yazamaz', () => as(B, () => q(`select readalong_post($1, 2, 'spoiler')`, [ra])))
+  await as(A, () => q(`select readalong_mark($1, 2)`, [ra]))
+  await as(A, () => q(`select readalong_post($1, 2, 'O sahne!')`, [ra]))
+  const pb = (await as(B, () => q(`select readalong_posts_for($1) p`, [ra])))[0].p
+  check('spoiler kilitli: bitirmeyen göremez, sayısını görür', pb.posts.length === 1 && pb.locked['2'] === 1)
+  check('bitiren görür', (await as(A, () => q(`select readalong_posts_for($1) p`, [ra])))[0].p.posts.length === 2)
+  check('tabloda da spoiler süzülür', (await as(B, () => q(`select stop from readalong_posts where readalong_id=$1`, [ra]))).length === 1
+    && (await as(D, () => q(`select * from readalong_stops where readalong_id=$1`, [ra]))).length === 0)
+  check('yabancı tartışmayı göremez', (await as(D, () => q(`select readalong_posts_for($1) p`, [ra])))[0].p === null)
+  // Beklemeden aç
+  await expectFail('3 gün dolmadan beklemeden açılamaz', () => as(A, () => q(`select readalong_force_advance($1)`, [ra])))
+  await q(`update readalongs set stop_opened_at = now() - interval '4 days' where id=$1`, [ra])
+  await expectFail('yönetici olmayan beklemeden açamaz', () => as(C, () => q(`select readalong_force_advance($1)`, [ra])))
+  await as(A, () => q(`select readalong_force_advance($1)`, [ra]))
+  check('başlatan 3 gün sonra beklemeden açtı', (await q(`select current_stop from readalongs where id=$1`, [ra]))[0].current_stop === 3)
+  // Canlı seans
+  await as(B, () => q(`select readalong_live_start($1, 30)`, [ra]))
+  check('canlı seans bildirimi', (await q(`select count(*)::int n from notifications where kind='readalong_live' and readalong_id=$1`, [ra]))[0].n === 2)
+  await expectFail('aynı anda ikinci canlı seans açılamaz', () => as(C, () => q(`select readalong_live_start($1, 30)`, [ra])))
+  await as(C, () => q(`select readalong_live_join($1, true)`, [ra]))
+  const live = (await as(A, () => q(`select readalong_get($1) r`, [ra])))[0].r
+  check('canlı seansta kimlerin olduğu görünür', live.live?.minutes === 30 && live.members.filter((m) => m.live).length === 2)
+  await expectFail('seansı açmayan üye bitiremez', () => as(C, () => q(`select readalong_live_end($1)`, [ra])))
+  await as(B, () => q(`select readalong_live_end($1)`, [ra]))
+  // Tempo
+  await q(`update readalong_stops set due_on = current_date where readalong_id=$1 and idx=3`, [ra])
+  check('bitiş tarihi yaklaşınca bir kez hatırlatılır', (await as(C, () => q(`select readalong_due_check() n`)))[0].n === 1
+    && (await as(C, () => q(`select readalong_due_check() n`)))[0].n === 0)
+  await expectFail('yönetici olmayan durakları değiştiremez', () => as(C, () => q(`select readalong_set_stops($1, $2::jsonb)`, [ra, stops])))
+  await as(A, () => q(`select readalong_set_stops($1, $2::jsonb)`, [ra, JSON.stringify([{ label: 's. 101-130', end_at: 130 }, { label: 's. 131-150', end_at: 150, due_on: '2030-01-01' }])]))
+  check('geçmiş duraklar korunup yeniler eklendi', (await q(`select count(*)::int n from readalong_stops where readalong_id=$1`, [ra]))[0].n === 4)
+  // Sohbette spoiler etiketi
+  await as(A, () => q(`insert into messages (conversation_id, sender_id, body, ra_stop) values ($1, $2, 'Sonu şaşırttı', 2)`, [g, A]))
+  check('mesaja durak etiketi eklenebilir', (await q(`select ra_stop from messages where conversation_id=$1 and ra_stop is not null`, [g]))[0].ra_stop === 2)
+  // Ayrılan beklenmez, sonuna gelince biter
+  await as(C, () => q(`select readalong_leave($1)`, [ra]))
+  for (const u of [A, B]) await as(u, () => q(`select readalong_mark($1, 2)`, [ra]))
+  for (const n of [3, 4]) for (const u of [A, B]) await as(u, () => q(`select readalong_mark($1, $2)`, [ra, n]))
+  check('ayrılan beklenmedi, okuma bitti', (await q(`select status from readalongs where id=$1`, [ra]))[0].status === 'finished'
+    && (await q(`select 1 from notifications where kind='readalong_finished' and readalong_id=$1`, [ra])).length >= 1)
+  check('biten okumada tüm tartışma açılır', (await as(C, () => q(`select readalong_posts_for($1) p`, [ra])))[0].p.posts.length === 2)
+  check('sohbetin son birlikte okuması bulunur', (await as(B, () => q(`select readalong_for($1, null) r`, [g])))[0].r.status === 'finished')
+  // Rafta yazısı: bölüm okununca kendiliğinden işaretlenir
+  const wr = (await as(A, () => q(`select create_writing('book', 'Ortak Yol') id`)))[0].id
+  const [c1] = await q(`select id from writing_chapters where writing_id=$1`, [wr])
+  const c2 = (await as(A, () => q(`select add_chapter($1, 'İki') id`, [wr])))[0].id
+  await as(A, () => q(`update writing_chapters set body = 'Metin.' where writing_id=$1`, [wr]))
+  for (const c of [c1.id, c2]) await as(A, () => q(`select publish_chapter($1, true)`, [c]))
+  const wk = (await q(`select work_id from writings where id=$1`, [wr]))[0].work_id
+  const dm = (await as(A, () => q(`select start_direct_conversation($1) c`, [B])))[0].c
+  const ra2 = (await as(A, () => q(`select create_readalong($1, null, $2, 'chapter', $3::jsonb) id`, [dm, wk, JSON.stringify([{ label: 'Bölüm 1', end_at: 1 }, { label: 'Bölüm 2', end_at: 2 }])])))[0].id
+  await as(B, () => q(`select readalong_join($1)`, [ra2]))
+  await as(A, () => q(`select readalong_mark($1, 1)`, [ra2]))
+  await as(B, () => q(`select mark_chapter_read($1)`, [c1.id]))
+  check('yazıda bölüm okununca durak kendiliğinden işaretlendi', (await q(`select done_upto from readalong_members where readalong_id=$1 and user_id=$2`, [ra2, B]))[0].done_upto === 1
+    && (await q(`select current_stop from readalongs where id=$1`, [ra2]))[0].current_stop === 2)
+  // Kulüp
+  const club = (await as(A, () => q(`select create_club('Okur Kulübü', null, $1, true) id`, [bk.id])))[0].id
+  await as(D, () => q(`select join_club($1)`, [club]))
+  const ra3 = (await as(D, () => q(`select create_readalong(null, $1, $2, 'page', $3::jsonb) id`, [club, bk.id, stops])))[0].id
+  check('kulüp üyesi başlatabilir, diğer üyeler davetli', (await q(`select status from readalong_members where readalong_id=$1 and user_id=$2`, [ra3, A]))[0].status === 'invited')
+  await expectFail('kulüp üyesi olmayan katılamaz', () => as(B, () => q(`select readalong_join($1)`, [ra3])))
+  await as(A, () => q(`select readalong_cancel($1)`, [ra3]))
+  check('kulüp sahibi iptal edebilir', (await q(`select status from readalongs where id=$1`, [ra3]))[0].status === 'cancelled')
+}
+
 console.log('--- Otomatik tema')
 {
   await as(pl.id, () => q(`update profiles set ui_theme_auto=true, ui_theme_dark='nord', ui_theme_light='mint' where id=$1`, [pl.id]))
