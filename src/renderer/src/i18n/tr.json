@@ -15,7 +15,9 @@
     "stories": "Hikâyeler",
     "write": "Yazı Masası",
     "music": "Müzik",
-    "menu": "Menü"
+    "menu": "Menü",
+    "challenges": "Yarışmalar",
+    "loans": "Ödünç"
   },
   "status": {
     "book": {
@@ -425,7 +427,14 @@
     "achievement": "yeni bir başarım kazandın:",
     "writing_like": "eserini beğendi",
     "writing_comment": "eserine yorum yaptı",
-    "new_chapter": "yeni bir bölüm yayınladı"
+    "new_chapter": "yeni bir bölüm yayınladı",
+    "challenge_invite": "seni bir yarışmaya davet etti",
+    "challenge_joined": "yarışmana katıldı",
+    "challenge_won": "yarışmayı kazandın! 🏆",
+    "loan_added": "seni bir ödünç kaydına ekledi",
+    "loan_return_claimed": "ödünç aldığı eseri geri verdiğini söylüyor, onaylar mısın?",
+    "loan_returned": "ödünç kaydını kapattı: geri verildi",
+    "loan_due": "ödünç iade tarihi geçti"
   },
   "suggest": {
     "title": "Kimi takip etmeli",
@@ -763,6 +772,22 @@
       "debater_50": {
         "name": "Tartışmacı",
         "desc": "Tartışma odalarında 50 mesaj yaz."
+      },
+      "challenge_win_1": {
+        "name": "Şampiyon",
+        "desc": "Bir yarışmayı kazan."
+      },
+      "challenge_win_5": {
+        "name": "Yenilmez",
+        "desc": "5 yarışma kazan."
+      },
+      "reading_hours_10": {
+        "name": "Saat Tutan",
+        "desc": "Sayaçla 10 saat oku."
+      },
+      "reading_hours_100": {
+        "name": "Zamanın Efendisi",
+        "desc": "Sayaçla 100 saat oku."
       }
     }
   },
@@ -1767,5 +1792,147 @@
     "pageCount": "{{n}} sayfa",
     "showTable": "Tablo olarak göster",
     "showChart": "Grafik olarak göster"
+  },
+  "challenges": {
+    "title": "Yarışmalar",
+    "subtitle": "Arkadaşlarınla kim daha çok okuyacak? Bir yarışma kur ya da takip ettiklerin arasındaki aylık sıralamaya bak.",
+    "new": "Yeni yarışma",
+    "create": "Yarışmayı başlat",
+    "tabs": {
+      "mine": "Yarışmalarım",
+      "monthly": "Aylık sıralama"
+    },
+    "metric": {
+      "pages": "Sayfa",
+      "books": "Kitap",
+      "minutes": "Okuma süresi",
+      "watched": "İzlenen",
+      "episodes": "Bölüm"
+    },
+    "metricHint": {
+      "pages": "Yarışma süresince Okuyorum listesinde ilerlediğin sayfalar sayılır.",
+      "books": "Yarışma süresince bitirdiğin kitaplar sayılır.",
+      "minutes": "Yalnızca okuma sayacıyla tutulan süre sayılır (elle eklenen süre sayılmaz).",
+      "watched": "Yarışma süresince bitirdiğin film ve diziler sayılır.",
+      "episodes": "Yarışma süresince izlediğin dizi bölümleri sayılır."
+    },
+    "unit": {
+      "pages_one": "{{n}} sayfa",
+      "pages_other": "{{n}} sayfa",
+      "books_one": "{{n}} kitap",
+      "books_other": "{{n}} kitap",
+      "watched_one": "{{n}} eser",
+      "watched_other": "{{n}} eser",
+      "episodes_one": "{{n}} bölüm",
+      "episodes_other": "{{n}} bölüm"
+    },
+    "span": {
+      "week": "1 hafta",
+      "month": "1 ay",
+      "custom": "Tarih seç"
+    },
+    "form": {
+      "title": "Yarışmanın adı",
+      "titlePh": "ör. Aralık okuma yarışı",
+      "metric": "Neyle yarışılacak?",
+      "duration": "Süre",
+      "friends": "Arkadaşlarını davet et",
+      "badRange": "Geçerli bir tarih aralığı seç (en çok 1 yıl).",
+      "reward": "Kazanan bildirim ve rozet alır; en az 7 gün süren yarışmalarda 150 puan da kazanır. Davet edebileceğin kişiler karşılıklı takipleştiğin arkadaşların."
+    },
+    "people_one": "{{count}} kişi",
+    "people_other": "{{count}} kişi",
+    "endsIn": "{{time}} kaldı",
+    "startsIn": "{{time}} sonra başlıyor",
+    "startsOn": "{{date}} başlıyor",
+    "endedOn": "{{date}} bitti",
+    "ended": "Bitti",
+    "rank": "{{n}}.",
+    "invites": "Davetler",
+    "active": "Devam edenler",
+    "finished": "Bitenler",
+    "join": "Katıl",
+    "decline": "Reddet",
+    "empty": "Henüz bir yarışman yok",
+    "emptyHint": "Bir hafta ya da bir ay boyunca arkadaşlarınla sayfa, kitap ya da okuma süresinde yarış.",
+    "monthlyHint": "Sen ve takip ettiğin kişiler, bu ay okuma günlüğüne göre. Herkes otomatik olarak listede.",
+    "monthlyEmpty": "Takip ettiğin kimse yok ya da henüz kimse bir şey okumamış.",
+    "notFound": "Yarışma bulunamadı ya da artık üyesi değilsin.",
+    "minutesHint": "Bu yarışmada okuma sayacıyla tutulan süre sayılır.",
+    "invitedBanner": "Bu yarışmaya davet edildin.",
+    "noWinner": "Yarışma bitti, kazanan çıkmadı.",
+    "winner": "Kazanan: {{name}} 🏆",
+    "tie": "Berabere: {{names}} 🏆",
+    "youWon": "Tebrikler!",
+    "share": "Akışta paylaş",
+    "shared": "Paylaşıldı",
+    "sharePost": "🏆 “{{title}}” yarışmasını kazandım! ({{n}} kişi yarıştık)",
+    "board": "Sıralama",
+    "invite": "Davet et",
+    "sendInvites": "Davetleri gönder",
+    "pending": "Davet bekleyenler",
+    "leave": "Yarışmadan ayrıl",
+    "leaveConfirm": "Yarışmadan ayrılmak istediğine emin misin?"
+  },
+  "friends": {
+    "none": "Karşılıklı takipleştiğin kimse yok. Davet etmek için önce birbirinizi takip edin.",
+    "search": "Ara…",
+    "noMatch": "Kimse bulunamadı.",
+    "count": "{{n}} / {{max}} seçildi"
+  },
+  "loans": {
+    "title": "Ödünç",
+    "subtitle": "Kime ne verdin, kimden ne aldın; unutma diye burada dursun.",
+    "add": "Ödünç kaydı ekle",
+    "tabs": {
+      "lent": "Verdiklerim",
+      "borrowed": "Aldıklarım"
+    },
+    "empty": {
+      "lent": "Ödünç verdiğin bir şey yok",
+      "borrowed": "Ödünç aldığın bir şey yok"
+    },
+    "emptyHint": "Bir kitabı ya da filmi birine verdiğinde kaydet; iade tarihi geçince hatırlatalım. Karşındaki Rafta'daysa kayıt onda da görünür.",
+    "history": "Geri verilenler",
+    "lentTo": "Verdiğin kişi:",
+    "borrowedFrom": "Aldığın kişi:",
+    "since": "{{date}} tarihinden beri",
+    "due": "İade: {{date}}",
+    "overdue": "İade tarihi geçti: {{date}}",
+    "returnedOn": "{{date}} geri verildi",
+    "claimedLender": "Geri verdiğini söylüyor. Eline ulaştıysa onayla.",
+    "claimedBorrower": "Geri verdin, karşı tarafın onayı bekleniyor.",
+    "gotBack": "Geri aldım",
+    "confirmReturn": "Onayla",
+    "gaveBack": "Geri verdim",
+    "closed": "Geri verildi",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "hide": "Bu kayıt yanlış, kaldır",
+    "deleteConfirm": "Bu ödünç kaydı silinsin mi?",
+    "hideConfirm": "Bu kayıt senden kaldırılsın mı? (Karşı tarafta kalır.)",
+    "notMutual": "Yalnızca karşılıklı takipleştiğin kişilerle kayıt açabilirsin. Diğerleri için ismini yaz.",
+    "entryButton": "Ödünç ver / aldım",
+    "entryLent": "Ödünçte: {{name}}",
+    "entryBorrowed": "Ödünç aldın: {{name}}",
+    "forWork": "Ödünç: {{title}}",
+    "form": {
+      "work": "Eser",
+      "pickWork": "Eser seç",
+      "change": "Değiştir",
+      "iLent": "Ben ödünç verdim",
+      "iBorrowed": "Ben ödünç aldım",
+      "toWhom": "Kime?",
+      "fromWhom": "Kimden?",
+      "raftaUser": "Rafta'daki arkadaşım",
+      "someoneElse": "Başka biri (isim yaz)",
+      "namePh": "ör. Ayşe, okul kütüphanesi",
+      "userHint": "Kayıt onda da görünür; iadeyi o onaylar ya da sen kapatırsın.",
+      "lentOn": "Veriliş tarihi",
+      "due": "İade tarihi",
+      "optional": "isteğe bağlı",
+      "note": "Not",
+      "notePh": "ör. kapağı yıpranmasın"
+    }
   }
 }

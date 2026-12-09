@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, BookOpenText, Coins, Compass, Feather, Headphones, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Store, UserRound, UsersRound } from 'lucide-react'
+import { BookOpen, BookOpenText, Coins, Compass, Feather, Headphones, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Handshake, Store, Trophy, UserRound, UsersRound } from 'lucide-react'
 import { APP_NAME } from '../config'
 import { useAuth } from '../lib/auth'
 import { updateProfile } from '../lib/api'
@@ -17,6 +17,7 @@ import { ChatProvider, useChat } from './chat/ChatProvider'
 import { LibraryActionsProvider, useLibraryActions } from './LibraryActions'
 import { useDiscordPresence } from '../lib/discord'
 import { loadBlocks } from '../lib/safety'
+import { loanDueCheck } from '../lib/loans'
 import { MusicProvider, useMusic } from './music/MusicProvider'
 import MusicDock from './music/MusicDock'
 import { CallProvider, useCall } from './call/CallProvider'
@@ -36,13 +37,15 @@ const groups = [
       { to: '/feed', key: 'nav.feed', icon: House },
       { to: '/discover', key: 'nav.discover', icon: Compass },
       { to: '/stories', key: 'nav.stories', icon: BookOpenText },
-      { to: '/clubs', key: 'nav.clubs', icon: UsersRound }
+      { to: '/clubs', key: 'nav.clubs', icon: UsersRound },
+      { to: '/challenges', key: 'nav.challenges', icon: Trophy }
     ]
   },
   {
     key: 'nav.groupYou',
     items: [
       { to: '/library', key: 'nav.library', icon: LibraryBig },
+      { to: '/loans', key: 'nav.loans', icon: Handshake },
       { to: '/write', key: 'nav.write', icon: Feather },
       { to: '/chat', key: 'nav.chat', icon: MessageCircle },
       { to: '/profile', key: 'nav.profile', icon: UserRound },
@@ -83,6 +86,12 @@ function Shell() {
   useDiscordPresence(profile?.id)
   // Engellediklerim (yerel süzgeç için)
   useEffect(() => { if (profile?.id) loadBlocks().catch(() => {}) }, [profile?.id])
+  // Geciken ödünçler için hatırlatma (sunucu her kayıt için bir kez bildirim üretir)
+  useEffect(() => {
+    if (!profile?.id) return
+    const id = setTimeout(() => { loanDueCheck().catch(() => {}) }, 15_000)
+    return () => clearTimeout(id)
+  }, [profile?.id])
 
   const wallpaper = override !== undefined ? override : profile?.app_wallpaper ?? null
   useEffect(() => {

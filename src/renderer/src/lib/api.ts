@@ -127,6 +127,22 @@ export async function answerFollowRequest(followerId: string, accept: boolean): 
   if (error) throw error
 }
 
+/** Karşılıklı takipleştiğim kişiler (yarışma daveti, ödünç kaydı için) */
+export async function getMutualFriends(): Promise<Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'>[]> {
+  const uid = (await supabase.auth.getUser()).data.user!.id
+  const [a, b] = await Promise.all([
+    supabase.from('follows').select('following:profiles!follows_following_id_fkey(id, username, display_name, avatar_url)')
+      .eq('follower_id', uid).eq('status', 'accepted').limit(2000),
+    supabase.from('follows').select('follower_id').eq('following_id', uid).eq('status', 'accepted').limit(5000)
+  ])
+  if (a.error) throw a.error
+  if (b.error) throw b.error
+  const back = new Set((b.data ?? []).map((r) => r.follower_id as string))
+  return (a.data ?? []).map((r) => r.following as unknown as Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'>)
+    .filter((p) => p && back.has(p.id))
+    .sort((x, y) => (x.display_name ?? x.username).localeCompare(y.display_name ?? y.username))
+}
+
 /** Supabase hatalarını kullanıcı dostu çeviri anahtarına dönüştürür */
 export function errorKey(e: unknown): string {
   const err = e as { code?: string; message?: string; status?: number }

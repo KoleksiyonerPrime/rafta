@@ -15,7 +15,9 @@
     "stories": "Stories",
     "write": "Writing Desk",
     "music": "Music",
-    "menu": "Menu"
+    "menu": "Menu",
+    "challenges": "Challenges",
+    "loans": "Loans"
   },
   "status": {
     "book": {
@@ -425,7 +427,14 @@
     "achievement": "you earned a new achievement:",
     "writing_like": "liked your work",
     "writing_comment": "commented on your work",
-    "new_chapter": "published a new chapter"
+    "new_chapter": "published a new chapter",
+    "challenge_invite": "invited you to a challenge",
+    "challenge_joined": "joined your challenge",
+    "challenge_won": "you won the challenge! 🏆",
+    "loan_added": "added you to a loan",
+    "loan_return_claimed": "says they returned what they borrowed, can you confirm?",
+    "loan_returned": "closed the loan: returned",
+    "loan_due": "a loan is past its due date"
   },
   "suggest": {
     "title": "Who to follow",
@@ -763,6 +772,22 @@
       "debater_50": {
         "name": "Debater",
         "desc": "Write 50 messages in discussion rooms."
+      },
+      "challenge_win_1": {
+        "name": "Champion",
+        "desc": "Win a challenge."
+      },
+      "challenge_win_5": {
+        "name": "Unbeatable",
+        "desc": "Win 5 challenges."
+      },
+      "reading_hours_10": {
+        "name": "Timekeeper",
+        "desc": "Read 10 hours with the timer."
+      },
+      "reading_hours_100": {
+        "name": "Master of Time",
+        "desc": "Read 100 hours with the timer."
       }
     }
   },
@@ -1767,5 +1792,147 @@
     "pageCount": "{{n}} pages",
     "showTable": "Show as table",
     "showChart": "Show as chart"
+  },
+  "challenges": {
+    "title": "Challenges",
+    "subtitle": "Who will read more? Start a challenge with friends or check the monthly ranking among people you follow.",
+    "new": "New challenge",
+    "create": "Start challenge",
+    "tabs": {
+      "mine": "My challenges",
+      "monthly": "Monthly ranking"
+    },
+    "metric": {
+      "pages": "Pages",
+      "books": "Books",
+      "minutes": "Reading time",
+      "watched": "Watched",
+      "episodes": "Episodes"
+    },
+    "metricHint": {
+      "pages": "Pages you progress in Currently reading during the challenge count.",
+      "books": "Books you finish during the challenge count.",
+      "minutes": "Only time tracked with the reading timer counts (manually added time doesn't).",
+      "watched": "Movies and series you finish during the challenge count.",
+      "episodes": "Series episodes you watch during the challenge count."
+    },
+    "unit": {
+      "pages_one": "{{n}} page",
+      "pages_other": "{{n}} pages",
+      "books_one": "{{n}} book",
+      "books_other": "{{n}} books",
+      "watched_one": "{{n}} title",
+      "watched_other": "{{n}} titles",
+      "episodes_one": "{{n}} episode",
+      "episodes_other": "{{n}} episodes"
+    },
+    "span": {
+      "week": "1 week",
+      "month": "1 month",
+      "custom": "Pick dates"
+    },
+    "form": {
+      "title": "Challenge name",
+      "titlePh": "e.g. December reading race",
+      "metric": "What do you compete on?",
+      "duration": "Duration",
+      "friends": "Invite friends",
+      "badRange": "Pick a valid date range (at most 1 year).",
+      "reward": "The winner gets a notification and a badge; challenges lasting 7+ days also award 150 points. You can invite friends who follow you back."
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "endsIn": "{{time}} left",
+    "startsIn": "starts in {{time}}",
+    "startsOn": "starts {{date}}",
+    "endedOn": "ended {{date}}",
+    "ended": "Ended",
+    "rank": "#{{n}}",
+    "invites": "Invitations",
+    "active": "Ongoing",
+    "finished": "Finished",
+    "join": "Join",
+    "decline": "Decline",
+    "empty": "No challenges yet",
+    "emptyHint": "Compete with friends on pages, books or reading time for a week or a month.",
+    "monthlyHint": "You and the people you follow, this month, from reading logs. Everyone is included automatically.",
+    "monthlyEmpty": "You don't follow anyone yet, or nobody has read anything.",
+    "notFound": "Challenge not found, or you're no longer a member.",
+    "minutesHint": "This challenge counts time tracked with the reading timer.",
+    "invitedBanner": "You've been invited to this challenge.",
+    "noWinner": "The challenge ended with no winner.",
+    "winner": "Winner: {{name}} 🏆",
+    "tie": "Tie: {{names}} 🏆",
+    "youWon": "Congratulations!",
+    "share": "Share to feed",
+    "shared": "Shared",
+    "sharePost": "🏆 I won the “{{title}}” challenge! ({{n}} of us competed)",
+    "board": "Ranking",
+    "invite": "Invite",
+    "sendInvites": "Send invites",
+    "pending": "Waiting for reply",
+    "leave": "Leave challenge",
+    "leaveConfirm": "Are you sure you want to leave this challenge?"
+  },
+  "friends": {
+    "none": "Nobody follows you back yet. Follow each other first to invite.",
+    "search": "Search…",
+    "noMatch": "No one found.",
+    "count": "{{n}} / {{max}} selected"
+  },
+  "loans": {
+    "title": "Loans",
+    "subtitle": "What you lent to whom and what you borrowed, so you don't forget.",
+    "add": "Add a loan",
+    "tabs": {
+      "lent": "Lent",
+      "borrowed": "Borrowed"
+    },
+    "empty": {
+      "lent": "You haven't lent anything",
+      "borrowed": "You haven't borrowed anything"
+    },
+    "emptyHint": "Log it when you lend a book or movie; we'll remind you once it's past due. If the other person is on Rafta, they see it too.",
+    "history": "Returned",
+    "lentTo": "Lent to",
+    "borrowedFrom": "Borrowed from",
+    "since": "since {{date}}",
+    "due": "Due {{date}}",
+    "overdue": "Overdue since {{date}}",
+    "returnedOn": "returned {{date}}",
+    "claimedLender": "They say they returned it. Confirm once you have it.",
+    "claimedBorrower": "You returned it; waiting for them to confirm.",
+    "gotBack": "Got it back",
+    "confirmReturn": "Confirm",
+    "gaveBack": "I returned it",
+    "closed": "Returned",
+    "edit": "Edit",
+    "delete": "Delete",
+    "hide": "This is wrong, remove",
+    "deleteConfirm": "Delete this loan?",
+    "hideConfirm": "Remove this loan for you? (It stays for the other person.)",
+    "notMutual": "You can only add loans with people who follow you back. For others, type their name.",
+    "entryButton": "Lend / borrowed",
+    "entryLent": "Lent to {{name}}",
+    "entryBorrowed": "Borrowed from {{name}}",
+    "forWork": "Loans: {{title}}",
+    "form": {
+      "work": "Title",
+      "pickWork": "Pick a title",
+      "change": "Change",
+      "iLent": "I lent it",
+      "iBorrowed": "I borrowed it",
+      "toWhom": "To whom?",
+      "fromWhom": "From whom?",
+      "raftaUser": "A friend on Rafta",
+      "someoneElse": "Someone else (type a name)",
+      "namePh": "e.g. Alex, school library",
+      "userHint": "They see it too; they confirm the return or you close it.",
+      "lentOn": "Date lent",
+      "due": "Due date",
+      "optional": "optional",
+      "note": "Note",
+      "notePh": "e.g. please keep the cover nice"
+    }
   }
 }

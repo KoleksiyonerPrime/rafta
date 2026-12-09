@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpenText, Coins, Compass, Feather, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Store, UserRound, UsersRound, X } from 'lucide-react'
+import { BookOpenText, Coins, Compass, Feather, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Handshake, Store, Trophy, UserRound, UsersRound, X } from 'lucide-react'
 import { APP_NAME } from '../config'
 import { useAuth } from '../lib/auth'
 import { usePoints } from '../lib/points'
@@ -23,6 +23,8 @@ const tabs = [
 const more = [
   { to: '/stories', key: 'nav.stories', icon: BookOpenText },
   { to: '/clubs', key: 'nav.clubs', icon: UsersRound },
+  { to: '/challenges', key: 'nav.challenges', icon: Trophy },
+  { to: '/loans', key: 'nav.loans', icon: Handshake },
   { to: '/write', key: 'nav.write', icon: Feather },
   { to: '/shop', key: 'nav.shop', icon: Store },
   { to: '/settings', key: 'nav.settings', icon: Settings }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BookOpenText, ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2 } from 'lucide-react'
+import WorkLoans from './WorkLoans'
 import QuotesModal from './QuotesModal'
 import SimilarWorks from './SimilarWorks'
 import CoverUpload from './CoverUpload'
@@ -178,6 +179,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
             <Quote size={14} className="text-accent" />
             <span className="flex-1 font-medium">{t('quotes.open')}</span>
           </button>
+          {!readOnly && entry && <WorkLoans work={work} />}
           {room && (
             <button type="button" onClick={goToRoom}
               className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-left text-xs transition hover:border-accent-2/60">
