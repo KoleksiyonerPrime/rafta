@@ -18,6 +18,7 @@ import { LibraryActionsProvider, useLibraryActions } from './LibraryActions'
 import { useDiscordPresence } from '../lib/discord'
 import { loadBlocks } from '../lib/safety'
 import { loanDueCheck } from '../lib/loans'
+import { readAlongDueCheck } from '../lib/readalong'
 import { MusicProvider, useMusic } from './music/MusicProvider'
 import MusicDock from './music/MusicDock'
 import { CallProvider, useCall } from './call/CallProvider'
@@ -89,7 +90,7 @@ function Shell() {
   // Geciken ödünçler için hatırlatma (sunucu her kayıt için bir kez bildirim üretir)
   useEffect(() => {
     if (!profile?.id) return
-    const id = setTimeout(() => { loanDueCheck().catch(() => {}) }, 15_000)
+    const id = setTimeout(() => { loanDueCheck().catch(() => {}); readAlongDueCheck().catch(() => {}) }, 15_000)
     return () => clearTimeout(id)
   }, [profile?.id])
 

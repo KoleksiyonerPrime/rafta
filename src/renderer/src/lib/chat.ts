@@ -49,6 +49,8 @@ export interface Message {
   deleted_at: string | null
   call_id?: string | null
   attachment?: Attachment | null
+  /** Birlikte okuma: bu durağı bitirmeyen bulanık görür */
+  ra_stop?: number | null
   call?: { created_at: string; answered_at: string | null; ended_at: string | null; started_by: string } | null
   work?: Work | null
   reactions?: { user_id: string; emoji: MessageReaction }[]
@@ -80,9 +82,10 @@ export async function getMessage(id: string): Promise<Message | null> {
   return data as Message | null
 }
 
-export async function sendMessage(m: { conversation_id: string; body?: string; reply_to?: string | null; work_id?: string; post_id?: string; attachment?: Attachment | null }): Promise<Message> {
+export async function sendMessage(m: { conversation_id: string; body?: string; reply_to?: string | null; work_id?: string; post_id?: string; attachment?: Attachment | null; ra_stop?: number | null }): Promise<Message> {
   const row: Record<string, unknown> = { conversation_id: m.conversation_id, body: m.body?.trim() || null, reply_to: m.reply_to ?? null, work_id: m.work_id ?? null, post_id: m.post_id ?? null, sender_id: await myId() }
   if (m.attachment) row.attachment = m.attachment
+  if (m.ra_stop) row.ra_stop = m.ra_stop
   const { data, error } = await supabase
     .from('messages')
     .insert(row)

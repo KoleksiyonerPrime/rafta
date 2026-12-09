@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CornerUpLeft, Flag, Pencil, Phone, PhoneMissed, SmilePlus, Undo2 } from 'lucide-react'
+import { CornerUpLeft, EyeOff, Flag, Lock, Pencil, Phone, PhoneMissed, SmilePlus, Undo2 } from 'lucide-react'
 import ReportModal from '../safety/ReportModal'
 import { useBlockedIds } from '../../lib/safety'
 import Avatar from '../Avatar'
@@ -20,7 +20,7 @@ function loadPost(id: string) {
   return postCache.get(id)!
 }
 
-export default function MessageBubble({ m, mine, sender, showHeader, isGroup, replied, repliedSender, myId, onReply, onEdit, onUnsend, onReact }: {
+export default function MessageBubble({ m, mine, sender, showHeader, isGroup, replied, repliedSender, myId, spoilerLocked = false, onReply, onEdit, onUnsend, onReact }: {
   m: Message
   mine: boolean
   sender: ChatMember | undefined
@@ -29,6 +29,8 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
   replied: Message | null | undefined
   repliedSender: string | undefined
   myId: string
+  /** Birlikte okumada henüz bitirmediğim durağın spoiler'ı */
+  spoilerLocked?: boolean
   onReply: () => void
   onEdit: () => void
   onUnsend: () => void
@@ -46,6 +48,8 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
   const blocked = useBlockedIds()
   // Gruplarda engellediğim kişinin mesajları kapalı gelir
   const hidden = !mine && !reveal && !!m.sender_id && blocked.has(m.sender_id)
+  const [peek, setPeek] = useState(false)
+  const spoiler = spoilerLocked && !peek && !m.deleted_at
 
   useEffect(() => { if (m.post_id && !hidden) loadPost(m.post_id).then(setPost) }, [m.post_id, hidden])
 
@@ -79,6 +83,21 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
         <button onClick={() => setReveal(true)} className="rounded-2xl border border-dashed border-line px-3.5 py-1.5 text-xs italic text-muted hover:text-text">
           {t('safety.hiddenMessage')}
         </button>
+      </div>
+    )
+  }
+
+  if (spoiler) {
+    return (
+      <div className={`flex gap-2 ${showHeader ? 'mt-3' : 'mt-0.5'}`}>
+        <div className="w-8 shrink-0">{showHeader && sender && <Avatar profile={sender} size="sm" />}</div>
+        <div className="flex flex-col items-start">
+          {showHeader && isGroup && <span className="mb-0.5 px-3 text-xs font-medium text-muted"><bdi>{sender?.display_name ?? '?'}</bdi></span>}
+          <button onClick={() => { if (confirm(t('readalong.peekConfirm'))) setPeek(true) }} data-testid="ra-spoiler-msg"
+            className="flex items-center gap-1.5 rounded-2xl border border-dashed border-accent/50 bg-accent/5 px-3.5 py-1.5 text-xs text-muted hover:text-text">
+            <EyeOff size={13} className="text-accent" />{t('readalong.spoilerMsg', { n: m.ra_stop })}
+          </button>
+        </div>
       </div>
     )
   }
@@ -163,6 +182,7 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
             ))}
           </div>
         )}
+        {!!m.ra_stop && !deleted && <span className="mt-0.5 flex items-center gap-1 px-2 text-[10px] text-muted"><Lock size={10} />{t('readalong.spoilerTag', { n: m.ra_stop })}</span>}
         {m.edited_at && !deleted && <span className="mt-0.5 px-2 text-[10px] text-muted">{t('chat.edited')}</span>}
         <span className="mt-0.5 hidden px-2 text-[10px] text-muted group-hover:block">{time}</span>
       </div>

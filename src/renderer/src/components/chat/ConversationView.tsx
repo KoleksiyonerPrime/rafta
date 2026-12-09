@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Bell, BellOff, BookPlus, CheckCheck, FileText, Hash, Loader2, LogOut, Paperclip, Pencil, Send, Settings, Upload, X } from 'lucide-react'
+import { ArrowLeft, Bell, BellOff, BookPlus, CheckCheck, EyeOff, FileText, Hash, Loader2, LogOut, Paperclip, Pencil, Send, Settings, Upload, X } from 'lucide-react'
 import ChatAvatar from './ChatAvatar'
 import MessageBubble from './MessageBubble'
 import GroupSettingsModal from './GroupSettingsModal'
@@ -22,6 +22,7 @@ import { supabase } from '../../lib/supabase'
 import { ChatFileError, formatSize, prepareChatFile, removeChatFile, uploadChatFile, type PreparedFile } from '../../lib/chatFiles'
 import type { MiniProfile } from '../../lib/feed'
 import { getWork } from '../../lib/library'
+import { useReadAlongHub } from '../readalong/ReadAlongHub'
 
 const PAGE = 50
 const MAX_PENDING = 10
@@ -50,6 +51,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
   const [pending, setPending] = useState<Pending[]>([])
   const [sending, setSending] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [spoiler, setSpoiler] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
   const scroller = useRef<HTMLDivElement>(null)
@@ -90,13 +92,24 @@ export default function ConversationView({ conversation: c }: { conversation: Co
     })
   }, [messages, memberById])
 
+  // Birlikte okuma: birebir ve grup sohbetlerinde (oda, istek ve engelde yok)
+  const raAllowed = (c.kind === 'direct' || c.kind === 'group') && !isRequest && !blockedDm
+  const hub = useReadAlongHub({ conversationId: raAllowed ? c.id : null })
+  const raStop = spoiler ? hub.spoilerStop : null
+  useEffect(() => { if (!hub.spoilerStop) setSpoiler(false) }, [hub.spoilerStop])
+  /** Bu mesaj okumadığım bir durağın spoiler'ı mı? */
+  const raLocked = (m: Message) => {
+    const ra = hub.ra
+    return !!m.ra_stop && m.sender_id !== me.id && !!ra && ra.status === 'active' && m.created_at >= ra.created_at && hub.myDone < m.ra_stop
+  }
+
   const read = useCallback(() => {
     if (!isRequest && document.hasFocus()) markRead(c.id).then(refresh).catch(() => {})
   }, [c.id, isRequest, refresh])
 
   // Sohbet açılınca mesajları yükle
   useEffect(() => {
-    setMessages(null); setReplyTo(null); setEditing(null); setText(''); setError(null)
+    setMessages(null); setReplyTo(null); setEditing(null); setText(''); setError(null); setSpoiler(false)
     setPending((cur) => { cur.forEach((p) => p.preview && URL.revokeObjectURL(p.preview)); return [] })
     stick.current = true
     setActive(c.id)
@@ -218,7 +231,8 @@ export default function ConversationView({ conversation: c }: { conversation: Co
             conversation_id: c.id,
             body: caption || (f.kind === 'image' ? t('chat.file.photoBody') : `📎 ${f.name}`),
             reply_to: reply,
-            attachment: { ...att, auto_body: auto }
+            attachment: { ...att, auto_body: auto },
+            ra_stop: raStop
           })
         } catch (e) {
           removeChatFile(att.path).catch(() => {})
@@ -263,7 +277,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
         setMessages((cur) => cur?.map((x) => (x.id === editing.id ? { ...x, body, edited_at: new Date().toISOString() } : x)) ?? null)
         setEditing(null)
       } else {
-        const sent = await sendMessage({ conversation_id: c.id, body, reply_to: replyTo?.id })
+        const sent = await sendMessage({ conversation_id: c.id, body, reply_to: replyTo?.id, ra_stop: raStop })
         setMessages((cur) => (cur && !cur.some((x) => x.id === sent.id) ? [...cur, sent] : cur))
         setReplyTo(null)
       }
@@ -369,6 +383,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
           ) : <div className="truncate font-semibold"><bdi>{title}</bdi></div>}
           <div className={`truncate text-xs ${typingNames.length ? 'text-accent-2' : 'text-muted'}`}>{subtitle}</div>
         </div>
+        {hub.button}
         {callsSupported && !isRequest && !blockedDm && <CallButton c={c} />}
         {!isRequest && (
           <button title={c.muted ? t('chat.unmute') : t('chat.mute')} onClick={() => setMuted(c.id, !c.muted).then(refresh)}
@@ -382,6 +397,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
             className="rounded-lg p-2 text-muted hover:bg-panel-2 hover:text-red-300"><LogOut size={17} /></button>
         )}
       </header>
+      {hub.banner}
 
       {/* Mesajlar */}
       <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto px-5 py-4">
@@ -414,6 +430,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
                 replied={replied}
                 repliedSender={replied ? (replied.sender_id === me.id ? t('chat.you') : memberById.get(replied.sender_id ?? '')?.display_name ?? undefined) : undefined}
                 myId={me.id}
+                spoilerLocked={raLocked(m)}
                 onReply={() => { setReplyTo(m); setEditing(null); input.current?.focus() }}
                 onEdit={() => startEdit(m)}
                 onUnsend={() => unsend(m)}
@@ -495,6 +512,13 @@ export default function ConversationView({ conversation: c }: { conversation: Co
             <button title={t('chat.attachWork')} onClick={() => setPicking(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-panel-2 hover:text-text">
               <BookPlus size={19} />
             </button>
+            {hub.spoilerStop && !editing && (
+              <button title={spoiler ? t('readalong.spoilerOn', { n: hub.spoilerStop }) : t('readalong.spoilerOff', { n: hub.spoilerStop })}
+                onClick={() => setSpoiler((s) => !s)} data-testid="ra-spoiler"
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition ${spoiler ? 'bg-accent/20 text-accent' : 'text-muted hover:bg-panel-2 hover:text-text'}`}>
+                <EyeOff size={18} />
+              </button>
+            )}
             <div className="min-w-0 flex-1 rounded-2xl border border-line bg-panel-2 px-4 focus-within:border-accent"
               onPaste={(e) => { if (canAttach && e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files) } }}>
               <MentionInput
@@ -505,7 +529,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
                 singleLine
                 autoFocus
                 maxLength={4000}
-                placeholder={t('chat.placeholder')}
+                placeholder={raStop ? t('readalong.spoilerPlaceholder', { n: raStop }) : t('chat.placeholder')}
                 className="max-h-40 py-2.5 text-sm"
                 onTyping={() => typingRef.current?.ping()}
                 onEmptyArrowUp={() => { if (lastMine?.body) startEdit(lastMine) }}
@@ -523,6 +547,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
 
       {picking && <WorkPicker onClose={() => setPicking(false)} onPick={(w) => sendWork(w.id)} />}
       {settings && <GroupSettingsModal conversation={c} onClose={() => setSettings(false)} />}
+      {hub.modals}
     </div>
   )
 }

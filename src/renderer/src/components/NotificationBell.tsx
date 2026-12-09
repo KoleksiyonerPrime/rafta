@@ -11,13 +11,14 @@ import { getNotification, getNotifications, markAllRead, markNotificationRead, N
 import { timeAgo } from '../lib/time'
 import { pushBack } from '../lib/backStack'
 
-const snippet = (n: AppNotification) => n.challenge?.title ?? n.loan?.work?.title ?? n.writing?.title ?? n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
+const snippet = (n: AppNotification) => n.readalong?.work?.title ?? n.challenge?.title ?? n.loan?.work?.title ?? n.writing?.title ?? n.post?.body ?? n.post?.quote_text ?? n.post?.work?.title ?? null
 
 /** Bildirime tıklanınca açılacak sayfa */
 function notificationPath(n: AppNotification): string {
   if (n.kind === 'achievement') return '/profile'
   if (n.challenge_id) return `/challenges/${n.challenge_id}`
   if (n.loan_id) return '/loans'
+  if (n.readalong) return n.readalong.conversation_id ? `/chat/${n.readalong.conversation_id}?ra=1` : `/clubs/${n.readalong.club_id}?ra=1`
   if (n.writing_id) return n.chapter_id ? `/read/${n.writing_id}/${n.chapter_id}` : `/read/${n.writing_id}`
   if (n.post_id) return `/post/${n.post_id}`
   return `/u/${n.actor.username}`

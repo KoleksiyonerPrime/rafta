@@ -152,6 +152,7 @@ export async function deleteComment(id: string): Promise<void> {
 // ------------------------------------------------------------------ Bildirimler
 export type NotificationKind = 'reaction' | 'comment' | 'reply' | 'mention' | 'repost' | 'follow' | 'follow_request' | 'follow_accepted' | 'achievement' | 'writing_like' | 'writing_comment' | 'new_chapter'
   | 'challenge_invite' | 'challenge_joined' | 'challenge_won' | 'loan_added' | 'loan_return_claimed' | 'loan_returned' | 'loan_due'
+  | 'readalong_started' | 'readalong_stop_open' | 'readalong_nudge' | 'readalong_live' | 'readalong_due' | 'readalong_finished'
 
 export interface AppNotification {
   id: string
@@ -171,9 +172,11 @@ export interface AppNotification {
   challenge?: { id: string; title: string } | null
   loan_id?: string | null
   loan?: { id: string; work: { title: string } | null } | null
+  readalong_id?: string | null
+  readalong?: { id: string; conversation_id: string | null; club_id: string | null; work: { title: string } | null } | null
 }
 
-const NOTIFICATION_COLUMNS = 'id, kind, emoji, post_id, comment_id, read_at, created_at, achievement_id, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), post:posts(id, body, quote_text, work:works(title)), writing_id, chapter_id, writing:writings(id, title), challenge_id, challenge:challenges(id, title), loan_id, loan:loans(id, work:works(title))'
+const NOTIFICATION_COLUMNS = 'id, kind, emoji, post_id, comment_id, read_at, created_at, achievement_id, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), post:posts(id, body, quote_text, work:works(title)), writing_id, chapter_id, writing:writings(id, title), challenge_id, challenge:challenges(id, title), loan_id, loan:loans(id, work:works(title)), readalong_id, readalong:readalongs(id, conversation_id, club_id, work:works(title))'
 
 export async function getNotifications(): Promise<AppNotification[]> {
   const { data, error } = await supabase

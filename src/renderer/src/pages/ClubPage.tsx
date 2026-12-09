@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { ArrowLeft, Check, Copy, EyeOff, Globe, Loader2, Lock, LogOut, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react'
+import { ArrowLeft, BookOpenCheck, Check, Copy, EyeOff, Globe, Loader2, Lock, LogOut, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react'
 import WorkCover from '../components/WorkCover'
 import Avatar from '../components/Avatar'
 import ClubForm from '../components/ClubForm'
@@ -16,6 +16,7 @@ import {
   setClubProgress, workTotal, type ClubDetail, type ClubPost
 } from '../lib/clubs'
 import type { Work } from '../lib/types'
+import { useReadAlongHub } from '../components/readalong/ReadAlongHub'
 
 export default function ClubPage() {
   const { id } = useParams()
@@ -29,6 +30,9 @@ export default function ClubPage() {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Birlikte okuma: kulüp üyelerine (eser varsayılan olarak kulübün eseri)
+  const hub = useReadAlongHub({ clubId: club?.me ? id : null }, club?.work ?? null)
 
   const load = useCallback(async () => {
     if (!id) return
@@ -88,6 +92,12 @@ export default function ClubPage() {
             {!club.me && club.is_public && (
               <button className="btn btn-primary" disabled={busy} onClick={() => act(() => joinClub(club.id))}>{t('clubs.join')}</button>
             )}
+            {club.me && hub.ra !== undefined && (
+              <button className={`btn ${hub.ra?.status === 'active' ? 'btn-ghost' : 'btn-primary'} relative`} onClick={hub.open} data-testid="club-readalong">
+                <BookOpenCheck size={15} />{hub.ra?.status === 'active' ? t('readalong.title') : t('readalong.startButton')}
+                {(hub.myTurn || hub.liveOn) && <span className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-panel ${hub.liveOn ? 'bg-red-400' : 'bg-accent-2'}`} />}
+              </button>
+            )}
             {club.me && club.invite_code && <InviteCode code={club.invite_code} canReset={isOwner} onReset={() => act(() => resetInvite(club.id))} />}
             {isOwner && (
               <>
@@ -108,6 +118,8 @@ export default function ClubPage() {
           {error && <p className="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>}
         </div>
       </div>
+
+      {hub.banner && <div className="card mb-6 overflow-hidden !p-0 [&>div]:border-0">{hub.banner}</div>}
 
       <div className="grid grid-cols-[320px_1fr] gap-6">
         {/* Üyeler ve ilerleme */}
@@ -172,6 +184,7 @@ export default function ClubPage() {
         </section>
       </div>
 
+      {hub.modals}
       {editing && <ClubForm club={club} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
     </div>
   )
