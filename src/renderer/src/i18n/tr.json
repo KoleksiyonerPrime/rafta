@@ -102,9 +102,14 @@
     "passwordUpdated": "Şifren güncellendi.",
     "codeSent": "{{email}} adresine 6 haneli bir kod gönderdik. E-posta birkaç dakika gecikebilir; spam klasörüne de bak.",
     "code": "E-postadaki kod",
-    "codeHint": "Kod 1 saat geçerli. E-postayı başka bir cihazda açsan da olur.",
+    "codeHint": "Kod 1 saat geçerli. E-postayı telefonda açsan da olur; e-postanın konusunda da yazıyor.",
     "verifyCode": "Kodu doğrula",
-    "resendCode": "Kod gelmedi mi? Yeniden gönder"
+    "resendCode": "Kod gelmedi mi? Yeniden gönder",
+    "verifyTitle": "E-postanı doğrula",
+    "codeResent": "Yeni kod gönderildi.",
+    "resendIn": "Yeniden gönder ({{s}} sn)",
+    "changeEmail": "E-postayı değiştir",
+    "confirmNow": "Doğrulama kodu gönder"
   },
   "username": {
     "checking": "Kontrol ediliyor…",

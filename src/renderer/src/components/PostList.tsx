@@ -49,7 +49,7 @@ export default function PostList({ mode, target, empty }: { mode: FeedMode; targ
   if (posts === null) {
     return (
       <div className="flex flex-col gap-4">
-        {[0, 1, 2].map((i) => <div key={i} className="card h-36 animate-pulse" />)}
+        {[0, 1, 2].map((i) => <div key={i} className="skeleton h-36 rounded-[1.25rem]" />)}
       </div>
     )
   }
@@ -57,7 +57,7 @@ export default function PostList({ mode, target, empty }: { mode: FeedMode; targ
 
   return (
     <div className="flex flex-col gap-4">
-      {posts.map((p) => <PostCard key={p.id} post={p} />)}
+      {posts.map((p, i) => <div key={p.id} className="anim-rise" style={{ ['--i' as string]: i % 10 }}><PostCard post={p} /></div>)}
       <div ref={sentinel} className="py-4 text-center text-sm text-muted">
         {loading ? <Loader2 size={18} className="inline animate-spin" /> : done ? t('feed.end') : null}
       </div>

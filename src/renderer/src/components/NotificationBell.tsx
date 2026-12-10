@@ -112,7 +112,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className={compact
             ? 'modal-panel fixed inset-0 z-50 flex flex-col overflow-hidden bg-panel'
-            : 'modal-panel fixed bottom-4 left-[248px] top-4 z-50 flex w-[400px] flex-col overflow-hidden rounded-[1.5rem] border border-line/70 bg-panel'}
+            : 'panel-in modal-panel fixed bottom-4 left-[248px] top-4 z-50 flex w-[400px] flex-col overflow-hidden rounded-[1.5rem] border border-line/70 bg-panel'}
             style={compact ? { paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' } : { boxShadow: 'var(--shadow-lift)' }}>
             <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
               {compact && <button onClick={() => setOpen(false)} aria-label="×" className="-ml-2 rounded-full p-1.5 text-muted"><X size={20} /></button>}

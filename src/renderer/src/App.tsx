@@ -1,30 +1,34 @@
+import { lazy, useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Layout from './components/Layout'
 import AuthPage from './pages/AuthPage'
 import Onboarding from './pages/Onboarding'
 import RecoveryPage from './pages/RecoveryPage'
-import ProfilePage from './pages/ProfilePage'
 import LibraryPage from './pages/LibraryPage'
-import DiscoverPage from './pages/DiscoverPage'
-import ClubsPage from './pages/ClubsPage'
-import ClubPage from './pages/ClubPage'
-import ChallengesPage from './pages/ChallengesPage'
-import LoansPage from './pages/LoansPage'
 import FeedPage from './pages/FeedPage'
-import PostPage from './pages/PostPage'
 import ChatPage from './pages/ChatPage'
-import ShopPage from './pages/ShopPage'
-import SettingsPage from './pages/SettingsPage'
-import StoriesPage from './pages/StoriesPage'
-import WriteDeskPage from './pages/WriteDeskPage'
-import WritingStudioPage from './pages/WritingStudioPage'
-import ReadPage from './pages/ReadPage'
-import AdminReportsPage from './pages/AdminReportsPage'
 import { configProblem, isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
 import { APP_NAME } from './config'
 import UpdateGate from './components/UpdateGate'
+
+// Sık açılmayan sayfalar ayrı parçalarda: açılış hızlanır, boşta arka planda önceden yüklenir
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const DiscoverPage = lazy(() => import('./pages/DiscoverPage'))
+const ClubsPage = lazy(() => import('./pages/ClubsPage'))
+const ClubPage = lazy(() => import('./pages/ClubPage'))
+const ChallengesPage = lazy(() => import('./pages/ChallengesPage'))
+const LoansPage = lazy(() => import('./pages/LoansPage'))
+const PostPage = lazy(() => import('./pages/PostPage'))
+const ShopPage = lazy(() => import('./pages/ShopPage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const StoriesPage = lazy(() => import('./pages/StoriesPage'))
+const WriteDeskPage = lazy(() => import('./pages/WriteDeskPage'))
+const WritingStudioPage = lazy(() => import('./pages/WritingStudioPage'))
+const ReadPage = lazy(() => import('./pages/ReadPage'))
+const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'))
+const PREFETCH = [() => import('./pages/ProfilePage'), () => import('./pages/DiscoverPage'), () => import('./pages/ClubsPage'), () => import('./pages/ClubPage'), () => import('./pages/ChallengesPage'), () => import('./pages/LoansPage'), () => import('./pages/PostPage'), () => import('./pages/ShopPage'), () => import('./pages/SettingsPage'), () => import('./pages/StoriesPage'), () => import('./pages/WriteDeskPage'), () => import('./pages/WritingStudioPage'), () => import('./pages/ReadPage'), () => import('./pages/AdminReportsPage')]
 
 function Gate() {
   const { t } = useTranslation()
@@ -44,6 +48,8 @@ function Gate() {
 
   // HashRouter: Electron'da file:// üzerinden sorunsuz çalışır
   return (
+    <>
+    <Prefetch />
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
@@ -75,7 +81,21 @@ function Gate() {
         </Route>
       </Routes>
     </HashRouter>
+    </>
   )
+}
+
+/** Açılıştan sonra, tarayıcı boştayken diğer sayfaları sırayla önceden yükle: geçişlerde bekleme olmasın */
+function Prefetch() {
+  useEffect(() => {
+    let i = 0
+    let handle = 0
+    const idle = (cb: () => void) => (window.requestIdleCallback ? window.requestIdleCallback(cb, { timeout: 3000 }) : window.setTimeout(cb, 200))
+    const next = () => { if (i < PREFETCH.length) PREFETCH[i++]().catch(() => {}).finally(() => { handle = idle(next) }) }
+    const start = window.setTimeout(() => { handle = idle(next) }, 1500)
+    return () => { clearTimeout(start); if (window.cancelIdleCallback) window.cancelIdleCallback(handle) }
+  }, [])
+  return null
 }
 
 export default function App() {

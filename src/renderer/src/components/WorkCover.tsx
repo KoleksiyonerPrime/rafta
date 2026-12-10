@@ -12,6 +12,7 @@ export default function WorkCover({ work, className = '', small = false }: {
   small?: boolean
 }) {
   const [broken, setBroken] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const prefs = useCoverPrefs()
   if (coverVisible(prefs, work.cover_url, work.cover_by) && !broken) {
     return (
@@ -19,8 +20,10 @@ export default function WorkCover({ work, className = '', small = false }: {
         src={work.cover_url!}
         alt={work.title}
         loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
         onError={() => setBroken(true)}
-        className={`aspect-[2/3] w-full rounded-xl bg-panel-2 object-cover ${small ? 'rounded-md' : ''} ${className}`}
+        className={`img-fade ${loaded ? 'is-loaded' : ''} aspect-[2/3] w-full rounded-xl bg-panel-2 object-cover ${small ? 'rounded-md' : ''} ${className}`}
       />
     )
   }

@@ -8,6 +8,8 @@ export default defineConfig({
   preload: {},
   renderer: {
     resolve: { alias: { '@': resolve(__dirname, 'src/renderer/src') } },
-    plugins: [react(), tailwindcss()]
+    plugins: [react(), tailwindcss()],
+    // Küçültülmüş paket: daha hızlı açılış ve sayfa geçişi
+    build: { minify: 'esbuild', target: 'chrome120', cssMinify: true }
   }
 })

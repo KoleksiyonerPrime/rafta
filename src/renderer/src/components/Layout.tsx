@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, BookOpenText, Coins, Compass, Feather, Headphones, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Handshake, Store, Trophy, UserRound, UsersRound } from 'lucide-react'
+import { BookOpen, BookOpenText, Coins, Loader2, Compass, Feather, Headphones, House, LibraryBig, LogOut, MessageCircle, Music2, Search, Settings, Handshake, Store, Trophy, UserRound, UsersRound } from 'lucide-react'
 import { APP_NAME } from '../config'
 import { useAuth } from '../lib/auth'
 import { updateProfile } from '../lib/api'
@@ -116,7 +116,9 @@ function Shell() {
       )}
       <WallpaperOverrideContext.Provider value={setOverride}>
         <div key={section} className="page-in relative h-full">
-          <Outlet />
+          <Suspense fallback={<div className="grid h-full place-items-center"><Loader2 className="animate-spin text-muted/60" /></div>}>
+            <Outlet />
+          </Suspense>
         </div>
       </WallpaperOverrideContext.Provider>
     </>

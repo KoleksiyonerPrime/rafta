@@ -102,9 +102,14 @@
     "passwordUpdated": "Your password was updated.",
     "codeSent": "We sent a 6-digit code to {{email}}. The email may take a few minutes; check your spam folder too.",
     "code": "Code from the email",
-    "codeHint": "The code is valid for 1 hour. You can open the email on any device.",
+    "codeHint": "The code is valid for 1 hour. You can open the email on your phone too; the code is also in the subject line.",
     "verifyCode": "Verify code",
-    "resendCode": "Didn't get it? Send again"
+    "resendCode": "Didn't get it? Send again",
+    "verifyTitle": "Verify your email",
+    "codeResent": "A new code is on its way.",
+    "resendIn": "Resend ({{s}}s)",
+    "changeEmail": "Change email",
+    "confirmNow": "Send a verification code"
   },
   "username": {
     "checking": "Checking…",

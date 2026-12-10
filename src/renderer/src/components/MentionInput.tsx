@@ -89,7 +89,7 @@ const MentionInput = forwardRef<MentionInputHandle, {
         className={`bidi w-full resize-none bg-transparent outline-none placeholder:text-muted/70 ${className}`}
       />
       {users.length > 0 && (
-        <div className="absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-xl border border-line bg-panel shadow-2xl">
+        <div className="anim-pop absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-xl border border-line bg-panel shadow-2xl">
           {users.map((u, i) => (
             <button key={u.id} type="button" onMouseDown={(e) => { e.preventDefault(); pick(u) }} onMouseEnter={() => setActive(i)}
               className={`flex w-full items-center gap-2.5 px-3 py-2 text-left ${i === active ? 'bg-panel-2' : ''}`}>

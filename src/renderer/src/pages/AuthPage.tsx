@@ -9,7 +9,8 @@ import UsernameField, { type UsernameState } from '../components/UsernameField'
 import PasswordField from '../components/PasswordField'
 import { openExternal } from '../lib/native'
 
-type Mode = 'login' | 'signup' | 'forgot' | 'code'
+/** code: şifre sıfırlama kodu, verify: kayıt doğrulama kodu */
+type Mode = 'login' | 'signup' | 'forgot' | 'code' | 'verify'
 
 function GoogleIcon() {
   return (
@@ -45,12 +46,45 @@ export default function AuthPage() {
   const cbError = callbackError ? (cbKey === 'errors.generic' ? callbackError : t(cbKey!)) : null
   const switchMode = (m: Mode) => { setMode(m); setError(null); setNotice(null); setCode('') }
 
+  // Kodu yeniden gönderme: Supabase aynı adrese 60 sn'de bir izin verir
+  const [cooldown, setCooldown] = useState(0)
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const id = setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => clearTimeout(id)
+  }, [cooldown])
+  const [unconfirmed, setUnconfirmed] = useState(false)
+
+  async function resend() {
+    if (cooldown > 0) return
+    setError(null); setNotice(null)
+    try {
+      if (mode === 'verify') {
+        const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT } })
+        if (error) throw error
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT })
+        if (error) throw error
+      }
+      setCooldown(60); setCode('')
+      setNotice(t('auth.codeResent'))
+    } catch (err) { setError(t(errorKey(err))) }
+  }
+
+  /** Doğrulanmamış hesapla giriş denenince: kodu gönder, kod ekranına geç */
+  async function confirmNow() {
+    setMode('verify'); setUnconfirmed(false); setError(null); setCode('')
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT } })
+    if (error) setError(t(errorKey(error))); else setCooldown(60)
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault()
-    setBusy(true); setError(null); setNotice(null)
+    setBusy(true); setError(null); setNotice(null); setUnconfirmed(false)
     try {
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (error && error.message.includes('Email not confirmed')) setUnconfirmed(true)
         if (error) throw error
       } else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
@@ -62,11 +96,16 @@ export default function AuthPage() {
           }
         })
         if (error) throw error
-        if (!data.session) setNotice(t('auth.checkEmail', { email: email.trim() }))
+        // E-posta onayı açıksa kod ekranına geç (bağlantı da çalışır)
+        if (!data.session) { setMode('verify'); setCode(''); setCooldown(60) }
       } else if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT })
         if (error) throw error
-        setMode('code'); setCode('')
+        setMode('code'); setCode(''); setCooldown(60)
+      } else if (mode === 'verify') {
+        // Kayıt kodu doğrulanınca oturum açılır, uygulama kendiliğinden açılır
+        const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'signup' })
+        if (error) throw error
       } else {
         // E-postadaki kod: doğrulanınca oturum açılır ve yeni şifre ekranı gelir (PASSWORD_RECOVERY)
         const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'recovery' })
@@ -92,7 +131,7 @@ export default function AuthPage() {
 
   const canSubmit =
     email.includes('@') &&
-    (mode === 'forgot' || (mode === 'code' ? /^\d{6,10}$/.test(code) : password.length >= (mode === 'signup' ? 8 : 1))) &&
+    (mode === 'forgot' || (mode === 'code' || mode === 'verify' ? /^\d{6,10}$/.test(code) : password.length >= (mode === 'signup' ? 8 : 1))) &&
     (mode !== 'signup' || usernameState === 'available')
 
   return (
@@ -118,11 +157,14 @@ export default function AuthPage() {
           </div>
 
           <h1 className="mb-6 text-2xl font-semibold tracking-tight">
-            {mode === 'login' ? t('auth.login') : mode === 'signup' ? t('auth.signup') : t('auth.forgot')}
+            {mode === 'login' ? t('auth.login') : mode === 'signup' ? t('auth.signup') : mode === 'verify' ? t('auth.verifyTitle') : t('auth.forgot')}
           </h1>
-          {mode === 'code' && <p className="-mt-3 mb-5 text-sm text-muted">{t('auth.codeSent', { email: email.trim() })}</p>}
+          {(mode === 'code' || mode === 'verify') && <p className="-mt-3 mb-5 text-sm text-muted">{t('auth.codeSent', { email: email.trim() })}</p>}
 
-          {notice ? (
+          {notice && (mode === 'code' || mode === 'verify') && (
+            <p className="anim-pop mb-4 flex items-center gap-2 rounded-lg bg-accent-2/10 px-3 py-2 text-sm text-accent-2"><MailCheck size={15} />{notice}</p>
+          )}
+          {notice && mode !== 'code' && mode !== 'verify' ? (
             <div className="card flex gap-3 text-sm">
               <MailCheck className="shrink-0 text-accent-2" size={20} />
               <div>
@@ -132,7 +174,7 @@ export default function AuthPage() {
             </div>
           ) : (
             <>
-              {mode !== 'forgot' && googleEnabled && (
+              {mode !== 'forgot' && mode !== 'code' && mode !== 'verify' && googleEnabled && (
                 <>
                   <button onClick={google} className="btn btn-ghost w-full">
                     <GoogleIcon /> {t('auth.google')}
@@ -154,7 +196,7 @@ export default function AuthPage() {
                     <UsernameField value={username} onChange={setUsername} onState={setUsernameState} />
                   </>
                 )}
-                {mode === 'code' ? (
+                {mode === 'code' || mode === 'verify' ? (
                   <div>
                     <label className="label">{t('auth.code')}</label>
                     <input className="input text-center text-xl tracking-[0.5em] tabular-nums" inputMode="numeric" autoComplete="one-time-code" autoFocus
@@ -167,7 +209,7 @@ export default function AuthPage() {
                     <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </div>
                 )}
-                {mode !== 'forgot' && mode !== 'code' && (
+                {mode !== 'forgot' && mode !== 'code' && mode !== 'verify' && (
                   <PasswordField
                     label={t('auth.password')}
                     value={password}
@@ -183,15 +225,23 @@ export default function AuthPage() {
                 )}
 
                 {(error || cbError) && (
-                  <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{error ?? cbError}</p>
+                  <div className="anim-pop rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                    {error ?? cbError}
+                    {unconfirmed && <button type="button" className="mt-1 block font-medium text-accent hover:underline" onClick={confirmNow}>{t('auth.confirmNow')}</button>}
+                  </div>
                 )}
 
                 <button className="btn btn-primary" disabled={!canSubmit || busy}>
                   {busy && <Loader2 size={16} className="animate-spin" />}
-                  {mode === 'login' ? t('auth.login') : mode === 'signup' ? t('auth.signup') : mode === 'code' ? t('auth.verifyCode') : t('auth.sendReset')}
+                  {mode === 'login' ? t('auth.login') : mode === 'signup' ? t('auth.signup') : mode === 'code' || mode === 'verify' ? t('auth.verifyCode') : t('auth.sendReset')}
                 </button>
-                {mode === 'code' && (
-                  <button type="button" onClick={() => switchMode('forgot')} className="-mt-1 text-xs text-muted hover:text-text">{t('auth.resendCode')}</button>
+                {(mode === 'code' || mode === 'verify') && (
+                  <div className="-mt-1 flex items-center justify-between text-xs text-muted">
+                    <button type="button" onClick={resend} disabled={cooldown > 0} className="hover:text-text disabled:hover:text-muted" data-testid="resend">
+                      {cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.resendCode')}
+                    </button>
+                    <button type="button" onClick={() => switchMode(mode === 'verify' ? 'signup' : 'forgot')} className="hover:text-text">{t('auth.changeEmail')}</button>
+                  </div>
                 )}
               </form>
             </>

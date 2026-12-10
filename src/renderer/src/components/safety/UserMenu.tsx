@@ -24,7 +24,7 @@ export default function UserMenu({ userId, name, blocked, muted, onChange }: {
     <div className="relative">
       <button className="btn btn-ghost px-2.5" onClick={() => setOpen((o) => !o)} title={t('safety.more')}><MoreHorizontal size={16} /></button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-1.5 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setOpen(false)}>
+        <div className="anim-pop absolute right-0 top-full z-30 mt-1.5 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setOpen(false)}>
           {!blocked && (
             <button className={item} onClick={() => { setOpen(false); muteUser(userId, !muted).then(onChange) }}>
               {muted ? <Bell size={15} /> : <BellOff size={15} />}{muted ? t('safety.unmute') : t('safety.mute')}

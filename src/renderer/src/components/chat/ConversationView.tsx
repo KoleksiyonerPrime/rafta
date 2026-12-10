@@ -52,6 +52,8 @@ export default function ConversationView({ conversation: c }: { conversation: Co
   const [sending, setSending] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [spoiler, setSpoiler] = useState(false)
+  // Sohbet açıldıktan sonra gelen mesajlar animasyonla belirir
+  const openedAt = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
   const scroller = useRef<HTMLDivElement>(null)
@@ -112,6 +114,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
     setMessages(null); setReplyTo(null); setEditing(null); setText(''); setError(null); setSpoiler(false)
     setPending((cur) => { cur.forEach((p) => p.preview && URL.revokeObjectURL(p.preview)); return [] })
     stick.current = true
+    openedAt.current = Date.now()
     setActive(c.id)
     getMessages(c.id, undefined, PAGE).then((m) => { setMessages(m); setHasMore(m.length === PAGE) }).catch(() => setMessages([]))
     read()
@@ -400,7 +403,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
       {hub.banner}
 
       {/* Mesajlar */}
-      <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto px-5 py-4">
+      <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto px-5 py-4 md:pl-14">
         {loadingOlder && <div className="py-2 text-center"><Loader2 size={16} className="inline animate-spin text-muted" /></div>}
         {!hasMore && c.kind === 'room' && c.work && (
           <div className="mx-auto mb-6 max-w-md rounded-2xl border border-line bg-panel p-4 text-center text-sm text-muted">
@@ -431,6 +434,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
                 repliedSender={replied ? (replied.sender_id === me.id ? t('chat.you') : memberById.get(replied.sender_id ?? '')?.display_name ?? undefined) : undefined}
                 myId={me.id}
                 spoilerLocked={raLocked(m)}
+                fresh={new Date(m.created_at).getTime() > openedAt.current}
                 onReply={() => { setReplyTo(m); setEditing(null); input.current?.focus() }}
                 onEdit={() => startEdit(m)}
                 onUnsend={() => unsend(m)}

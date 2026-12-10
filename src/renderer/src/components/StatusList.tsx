@@ -71,7 +71,7 @@ export default function StatusList({ def, userId, editable, ownerName, mode = 'p
 
       {items === null ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-5">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[2/3] animate-pulse rounded-xl bg-panel" />)}
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton aspect-[2/3] rounded-xl" />)}
         </div>
       ) : items.length === 0 ? (
         <div className="card flex flex-col items-center gap-2 py-14 text-center">
@@ -102,7 +102,7 @@ function CoverGrid({ items, editable, ownerName }: { items: LibraryItem[]; edita
   const open = useOpen(editable, ownerName)
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-5 gap-y-6 max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-4">
-      {items.map((i) => <GridCard key={i.id} item={i} onClick={() => open(i)} />)}
+      {items.map((i, n) => <div key={i.id} className="anim-rise" style={{ ['--i' as string]: n }}><GridCard item={i} onClick={() => open(i)} /></div>)}
     </div>
   )
 }

@@ -71,7 +71,7 @@ function RepostShell({ post, defaultOpenComments, onChange, onDeleted }: {
           <div className="relative">
             <button onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text" title={t('feed.more')}><MoreHorizontal size={16} /></button>
             {menu && (
-              <div className="absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
+              <div className="anim-pop absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
                 <button onClick={() => { setMenu(false); setEditing(true) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2">
                   <Pencil size={14} />{t('feed.addRepostComment')}
                 </button>
@@ -220,7 +220,7 @@ function Card({ post: initial, defaultOpenComments, onDeleted, onChange, nested 
         <div className="relative">
           <button onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text"><MoreHorizontal size={16} /></button>
           {menu && (
-            <div className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
+            <div className="anim-pop absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
               {mine ? (
                 <>
                   {post.repost_of && (

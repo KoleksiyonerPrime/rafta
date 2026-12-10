@@ -208,7 +208,33 @@ main h2, .modal-title { font-weight: 600; }
 /* Sayfa geçişi */
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .page-in { animation: page-in .3s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .modal-in, .modal-in .modal-panel, .page-in { animation: none; } }
+/* Yandan açılan paneller (bildirimler) */
+@keyframes panel-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+.panel-in { animation: panel-in .26s cubic-bezier(.2,.8,.2,1) both; }
+/* Açılır menüler, ipuçları, tepki seçici */
+@keyframes pop { from { opacity: 0; transform: translateY(4px) scale(.96); } to { opacity: 1; transform: none; } }
+.anim-pop { animation: pop .18s cubic-bezier(.2,.8,.2,1) both; transform-origin: top; }
+/* Listeler: öğeler hafifçe yükselerek, sırayla gelsin (--i ile gecikme) */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.anim-rise { animation: rise .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(min(var(--i, 0), 10) * 35ms); }
+/* Yeni gelen sohbet mesajı */
+@keyframes msg-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+.msg-in { animation: msg-in .24s cubic-bezier(.2,.8,.2,1) both; }
+/* Kapaklar yüklenince yumuşakça belirsin */
+.img-fade { opacity: 0; transition: opacity .35s ease-out; }
+.img-fade.is-loaded { opacity: 1; }
+/* Kartlar ve kapaklar üzerine gelince hafif kalksın */
+.lift { transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease-out; }
+@media (hover: hover) { .lift:hover { transform: translateY(-2px); } }
+/* Yükleniyor iskeleti: nabız yerine kayan ışık */
+.skeleton { position: relative; overflow: hidden; background: color-mix(in srgb, var(--color-panel-2) 80%, transparent); }
+.skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-text) 6%, transparent), transparent); animation: shimmer 1.4s ease-in-out infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .modal-in, .modal-in .modal-panel, .page-in, .panel-in, .anim-pop, .anim-rise, .msg-in, .skeleton::after { animation: none; }
+  .img-fade { opacity: 1; transition: none; }
+  .lift, .lift:hover { transition: none; transform: none; }
+}
 
 /* ---------- Okuma metni (kitap düzeni) ---------- */
 .prose-book { font-family: var(--font-reading); font-variation-settings: "opsz" 14; hyphens: auto; }

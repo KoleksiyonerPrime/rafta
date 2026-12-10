@@ -169,7 +169,7 @@ export default function LibraryBrowser({ userId, ownerName, editable, layout: la
 
         {items === null ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-5">
-            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[2/3] animate-pulse rounded-xl bg-panel" />)}
+            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="skeleton aspect-[2/3] rounded-xl" />)}
           </div>
         ) : filtered.length === 0 ? (
           <div className="card flex flex-col items-center gap-2 py-14 text-center">
@@ -187,7 +187,7 @@ export default function LibraryBrowser({ userId, ownerName, editable, layout: la
           </div>
         ) : view === 'grid' ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-5 gap-y-6 max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-4">
-            {filtered.map((item) => <GridCard key={item.id} item={item} onClick={() => open(item)} />)}
+            {filtered.map((item, n) => <div key={item.id} className="anim-rise" style={{ ['--i' as string]: n }}><GridCard item={item} onClick={() => open(item)} /></div>)}
           </div>
         ) : (
           <ListTable items={filtered} onOpen={open} />
