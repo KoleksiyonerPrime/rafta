@@ -1320,6 +1320,47 @@ console.log('--- Sohbette fotoğraf ve dosya')
     && !(await as(sara.id, () => q(`select path from my_chat_files_due(10)`))).some((r) => r.path === p2))
 }
 
+console.log('--- Sohbet dosyaları B2 deposunda')
+{
+  const reg = (uid, path, size = 2000, mime = 'image/png') => as(uid, () => q(`select chat_upload_register($1, $2, $3)`, [path, size, mime]))
+  const b1 = `${conv}/${sara.id}/b2-foto.png`
+  await reg(sara.id, b1)
+  await expectFail('başkasının klasörüne B2 kaydı açılamaz', () => reg(sara.id, `${conv}/${ali.id}/x.png`))
+  await expectFail('üyesi olmadığın sohbete B2 kaydı açılamaz', () => reg(ali2.id, `${conv}/${ali2.id}/x.png`))
+  await expectFail('10 MB üstü B2 kaydı açılamaz', () => reg(sara.id, `${conv}/${sara.id}/dev.png`, 20 * 1024 * 1024))
+  await expectFail('çalıştırılabilir B2 kaydı açılamaz', () => reg(sara.id, `${conv}/${sara.id}/kur.exe`))
+  await expectFail('kayıt tablosuna doğrudan yazılamaz', () => as(sara.id, () => q(`insert into chat_uploads (path, uploader, size, mime) values ($1, $2, 1, 'x')`, [`${conv}/${sara.id}/d.png`, sara.id])))
+  check('başkasının yükleme kaydı görünmez', (await as(ali.id, () => q(`select 1 from chat_uploads where path=$1`, [b1]))).length === 0)
+
+  const send = (uid, a) => as(uid, () => q(`insert into messages (conversation_id, attachment) values ($1, $2) returning attachment`, [conv, a]))
+  await expectFail('B2 kaydı olmayan ek gönderilemez', () => send(sara.id, { path: `${conv}/${sara.id}/yok.png`, kind: 'image', store: 'b2' }))
+  const [m] = await send(sara.id, { path: b1, name: 'foto.png', kind: 'image', store: 'b2', size: 1 })
+  check('B2 eki sunucu bilgileriyle yazıldı', m.attachment.store === 'b2' && m.attachment.size === 2000 && m.attachment.mime === 'image/png' && m.attachment.kind === 'image')
+  await expectFail('B2 eki ikinci kez kullanılamaz', () => send(sara.id, { path: b1, kind: 'image', store: 'b2' }))
+
+  const b2 = `${conv}/${sara.id}/b2-rapor.pdf`
+  await reg(sara.id, b2, 3000, 'application/pdf')
+  const [d] = await send(sara.id, { path: b2, name: 'rapor.pdf', kind: 'file', store: 'b2' })
+  const orphan = `${conv}/${sara.id}/b2-sahipsiz.png`
+  await reg(sara.id, orphan)
+  await q(`update chat_uploads set created_at = now() - interval '2 days' where path = $1`, [orphan])
+  await db.exec(`alter table messages disable trigger messages_before_update`)
+  await q(`update messages set attachment = attachment || '{"expires_at":"2000-01-01T00:00:00Z"}' where attachment->>'path' = $1`, [b2])
+  await db.exec(`alter table messages enable trigger messages_before_update`)
+  const due = await as(sara.id, () => q(`select path, message_id, store from my_chat_files_due(50)`))
+  check('temizlik B2 dosyalarını deposuyla listeler', due.some((r) => r.path === b2 && r.store === 'b2' && r.message_id) && due.some((r) => r.path === orphan && r.store === 'b2' && !r.message_id))
+  check('kullanılan B2 yüklemesi sahipsiz sayılmaz', !due.some((r) => r.path === b1))
+  const id = due.find((r) => r.path === b2).message_id
+  await as(sara.id, () => q(`select chat_files_mark_purged($1)`, [[id]]))
+  check('B2 kaydı silinmeden "silindi" işareti konmaz', !('purged' in (await q(`select attachment from messages where id=$1`, [id]))[0].attachment))
+  await as(ali.id, () => q(`select chat_upload_forget($1)`, [[b2]]))
+  check('başkası B2 kaydını silemez', (await q(`select 1 from chat_uploads where path=$1`, [b2])).length === 1)
+  await as(sara.id, () => q(`select chat_upload_forget($1)`, [[b2, orphan]]))
+  await as(sara.id, () => q(`select chat_files_mark_purged($1)`, [[id]]))
+  check('B2 dosyası silinince mesaj işaretlenir', !!(await q(`select attachment from messages where id=$1`, [id]))[0].attachment.purged)
+  check('B2 eki süresi dolunca alıcıya kapanır', !(await as(ali.id, () => q(`select chat_file_access($1, false) a`, [b2])))[0].a)
+}
+
 console.log('--- Okuyacağım sırası')
 {
   const [qu] = await q(`insert into auth.users (email) values ('queue@x.com') returning id`)

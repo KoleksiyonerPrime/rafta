@@ -238,7 +238,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
             ra_stop: raStop
           })
         } catch (e) {
-          removeChatFile(att.path).catch(() => {})
+          removeChatFile(att).catch(() => {})
           throw e
         }
         caption = ''; reply = undefined; sentAny = true
@@ -320,7 +320,7 @@ export default function ConversationView({ conversation: c }: { conversation: Co
     if (!confirm(t('chat.unsendConfirm'))) return
     await unsendMessage(m.id)
     // Geri alınan mesajın dosyası da silinir (silinemezse günlük temizlik yakalar)
-    if (m.attachment && m.sender_id === me.id) removeChatFile(m.attachment.path).catch(() => {})
+    if (m.attachment && m.sender_id === me.id) removeChatFile(m.attachment).catch(() => {})
     setMessages((cur) => cur?.map((x) => (x.id === m.id ? { ...x, body: null, work_id: null, work: null, post_id: null, attachment: null, deleted_at: new Date().toISOString() } : x)) ?? null)
     refresh()
   }

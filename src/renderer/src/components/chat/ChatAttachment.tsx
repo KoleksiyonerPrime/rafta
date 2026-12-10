@@ -57,7 +57,7 @@ function ChatImage({ a }: { a: Attachment }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     let alive = true
-    signedUrl(a.path).then((u) => alive && setUrl(u))
+    signedUrl(a).then((u) => alive && setUrl(u))
     return () => { alive = false }
   }, [a.path])
 
