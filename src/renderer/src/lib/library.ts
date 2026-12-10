@@ -41,7 +41,7 @@ export async function getWork(id: string): Promise<Work> {
 export async function ensureWork(w: Work | ExternalWork, uiLang: string): Promise<Work> {
   if (!isExternal(w)) return w
   const full = await withDetails(w, uiLang).catch(() => w)
-  const { needsDetails: _skip, creatorIds: _ids, tvmazeId: _tv, ...payload } = full
+  const { needsDetails: _skip, creatorIds: _ids, tvmazeId: _tv, tmdbId: _tm, popularity: _pop, ...payload } = full
   const { data, error } = await supabase.rpc('upsert_external_work', { w: payload })
   if (error) throw error
   return getWork(data as string)

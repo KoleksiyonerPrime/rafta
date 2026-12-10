@@ -74,7 +74,7 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
         if (wantScreen) {
           searchScreen(query, i18n.language, ctrl.signal)
             .then((items) => update('screen', { items: filter === 'all' ? items : items.filter((w) => w.type === filter) }))
-            .catch(() => update('screen', { error: 'Wikidata / TVmaze' }))
+            .catch(() => update('screen', { error: 'TMDB / Wikidata / TVmaze' }))
         }
       }
     }, 350)

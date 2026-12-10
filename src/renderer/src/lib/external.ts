@@ -1,6 +1,7 @@
 import type { WorkType } from './types'
 import { toIso1 } from './languages'
 import { normalizeIsbn } from './isbn'
+import { supabase } from './supabase'
 
 /** Dış kaynaktan gelen, henüz katalogda olmayabilecek eser */
 export interface ExternalWork {
@@ -18,7 +19,7 @@ export interface ExternalWork {
   episode_count?: number
   /** Kitaplarda yayınevi (Google Books) */
   publisher?: string
-  source: 'wikidata' | 'tvmaze' | 'googlebooks' | 'openlibrary'
+  source: 'tmdb' | 'wikidata' | 'tvmaze' | 'googlebooks' | 'openlibrary'
   external_id: string
   /** Yönetmen/yaratıcı, bölüm sayısı ve diğer adlar eklenirken çekilir */
   needsDetails?: boolean
@@ -26,6 +27,10 @@ export interface ExternalWork {
   creatorIds?: string[]
   /** Sadece uygulama içinde: Wikidata dizisinin TVmaze karşılığı (kopyaları birleştirmek için) */
   tvmazeId?: string
+  /** Sadece uygulama içinde: Wikidata kaydının TMDB karşılığı ('movie:123' / 'tv:456') */
+  tmdbId?: string
+  /** Sadece uygulama içinde: TMDB popülerliği (sıralama için) */
+  popularity?: number
 }
 
 const GB_KEY = (import.meta.env.VITE_GOOGLE_BOOKS_API_KEY as string | undefined)?.trim()
@@ -166,7 +171,8 @@ function fromWikidata(e: WdEntity, uiLang: string, posters: Map<string, string>)
     external_id: e.id,
     needsDetails: true,
     creatorIds: claimIds(e, type === 'movie' ? 'P57' : type === 'book' ? 'P50' : 'P170').slice(0, 3),
-    tvmazeId: claimValues<string>(e, 'P8600')[0]
+    tvmazeId: claimValues<string>(e, 'P8600')[0],
+    tmdbId: type === 'movie' ? tmdbRef('movie', claimValues<string>(e, 'P4947')[0]) : type === 'series' ? tmdbRef('tv', claimValues<string>(e, 'P4983')[0]) : undefined
   }
 }
 
@@ -233,13 +239,33 @@ function matchRank(q: string): (w: ExternalWork) => number {
   }
 }
 
-/** Film ve dizi araması: Wikidata (film + dizi) ve TVmaze (dizi) birlikte */
+// ------------------------------------------------------------------ TMDB (sunucumuz üzerinden)
+const tmdbRef = (kind: 'movie' | 'tv', id?: string) => (id && /^\d+$/.test(id) ? `${kind}:${id}` : undefined)
+/** Anahtar yoksa ya da sunucu yanıt vermezse boş döner, diğer kaynaklar yeter */
+let tmdbOff = false
+async function searchTmdb(q: string, uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
+  if (tmdbOff) return []
+  const { data, error } = await supabase.functions.invoke('tmdb', { body: { action: 'search', q, lang: uiLang } })
+  if (signal?.aborted) return []
+  if (error) throw error
+  if (data?.configured === false) { tmdbOff = true; return [] }
+  return (data?.items ?? []) as ExternalWork[]
+}
+
+const sameName = (a: ExternalWork, b: ExternalWork) => {
+  const na = [a.title, a.original_title, ...a.alt_titles].filter((x): x is string => !!x).map(norm)
+  return [b.title, b.original_title].some((x) => !!x && na.includes(norm(x)))
+}
+const closeYear = (a?: number, b?: number) => !a || !b || Math.abs(a - b) <= 1
+
+/** Film ve dizi araması: Wikidata (film + dizi), TVmaze (dizi) ve TMDB (az bilinen yeni filmler dahil) birlikte */
 export async function searchScreen(q: string, uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
-  const [wd, tv] = await Promise.allSettled([
+  const [wd, tv, tm] = await Promise.allSettled([
     wikidataSearch(q, [...FILM_CLASSES, ...SERIES_CLASSES], 10, signal).then((ids) => wikidataWorks(ids, uiLang, signal)),
-    searchTvmaze(q, signal)
+    searchTvmaze(q, signal),
+    searchTmdb(q, uiLang, signal)
   ])
-  if (wd.status === 'rejected' && tv.status === 'rejected') throw wd.reason
+  if (wd.status === 'rejected' && tv.status === 'rejected' && tm.status === 'rejected') throw wd.reason
   const films = wd.status === 'fulfilled' ? wd.value.filter((w) => w.type !== 'book') : []
   const shows = tv.status === 'fulfilled' ? tv.value : []
   // Aynı dizi iki kaynakta da varsa TVmaze kaydı kalır (kapak ve bölüm bilgisi daha iyi), Wikidata adları ona eklenir
@@ -253,10 +279,27 @@ export async function searchScreen(q: string, uiLang: string, signal?: AbortSign
       out.push(w)
     }
   }
+  // TMDB: aynı eser başka kaynakta da varsa o kayıt kalır (kataloğa kopya düşmesin), afiş/özet ondan tamamlanır
+  const tmdb = tm.status === 'fulfilled' ? tm.value : []
+  const extra: ExternalWork[] = []
+  for (const t of tmdb) {
+    const twin = out.find((w) => w.tmdbId === t.external_id)
+      ?? out.find((w) => (w.type === t.type || (w.source === 'tvmaze' && t.type === 'series')) && closeYear(w.year, t.year) && sameName(w, t))
+    if (twin) {
+      twin.cover_url ??= t.cover_url
+      twin.description ??= t.description
+      twin.year ??= t.year
+      twin.original_language ??= t.original_language
+      twin.alt_titles = uniq([...twin.alt_titles, t.title, t.original_title]).filter((x) => x !== twin.title).slice(0, 15)
+    } else {
+      extra.push(t)
+    }
+  }
+  out.push(...extra)
   const rank = matchRank(q)
-  // Eşitlikte iki kaynak sırayla dönüşümlü: 1. Wikidata, 1. TVmaze, 2. Wikidata...
-  const pos = (w: ExternalWork) => (w.source === 'tvmaze' ? shows.indexOf(w) + 0.5 : films.indexOf(w))
-  return out.map((w) => ({ w, r: rank(w), i: pos(w) })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.w).slice(0, 14)
+  // Eşitlikte kaynaklar sırayla dönüşümlü: 1. Wikidata, 1. TVmaze, 1. TMDB, 2. Wikidata...
+  const pos = (w: ExternalWork) => (w.source === 'tvmaze' ? shows.indexOf(w) + 0.33 : w.source === 'tmdb' ? extra.indexOf(w) + 0.66 : films.indexOf(w))
+  return out.map((w) => ({ w, r: rank(w), i: pos(w) })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.w).slice(0, 20)
 }
 
 /** Letterboxd aktarımı için: ad + yıl ile film bul */
@@ -296,6 +339,20 @@ export async function withDetails(w: ExternalWork, uiLang: string): Promise<Exte
   if (w.source === 'wikidata') {
     const people = await wikidataEntities(w.creatorIds ?? [], 'labels')
     return { ...w, creators: uniq((w.creatorIds ?? []).map((id) => people[id] && label(people[id], uiLang))), needsDetails: false }
+  }
+  if (w.source === 'tmdb') {
+    const { data, error } = await supabase.functions.invoke('tmdb', { body: { action: 'details', id: w.external_id, lang: uiLang } })
+    if (error || !data?.details) return { ...w, needsDetails: false }
+    const d = data.details as { creators?: string[]; episode_count?: number; alt_titles?: string[]; description?: string; cover_url?: string }
+    return {
+      ...w,
+      creators: d.creators ?? [],
+      episode_count: d.episode_count ?? w.episode_count,
+      alt_titles: uniq([...w.alt_titles, ...(d.alt_titles ?? [])]).filter((t) => t !== w.title).slice(0, 15),
+      description: w.description ?? d.description,
+      cover_url: w.cover_url ?? d.cover_url,
+      needsDetails: false
+    }
   }
   if (w.source === 'tvmaze') {
     const url = new URL(`https://api.tvmaze.com/shows/${w.external_id}`)
