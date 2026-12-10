@@ -109,7 +109,8 @@
     "codeResent": "A new code is on its way.",
     "resendIn": "Resend ({{s}}s)",
     "changeEmail": "Change email",
-    "confirmNow": "Send a verification code"
+    "confirmNow": "Send a verification code",
+    "verifyHint": "The code is valid for 1 hour. If the email has a link instead of a code, just click it on this device."
   },
   "username": {
     "checking": "Checking…",

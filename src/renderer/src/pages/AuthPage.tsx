@@ -201,7 +201,7 @@ export default function AuthPage() {
                     <label className="label">{t('auth.code')}</label>
                     <input className="input text-center text-xl tracking-[0.5em] tabular-nums" inputMode="numeric" autoComplete="one-time-code" autoFocus
                       maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="••••••" />
-                    <p className="mt-1.5 text-xs text-muted">{t('auth.codeHint')}</p>
+                    <p className="mt-1.5 text-xs text-muted">{t(mode === 'verify' ? 'auth.verifyHint' : 'auth.codeHint')}</p>
                   </div>
                 ) : (
                   <div>

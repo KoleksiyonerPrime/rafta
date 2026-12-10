@@ -109,7 +109,8 @@
     "codeResent": "Yeni kod gönderildi.",
     "resendIn": "Yeniden gönder ({{s}} sn)",
     "changeEmail": "E-postayı değiştir",
-    "confirmNow": "Doğrulama kodu gönder"
+    "confirmNow": "Doğrulama kodu gönder",
+    "verifyHint": "Kod 1 saat geçerli. E-postada kod yerine bir bağlantı varsa ona bu cihazda tıklaman da yeterli."
   },
   "username": {
     "checking": "Kontrol ediliyor…",
