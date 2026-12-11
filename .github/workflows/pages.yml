@@ -1,0 +1,42 @@
+name: Web profili (GitHub Pages)
+
+# web/ klasörünü (paylaşılan profil ve paylaşım bağlantılarının açıldığı sayfa) yayınlar.
+# Bir kez: repo Settings → Pages → Source: "GitHub Actions" seçilmeli.
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pages.yml', '.env.production']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Supabase adresini ve herkese açık anahtarı yerleştir
+        run: |
+          url="$(grep -E '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2- | tr -d '[:space:]')"
+          key="$(grep -E '^VITE_SUPABASE_ANON_KEY=' .env.production | cut -d= -f2- | tr -d '[:space:]')"
+          [[ "$url" =~ ^https://[a-z0-9]+\.supabase\.co$ ]] || { echo "::error::VITE_SUPABASE_URL geçersiz"; exit 1; }
+          # Sadece herkese açık (publishable) anahtar; gizli anahtar asla web'e konmaz
+          [[ "$key" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]] || { echo "::error::Sadece sb_publishable_ anahtarı kullanılabilir"; exit 1; }
+          mkdir -p _site
+          sed -e "s|__SUPABASE_URL__|$url|" -e "s|__SUPABASE_KEY__|$key|" web/index.html > _site/index.html
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

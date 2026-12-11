@@ -285,7 +285,9 @@
     "error": "{{source}} is not responding right now.",
     "hint": "↑↓ select · Enter open · Esc close",
     "shortcut": "Search or add",
-    "minChars": "Type at least 2 characters."
+    "minChars": "Type at least 2 characters.",
+    "emptyTitle": "Search books, movies or series",
+    "emptyBody": "Type a title, author or ISBN. You can also scan a barcode or snap the cover."
   },
   "manual": {
     "title": "Add a work manually",
@@ -895,7 +897,13 @@
       "dark": "In dark mode",
       "light": "In light mode"
     },
-    "autoNow": "now"
+    "autoNow": "now",
+    "tabs": {
+      "appearance": "Appearance",
+      "privacy": "Privacy",
+      "content": "Content",
+      "devices": "Audio & connections"
+    }
   },
   "wallpapers": {
     "parchment": "Old Parchment",
@@ -2132,5 +2140,31 @@
     "withdrawConfirm": "Withdraw the invite? The read-along will be cancelled.",
     "declineConfirm": "Decline this invite?",
     "notJoined": "You haven’t joined this read-along."
+  },
+  "welcome": {
+    "skipAll": "Skip for now",
+    "hello": "Welcome, {{name}}!",
+    "kindsBody": "What will you track most on Rafta? You can pick more than one.",
+    "next": "Continue",
+    "back": "Back",
+    "firstTitle": "Add your first title",
+    "firstBody": "Search for something you're reading or watching right now, or an all-time favourite, and put it on your shelf.",
+    "added": "Added to your shelf!",
+    "later": "I'll add later",
+    "peopleTitle": "Find your people",
+    "peopleBody": "Follow people with similar taste; you'll see what they read and watch in your feed.",
+    "noPeople": "No suggestions yet. As your shelf grows, people with similar taste show up here and in your feed.",
+    "done": "Let's go"
+  },
+  "share": {
+    "share": "Share",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "failed": "Couldn't copy",
+    "privateNo": "Private accounts can't be shared on the web. Make your profile public first.",
+    "enableConfirm": "For the link to open, your profile and posts will be visible on the web (even without signing in). Turn it on? You can turn it off anytime in Settings > Privacy.",
+    "webVisible": "Show my profile on the web",
+    "webVisibleHint": "When on, your profile, reviews and posts can be opened in a browser with a link, even by people without Rafta. Hidden from search engines.",
+    "webPrivate": "Private accounts aren't visible on the web."
   }
 }

@@ -72,7 +72,7 @@ export default function DiscoverPage() {
             {[null, ...WORK_TYPES].map((k) => (
               <button key={k ?? 'all'} onClick={() => setKind(k)}
                 className={`rounded-lg px-3 py-1.5 transition ${kind === k ? 'bg-panel-2 text-text' : 'text-muted hover:text-text'}`}>
-                {k ? t(`typePlural.${k}`) : t('recommend.all')}
+                {k ? t(`type.${k}`) : t('recommend.all')}
               </button>
             ))}
           </div>

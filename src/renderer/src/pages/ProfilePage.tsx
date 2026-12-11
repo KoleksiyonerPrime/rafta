@@ -27,6 +27,8 @@ import { seasonalReviewYear } from '../lib/yearReview'
 import UserMenu from '../components/safety/UserMenu'
 import NowPlayingCard from '../components/music/NowPlayingCard'
 import { unblockUser } from '../lib/safety'
+import ShareLinkButton from '../components/ShareLinkButton'
+import { webProfileUrl } from '../lib/share'
 
 export default function ProfilePage() {
   const { t, i18n } = useTranslation()
@@ -100,7 +102,10 @@ export default function ProfilePage() {
         </div>
         <div className="flex gap-2 pb-2">
           {isMe ? (
-            <button className="btn btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} />{t('profile.edit')}</button>
+            <>
+              <ShareLinkButton url={webProfileUrl(profile.username)} />
+              <button className="btn btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} />{t('profile.edit')}</button>
+            </>
           ) : (
             <>
               {stats && !stats.i_blocked && !stats.blocked_me && (
@@ -323,7 +328,7 @@ function ProfileLibrary({ userId, ownerName, isMe }: { userId: string; ownerName
       {def ? (
         <StatusList key={def.key} def={def} userId={userId} editable={isMe} ownerName={ownerName} mode="profile" items={isMe ? undefined : items} />
       ) : (
-        <LibraryBrowser userId={userId} ownerName={ownerName} editable={isMe} layout="embedded" />
+        <LibraryBrowser userId={userId} ownerName={ownerName} editable={isMe} layout="embedded" statusChips={false} />
       )}
     </>
   )

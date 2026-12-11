@@ -22,7 +22,7 @@ interface Section {
   error?: string
 }
 
-export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = true, initialQuery = '', className = '', hideManual = false }: {
+export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = true, initialQuery = '', className = '', hideManual = false, initialFilter = 'all' }: {
   onPick: (w: Candidate) => void
   onManual: (title: string, type?: WorkType) => void
   myEntries: Map<string, LibraryEntry>
@@ -30,10 +30,11 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
   initialQuery?: string
   className?: string
   hideManual?: boolean
+  initialFilter?: Filter
 }) {
   const { t, i18n } = useTranslation()
   const [q, setQ] = useState(initialQuery)
-  const [filter, setFilter] = useState<Filter>('all')
+  const [filter, setFilter] = useState<Filter>(initialFilter)
   const [sections, setSections] = useState<Section[]>([])
   const [active, setActive] = useState(0)
   const [scanning, setScanning] = useState(false)
@@ -107,7 +108,7 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
   let idx = -1
 
   return (
-    <div className={`flex min-h-0 flex-col ${className}`}>
+    <div className={`flex min-h-0 flex-1 flex-col ${className}`}>
       <div className="flex items-center gap-3 border-b border-line px-4">
         {loading ? <Loader2 size={18} className="animate-spin text-muted" /> : <Search size={18} className="text-muted" />}
         <input
@@ -139,6 +140,15 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-2">
+        {q.trim().length === 0 && (
+          <div className="grid h-full min-h-32 place-items-center p-6 text-center" data-testid="search-empty">
+            <div className="max-w-sm">
+              <Search size={28} className="mx-auto mb-3 text-muted/50" />
+              <p className="text-sm font-medium">{t('search.emptyTitle')}</p>
+              <p className="mt-1 text-xs text-muted">{t('search.emptyBody')}</p>
+            </div>
+          </div>
+        )}
         {q.trim().length > 0 && q.trim().length < 2 && <p className="p-4 text-sm text-muted">{t('search.minChars')}</p>}
         {visible.map((s) => {
           if (!s.loading && !s.error && s.items.length === 0 && s.key !== 'catalog') return null

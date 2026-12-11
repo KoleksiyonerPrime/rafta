@@ -285,7 +285,9 @@
     "error": "{{source}} şu an cevap vermiyor.",
     "hint": "↑↓ seç · Enter aç · Esc kapat",
     "shortcut": "Ara veya ekle",
-    "minChars": "En az 2 karakter yaz."
+    "minChars": "En az 2 karakter yaz.",
+    "emptyTitle": "Kitap, film ya da dizi ara",
+    "emptyBody": "Adını, yazarını ya da ISBN'ini yaz. Barkodu okutabilir ya da kapağın fotoğrafını çekebilirsin."
   },
   "manual": {
     "title": "Elle eser ekle",
@@ -895,7 +897,13 @@
       "dark": "Koyu modda",
       "light": "Açık modda"
     },
-    "autoNow": "şu an"
+    "autoNow": "şu an",
+    "tabs": {
+      "appearance": "Görünüm",
+      "privacy": "Gizlilik",
+      "content": "İçerik",
+      "devices": "Ses ve bağlantılar"
+    }
   },
   "wallpapers": {
     "parchment": "Eski Parşömen",
@@ -2132,5 +2140,31 @@
     "withdrawConfirm": "Davet geri çekilsin mi? Birlikte okuma iptal olur.",
     "declineConfirm": "Daveti reddetmek istiyor musun?",
     "notJoined": "Bu birlikte okumaya katılmadın."
+  },
+  "welcome": {
+    "skipAll": "Şimdilik geç",
+    "hello": "Hoş geldin, {{name}}!",
+    "kindsBody": "Rafta'da en çok neyi takip edeceksin? Birden fazlasını seçebilirsin.",
+    "next": "Devam",
+    "back": "Geri",
+    "firstTitle": "İlk eserini ekle",
+    "firstBody": "Şu an okuduğun ya da izlediğin, ya da en sevdiğin bir şeyi ara ve rafına koy.",
+    "added": "Rafına eklendi!",
+    "later": "Sonra eklerim",
+    "peopleTitle": "Tanıdıklarını bul",
+    "peopleBody": "Zevkine yakın kişileri takip et; okuduklarını ve izlediklerini akışında görürsün.",
+    "noPeople": "Henüz öneri yok. Rafın doldukça zevkine yakın kişiler burada ve akışında görünür.",
+    "done": "Başlayalım"
+  },
+  "share": {
+    "share": "Paylaş",
+    "copyLink": "Bağlantıyı kopyala",
+    "copied": "Bağlantı kopyalandı",
+    "failed": "Kopyalanamadı",
+    "privateNo": "Gizli hesaplar web'de paylaşılamaz. Önce profilini herkese açık yap.",
+    "enableConfirm": "Bağlantının açılabilmesi için profilin ve paylaşımların web'de görünür olacak (giriş yapmadan da görülebilir). Açılsın mı? Ayarlar > Gizlilik'ten istediğin zaman kapatabilirsin.",
+    "webVisible": "Profilimi web'de göster",
+    "webVisibleHint": "Açıkken profilin, incelemelerin ve paylaşımların bir bağlantıyla tarayıcıda açılabilir; Rafta'sı olmayanlar da görebilir. Arama motorlarına kapalıdır.",
+    "webPrivate": "Gizli hesaplar web'de görünmez."
   }
 }

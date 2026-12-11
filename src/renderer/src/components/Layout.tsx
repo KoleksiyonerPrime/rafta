@@ -15,6 +15,7 @@ import { navItemClass } from './navItemClass'
 import { usePoints } from '../lib/points'
 import { ChatProvider, useChat } from './chat/ChatProvider'
 import { LibraryActionsProvider, useLibraryActions } from './LibraryActions'
+import Welcome from './Welcome'
 import { useDiscordPresence } from '../lib/discord'
 import { loadBlocks } from '../lib/safety'
 import { loanDueCheck } from '../lib/loans'
@@ -200,6 +201,7 @@ function Shell() {
   const overlays = (
     <>
       <PointsToast />
+      <Welcome />
       <AchievementCelebration />
       <MusicDock extra={call.call && call.session && call.listening ? (
         <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">

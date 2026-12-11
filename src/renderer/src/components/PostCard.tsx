@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Ban, BellOff, Check, Flag, Image as ImageIcon, MessageCircle, MoreHorizontal, Pencil, Repeat2, Send, SmilePlus, Trash2, Undo2 } from 'lucide-react'
+import { Ban, BellOff, Check, Flag, Image as ImageIcon, Link2, MessageCircle, MoreHorizontal, Pencil, Repeat2, Send, SmilePlus, Trash2, Undo2 } from 'lucide-react'
 import ReportModal from './safety/ReportModal'
 import { blockUser, muteUser } from '../lib/safety'
 import Avatar from './Avatar'
@@ -20,6 +20,7 @@ import { createPost, deletePost, react, REACTIONS, setRepostComment, vote, type 
 import { fullDate, timeAgo, timeLeft } from '../lib/time'
 import QuoteImageStudio from './QuoteImageStudio'
 import type { Work } from '../lib/types'
+import { useWebShare, webPostUrl } from '../lib/share'
 
 export default function PostCard({ post: initial, defaultOpenComments = false }: { post: FeedPost; defaultOpenComments?: boolean }) {
   const [post, setPost] = useState(initial)
@@ -150,6 +151,9 @@ function Card({ post: initial, defaultOpenComments, onDeleted, onChange, nested 
   useEffect(() => setPost(initial), [initial])
 
   const mine = post.author.id === profile?.id
+  const webShare = useWebShare()
+  const [note, setNote] = useState<string | null>(null)
+  const flash = (m: string) => { setNote(m); setTimeout(() => setNote(null), 2500) }
 
   async function setReaction(emoji: Reaction | null) {
     const prev = post
@@ -219,6 +223,7 @@ function Card({ post: initial, defaultOpenComments, onDeleted, onChange, nested 
         </div>
         <div className="relative">
           <button onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-text"><MoreHorizontal size={16} /></button>
+          {note && <span role="status" className="anim-pop absolute right-0 top-full z-30 mt-1 w-max max-w-64 rounded-xl border border-line bg-panel px-3 py-2 text-xs shadow-xl">{note}</span>}
           {menu && (
             <div className="anim-pop absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onMouseLeave={() => setMenu(false)}>
               {mine ? (
@@ -226,6 +231,12 @@ function Card({ post: initial, defaultOpenComments, onDeleted, onChange, nested 
                   {post.repost_of && (
                     <button onClick={() => { setMenu(false); setEditingComment(true) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2">
                       <Pencil size={14} />{t('feed.editRepostComment')}
+                    </button>
+                  )}
+                  {!post.repost_of && (
+                    <button onClick={async () => { const r = await webShare(webPostUrl(post.id)); setMenu(false); if (r === 'copied') flash(t('share.copied')); else if (r === 'private') flash(t('share.privateNo')); else if (r === 'failed') flash(t('share.failed')) }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2" data-testid="post-copy-link">
+                      <Link2 size={14} />{t('share.copyLink')}
                     </button>
                   )}
                   <button onClick={() => { if (confirm(t(post.repost_of ? 'feed.undoRepostConfirm' : 'feed.deleteConfirm'))) deletePost(post.id).then(onDeleted) }}

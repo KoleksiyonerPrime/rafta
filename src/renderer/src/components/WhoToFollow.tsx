@@ -7,12 +7,12 @@ import { follow } from '../lib/api'
 import { emitFeedChanged } from '../lib/events'
 import { suggestUsers, type Suggestion } from '../lib/feed'
 
-export default function WhoToFollow() {
+export default function WhoToFollow({ bare = false }: { bare?: boolean } = {}) {
   const { t } = useTranslation()
   const [items, setItems] = useState<Suggestion[] | null>(null)
   const [followed, setFollowed] = useState<Set<string>>(new Set())
 
-  useEffect(() => { suggestUsers(5).then(setItems).catch(() => setItems([])) }, [])
+  useEffect(() => { suggestUsers(bare ? 6 : 5).then(setItems).catch(() => setItems([])) }, [])
 
   async function doFollow(id: string) {
     setFollowed((s) => new Set(s).add(id))
@@ -29,12 +29,12 @@ export default function WhoToFollow() {
   }
 
   return (
-    <div className="card">
-      <h3 className="mb-3 font-semibold">{t('suggest.title')}</h3>
+    <div className={bare ? '' : 'card'}>
+      {!bare && <h3 className="mb-3 font-semibold">{t('suggest.title')}</h3>}
       {items === null ? (
         <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-panel-2" />)}</div>
       ) : items.length === 0 ? (
-        <p className="text-sm text-muted">{t('suggest.none')}</p>
+        <p className="text-sm text-muted">{t(bare ? 'welcome.noPeople' : 'suggest.none')}</p>
       ) : (
         <div className="flex flex-col gap-3.5">
           {items.map((s) => (

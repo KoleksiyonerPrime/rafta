@@ -15,6 +15,8 @@ export interface Profile {
   cover_url: string | null
   locale: 'tr' | 'en'
   is_private: boolean
+  /** Profil ve paylaşımlar web bağlantısıyla açılabilir (0041; eski kayıtlarda olmayabilir) */
+  web_visible?: boolean
   onboarded: boolean
   timezone: string | null
   ui_theme: import('./theme').ThemeId

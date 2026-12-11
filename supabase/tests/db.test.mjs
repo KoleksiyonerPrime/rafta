@@ -1658,6 +1658,28 @@ console.log('--- Otomatik tema')
   }))
 }
 
+console.log('--- Web profili ve paylaşım bağlantısı (girişsiz)')
+{
+  const W = (await q(`insert into auth.users (email, raw_user_meta_data) values ('web@x.com', '{"username":"webci"}') returning id`))[0].id
+  await q(`update profiles set onboarded = true, bio = 'Merhaba' where id = $1`, [W])
+  const [bk] = await as(W, () => q(`insert into works (type, title, created_by) values ('book', 'Web Kitabı', $1) returning id`, [W]))
+  await as(W, () => q(`insert into library_entries (work_id, status, rating, review) values ($1, 'completed', 9, 'Çok iyi')`, [bk.id]))
+  const pid = await as(W, async () => (await q(`select create_post(body => 'Web paylaşımı') as id`))[0].id)
+  const anon = async (sql, params) => { await db.exec(`select set_config('request.jwt.claim.sub', '', false); set role anon`); try { return await q(sql, params) } finally { await db.exec('reset role') } }
+  check('web görünürlüğü kapalıyken profil görünmez', (await anon(`select public_profile('webci') p`))[0].p === null)
+  check('web görünürlüğü kapalıyken paylaşım görünmez', (await anon(`select public_post($1) p`, [pid]))[0].p === null)
+  await as(W, () => q(`update profiles set web_visible = true where id = $1`, [W]))
+  const pr = (await anon(`select public_profile('WEBCI') p`))[0].p
+  check('açınca girişsiz profil görünür (büyük/küçük harf fark etmez)', pr?.username === 'webci' && pr.bio === 'Merhaba')
+  check('profilde inceleme ve paylaşım var', pr.reviews.length === 1 && pr.reviews[0].rating === 9 && pr.posts.length === 1 && pr.completed.book === 1)
+  check('web profilinde kimlik ve ayarlar yok', !('id' in pr) && !('email' in pr) && !('locale' in pr) && !JSON.stringify(pr).includes(W))
+  const po = (await anon(`select public_post($1) p`, [pid]))[0].p
+  check('paylaşım bağlantısı girişsiz açılır', po?.body === 'Web paylaşımı' && po.author.username === 'webci' && !('id' in po.author))
+  await as(W, () => q(`update profiles set is_private = true where id = $1`, [W]))
+  check('gizli hesap web\'de hiç görünmez', (await anon(`select public_profile('webci') p`))[0].p === null && (await anon(`select public_post($1) p`, [pid]))[0].p === null)
+  await expectFail('girişsiz kullanıcı tabloları okuyamaz', () => anon(`select username from profiles limit 1`))
+}
+
 console.log('--- Ölçek denetimleri')
 {
   const slow = await q(`select tablename, policyname from pg_policies where schemaname = 'public'
@@ -1675,7 +1697,8 @@ const noRead = await q(`select c.relname from pg_class c where c.relnamespace = 
 check(`giriş yapan kullanıcı her tabloyu okuyabilir (satırlar RLS ile süzülür)${noRead.length ? ': İZİN YOK ' + noRead.map(r => r.relname) : ''}`, noRead.length === 0)
 const anonFns = await q(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
                            and has_function_privilege('anon', p.oid, 'execute')`)
-check(`giriş yapmadan çağrılabilen tek fonksiyon kullanıcı adı kontrolü (${anonFns.map(r => r.proname)})`, anonFns.length === 1 && anonFns[0].proname === 'is_username_available')
+const anonOk = ['is_username_available', 'public_post', 'public_profile']
+check(`giriş yapmadan sadece kullanıcı adı kontrolü ve web profili çağrılabilir (${anonFns.map(r => r.proname)})`, anonFns.map(r => r.proname).sort().join() === anonOk.join())
 const anonTables = await q(`select table_name from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public' and privilege_type in ('INSERT','UPDATE','DELETE')`)
 const anonWritable = []
 for (const { table_name } of anonTables) {
