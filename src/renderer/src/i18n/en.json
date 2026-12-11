@@ -17,7 +17,10 @@
     "music": "Music",
     "menu": "Menu",
     "challenges": "Challenges",
-    "loans": "Loans"
+    "loans": "Loans",
+    "more": "More",
+    "myProfile": "My profile",
+    "language": "Language"
   },
   "status": {
     "book": {
@@ -446,7 +449,8 @@
     "readalong_nudge": "nudged you, everyone's waiting for you to finish the stop:",
     "readalong_live": "started a live reading session:",
     "readalong_due": "the current stop's due date is coming up:",
-    "readalong_finished": "finished the last stop, you completed reading together! 🎉"
+    "readalong_finished": "finished the last stop, you completed reading together! 🎉",
+    "readalong_declined": "declined your read-along invite:"
   },
   "suggest": {
     "title": "Who to follow",
@@ -2119,6 +2123,14 @@
       "rateLimit": "You're going too fast, wait a bit.",
       "generic": "Something went wrong, try again."
     },
-    "dueToday": "due today"
+    "dueToday": "due today",
+    "decline": "Decline",
+    "invitedBy": "{{name}} invited you to read together",
+    "pending": "Invite sent · waiting for a reply",
+    "pendingText": "You start together once your invite is accepted. Stops won’t advance until then.",
+    "withdraw": "Withdraw invite",
+    "withdrawConfirm": "Withdraw the invite? The read-along will be cancelled.",
+    "declineConfirm": "Decline this invite?",
+    "notJoined": "You haven’t joined this read-along."
   }
 }

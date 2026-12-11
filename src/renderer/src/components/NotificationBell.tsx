@@ -25,7 +25,8 @@ function notificationPath(n: AppNotification): string {
 }
 
 /** compact: telefonda üst çubukta yalnızca simge; panel tam ekran açılır */
-export default function NotificationBell({ compact = false }: { compact?: boolean }) {
+/** compact: telefon (tam ekran panel); icon: masaüstü kenar çubuğu başlığında yalnızca zil */
+export default function NotificationBell({ compact = false, icon = false }: { compact?: boolean; icon?: boolean }) {
   const { t, i18n } = useTranslation()
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -94,7 +95,10 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
   return (
     <>
       <button onClick={() => setOpen((o) => !o)} aria-label={t('nav.notifications')}
-        className={compact ? 'grid h-9 w-9 place-items-center rounded-full text-muted active:bg-panel-2' : navItemClass(open)}>
+        title={icon ? t('nav.notifications') : undefined}
+        className={compact ? 'grid h-9 w-9 place-items-center rounded-full text-muted active:bg-panel-2'
+          : icon ? `grid h-9 w-9 place-items-center rounded-xl transition ${open ? 'bg-accent/12 text-accent' : 'text-muted hover:bg-panel-2/70 hover:text-text'}`
+          : navItemClass(open)}>
         <span className="relative">
           <Bell size={compact ? 19 : 17} strokeWidth={1.9} />
           {count > 0 && (
@@ -103,7 +107,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
             </span>
           )}
         </span>
-        {!compact && t('nav.notifications')}
+        {!compact && !icon && t('nav.notifications')}
       </button>
 
       {/* Üst çubuğun bulanık arka planı içinde kalmasın: panel doğrudan sayfaya çizilir */}

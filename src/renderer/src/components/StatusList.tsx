@@ -102,7 +102,7 @@ function CoverGrid({ items, editable, ownerName }: { items: LibraryItem[]; edita
   const open = useOpen(editable, ownerName)
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-5 gap-y-6 max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-4">
-      {items.map((i, n) => <div key={i.id} className="anim-rise" style={{ ['--i' as string]: n }}><GridCard item={i} onClick={() => open(i)} /></div>)}
+      {items.map((i, n) => <div key={i.id} className="anim-rise min-w-0" style={{ ['--i' as string]: n }}><GridCard item={i} onClick={() => open(i)} /></div>)}
     </div>
   )
 }

@@ -1320,6 +1320,45 @@ console.log('--- Sohbette fotoğraf ve dosya')
     && !(await as(sara.id, () => q(`select path from my_chat_files_due(10)`))).some((r) => r.path === p2))
 }
 
+console.log('--- Birlikte okuma daveti: kabul / reddet / geri çek')
+{
+  const mk = async (e) => (await q(`insert into auth.users (email) values ($1) returning id`, [e]))[0].id
+  const A = await mk('inv-a@x.com'), B = await mk('inv-b@x.com'), C = await mk('inv-c@x.com')
+  await q(`update profiles set onboarded = true where id = any($1)`, [[A, B, C]])
+  await q(`insert into follows (follower_id, following_id, status) values ($1,$2,'accepted'),($2,$1,'accepted'),($1,$3,'accepted'),($3,$1,'accepted')`, [A, B, C])
+  const [bk] = await as(A, () => q(`insert into works (type, title, page_count, created_by) values ('book', 'Davet Kitabı', 100, $1) returning id`, [A]))
+  const stops = JSON.stringify([{ label: 's. 1-50', end_at: 50 }, { label: 's. 51-100', end_at: 100 }])
+  const duo = (await as(A, () => q(`select create_group('İkimiz', array[$1::uuid]) c`, [B])))[0].c
+  const start = () => as(A, async () => (await q(`select create_readalong($1, null, $2, 'page', $3::jsonb) id`, [duo, bk.id, stops]))[0].id)
+  const st = async (ra) => (await q(`select status, current_stop from readalongs where id=$1`, [ra]))[0]
+
+  let ra = await start()
+  check('davet kabul edilmeden başlatan tek başına ilerleyemez', (await as(A, () => q(`select readalong_mark($1, 1) r`, [ra])))[0].r.advanced === false && (await st(ra)).current_stop === 1)
+  await expectFail('başlatan kendi davetini reddedemez', () => as(A, () => q(`select readalong_decline($1)`, [ra])))
+  await as(B, () => q(`select readalong_decline($1)`, [ra]))
+  check('tek davetli reddedince okuma iptal olur', (await st(ra)).status === 'cancelled')
+  check('başlatana reddedildi bildirimi gider', (await q(`select count(*)::int n from notifications where user_id=$1 and kind='readalong_declined' and readalong_id=$2`, [A, ra]))[0].n === 1)
+
+  ra = await start()
+  await as(A, () => q(`select readalong_mark($1, 1)`, [ra]))
+  await as(B, () => q(`select readalong_join($1)`, [ra]))
+  check('kabul eden bitirince durak açılır', (await as(B, () => q(`select readalong_mark($1, 1) r`, [ra])))[0].r.advanced === true && (await st(ra)).current_stop === 2)
+  await as(B, () => q(`select readalong_leave($1)`, [ra]))
+  check('katılan tek kişi ayrılınca okuma kapanır', (await st(ra)).status === 'cancelled')
+
+  ra = await start()
+  await as(A, () => q(`select readalong_cancel($1)`, [ra]))
+  check('başlatan daveti geri çekebilir', (await st(ra)).status === 'cancelled')
+
+  const trio = (await as(A, () => q(`select create_group('Üçümüz', array[$1::uuid, $2::uuid]) c`, [B, C])))[0].c
+  const r3 = (await as(A, () => q(`select create_readalong($1, null, $2, 'page', $3::jsonb) id`, [trio, bk.id, stops])))[0].id
+  await as(B, () => q(`select readalong_decline($1)`, [r3]))
+  check('grupta biri reddedince diğer davetli için sürer', (await st(r3)).status === 'active')
+  check('reddeden üye listesinde görünmez', !(await as(A, () => q(`select readalong_get($1) r`, [r3])))[0].r.members.some((m) => m.id === B))
+  await as(B, () => q(`select readalong_join($1)`, [r3]))
+  check('reddettikten sonra yine katılabilir', (await q(`select status from readalong_members where readalong_id=$1 and user_id=$2`, [r3, B]))[0].status === 'joined')
+}
+
 console.log('--- Sohbet dosyaları B2 deposunda')
 {
   const reg = (uid, path, size = 2000, mime = 'image/png') => as(uid, () => q(`select chat_upload_register($1, $2, $3)`, [path, size, mime]))

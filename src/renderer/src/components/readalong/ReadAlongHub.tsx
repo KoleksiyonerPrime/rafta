@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpenCheck, Check, ChevronRight, Loader2, Radio } from 'lucide-react'
+import { BookOpenCheck, Check, ChevronRight, Loader2, Radio, X } from 'lucide-react'
 import WorkCover from '../WorkCover'
 import ReadAlongPanel, { StopsBar, mmss, useNow } from './ReadAlongPanel'
 import CreateReadAlong from './CreateReadAlong'
 import { useReadAlong } from './useReadAlong'
 import { useAuth } from '../../lib/auth'
-import { joinLive, joinReadAlong, liveEndsAt, markStops, myMember, raErrorKey, waitingFor, type RaContext, type ReadAlong } from '../../lib/readalong'
+import { cancelReadAlong, declineReadAlong, joinLive, joinReadAlong, liveEndsAt, markStops, myMember, raErrorKey, raPending, waitingFor, type RaContext, type ReadAlong } from '../../lib/readalong'
 import type { Work } from '../../lib/types'
 
 /**
@@ -42,7 +42,10 @@ export function useReadAlongHub(ctx: RaContext, defaultWork?: Work | null) {
   const liveEnd = active ? liveEndsAt(active) : null
   const now = useNow(!!liveEnd)
   const liveOn = !!liveEnd && liveEnd > now
-  const myTurn = !!active && (me?.status === 'invited' || (joined && myDone < active.current_stop))
+  /** Davet henüz kabul edilmedi: duraklar ilerlemez */
+  const pending = !!active && raPending(active)
+  const creator = active?.members.find((m) => m.id === active.creator_id)
+  const myTurn = !!active && (me?.status === 'invited' || (joined && !pending && myDone < active.current_stop))
 
   async function quick(fn: () => Promise<unknown>) {
     setBusy(true); setError(null)
@@ -68,12 +71,23 @@ export function useReadAlongHub(ctx: RaContext, defaultWork?: Work | null) {
       <button onClick={() => setView('panel')} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <div className="w-7 shrink-0"><WorkCover work={active.work} small /></div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 truncate text-xs">
-            <span className="font-semibold text-accent">{t('readalong.stopShort', { n: active.current_stop, total: active.stops.length })}</span>
-            <span className="truncate"><bdi>{stop.label}</bdi></span>
-            <span className="shrink-0 text-muted">· {t('readalong.finishedCount', { done: finishedCount, total: joinedCount })}</span>
-          </div>
-          <div className="mt-1 max-w-xs"><StopsBar ra={active} mine={myDone} /></div>
+          {me?.status === 'invited' || pending ? (
+            <>
+              <div className="truncate text-xs font-semibold text-accent">
+                {me?.status === 'invited' ? t('readalong.invitedBy', { name: creator?.display_name || creator?.username || '' }) : t('readalong.pending')}
+              </div>
+              <div className="truncate text-xs text-muted"><bdi>{active.work.title}</bdi> · {t('readalong.stopShort', { n: 1, total: active.stops.length })}</div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-1.5 truncate text-xs">
+                <span className="font-semibold text-accent">{t('readalong.stopShort', { n: active.current_stop, total: active.stops.length })}</span>
+                <span className="truncate"><bdi>{stop.label}</bdi></span>
+                <span className="shrink-0 text-muted">· {t('readalong.finishedCount', { done: finishedCount, total: joinedCount })}</span>
+              </div>
+              <div className="mt-1 max-w-xs"><StopsBar ra={active} mine={myDone} /></div>
+            </>
+          )}
         </div>
         <ChevronRight size={15} className="shrink-0 text-muted" />
       </button>
@@ -86,9 +100,26 @@ export function useReadAlongHub(ctx: RaContext, defaultWork?: Work | null) {
       )}
       {liveOn && me?.live && <span className="flex shrink-0 items-center gap-1 text-xs text-red-200"><Radio size={13} />{mmss(liveEnd! - now)}</span>}
       {me?.status === 'invited' ? (
-        <button className="btn btn-primary shrink-0 px-3 py-1.5 text-xs" disabled={busy} onClick={() => quick(() => joinReadAlong(active.id))}>
-          {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}{t('readalong.join')}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button className="btn btn-ghost px-3 py-1.5 text-xs" disabled={busy} data-testid="ra-banner-decline"
+            onClick={() => { if (confirm(t('readalong.declineConfirm'))) quick(() => declineReadAlong(active.id)) }}>
+            <X size={13} />{t('readalong.decline')}
+          </button>
+          <button className="btn btn-primary px-3 py-1.5 text-xs" disabled={busy} data-testid="ra-banner-join" onClick={() => quick(() => joinReadAlong(active.id))}>
+            {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}{t('readalong.join')}
+          </button>
+        </div>
+      ) : !me ? (
+        <button className="btn btn-ghost shrink-0 px-3 py-1.5 text-xs" disabled={busy} onClick={() => quick(() => joinReadAlong(active.id))}>
+          <Check size={13} />{t('readalong.join')}
         </button>
+      ) : pending ? (
+        active.can_manage ? (
+          <button className="btn btn-ghost shrink-0 px-3 py-1.5 text-xs text-red-300" disabled={busy} data-testid="ra-banner-withdraw"
+            onClick={() => { if (confirm(t('readalong.withdrawConfirm'))) quick(() => cancelReadAlong(active.id)) }}>
+            <X size={13} />{t('readalong.withdraw')}
+          </button>
+        ) : null
       ) : joined && myDone === active.current_stop - 1 ? (
         <button className="btn btn-primary shrink-0 px-3 py-1.5 text-xs" disabled={busy} data-testid="ra-banner-done"
           onClick={() => quick(() => markStops(active.id, active.current_stop))}>

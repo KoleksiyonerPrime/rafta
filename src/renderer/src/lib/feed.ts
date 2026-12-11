@@ -152,7 +152,7 @@ export async function deleteComment(id: string): Promise<void> {
 // ------------------------------------------------------------------ Bildirimler
 export type NotificationKind = 'reaction' | 'comment' | 'reply' | 'mention' | 'repost' | 'follow' | 'follow_request' | 'follow_accepted' | 'achievement' | 'writing_like' | 'writing_comment' | 'new_chapter'
   | 'challenge_invite' | 'challenge_joined' | 'challenge_won' | 'loan_added' | 'loan_return_claimed' | 'loan_returned' | 'loan_due'
-  | 'readalong_started' | 'readalong_stop_open' | 'readalong_nudge' | 'readalong_live' | 'readalong_due' | 'readalong_finished'
+  | 'readalong_started' | 'readalong_stop_open' | 'readalong_nudge' | 'readalong_live' | 'readalong_due' | 'readalong_finished' | 'readalong_declined'
 
 export interface AppNotification {
   id: string

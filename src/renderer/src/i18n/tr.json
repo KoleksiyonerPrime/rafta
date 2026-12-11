@@ -17,7 +17,10 @@
     "music": "Müzik",
     "menu": "Menü",
     "challenges": "Yarışmalar",
-    "loans": "Ödünç"
+    "loans": "Ödünç",
+    "more": "Daha fazla",
+    "myProfile": "Profilim",
+    "language": "Dil"
   },
   "status": {
     "book": {
@@ -446,7 +449,8 @@
     "readalong_nudge": "seni dürttü, sıradaki durağa geçmek için seni bekliyorlar:",
     "readalong_live": "canlı okuma seansı başlattı:",
     "readalong_due": "birlikte okumada durağın bitiş tarihi yaklaşıyor:",
-    "readalong_finished": "son durağı bitirdi, birlikte okumayı tamamladınız! 🎉"
+    "readalong_finished": "son durağı bitirdi, birlikte okumayı tamamladınız! 🎉",
+    "readalong_declined": "birlikte okuma davetini reddetti:"
   },
   "suggest": {
     "title": "Kimi takip etmeli",
@@ -2119,6 +2123,14 @@
       "rateLimit": "Çok hızlı gidiyorsun, biraz bekle.",
       "generic": "Bir şeyler ters gitti, tekrar dene."
     },
-    "dueToday": "son gün bugün"
+    "dueToday": "son gün bugün",
+    "decline": "Reddet",
+    "invitedBy": "{{name}} seni birlikte okumaya davet etti",
+    "pending": "Davet gönderildi · yanıt bekleniyor",
+    "pendingText": "Davet ettiğin kişi kabul edince birlikte başlarsınız. O zamana kadar duraklar ilerlemez.",
+    "withdraw": "Daveti geri çek",
+    "withdrawConfirm": "Davet geri çekilsin mi? Birlikte okuma iptal olur.",
+    "declineConfirm": "Daveti reddetmek istiyor musun?",
+    "notJoined": "Bu birlikte okumaya katılmadın."
   }
 }

@@ -68,6 +68,10 @@ export const createReadAlong = (c: RaContext, workId: string, unit: RaUnit, stop
   rpc<string>('create_readalong', { p_conv: c.conversationId ?? null, p_club: c.clubId ?? null, p_work: workId, p_unit: unit, p_stops: stops })
 export const joinReadAlong = (id: string) => rpc<void>('readalong_join', { ra: id })
 export const leaveReadAlong = (id: string) => rpc<void>('readalong_leave', { ra: id })
+/** Daveti reddet: başlatana haber gider; davetli kimse kalmazsa okuma iptal olur */
+export const declineReadAlong = (id: string) => rpc<void>('readalong_decline', { ra: id })
+/** Başlatan dışında kimse katılmadı mı (davet yanıt bekliyor; duraklar ilerlemez) */
+export const raPending = (ra: ReadAlong) => ra.status === 'active' && ra.members.filter((m) => m.status === 'joined').length < 2
 export const markStops = (id: string, upto: number) => rpc<{ advanced: boolean }>('readalong_mark', { ra: id, p_upto: upto })
 export const forceAdvance = (id: string) => rpc<void>('readalong_force_advance', { ra: id })
 export const nudge = (id: string, target: string) => rpc<void>('readalong_nudge', { ra: id, target })

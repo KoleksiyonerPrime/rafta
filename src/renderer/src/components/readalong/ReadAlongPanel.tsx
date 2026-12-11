@@ -14,8 +14,8 @@ import { timeAgo } from '../../lib/time'
 import { useLibraryActions } from '../LibraryActions'
 import { useReadingOptional } from '../reading/ReadingProvider'
 import {
-  canForce, cancelReadAlong, deleteRaPost, endLive, finishEstimate, forceAdvance, joinLive, joinReadAlong, leaveReadAlong,
-  liveEndsAt, markStops, myMember, nudge, postToStop, raErrorKey, raPosts, startLive, waitingFor,
+  canForce, cancelReadAlong, declineReadAlong, deleteRaPost, endLive, finishEstimate, forceAdvance, joinLive, joinReadAlong, leaveReadAlong,
+  liveEndsAt, markStops, myMember, nudge, postToStop, raErrorKey, raPending, raPosts, startLive, waitingFor,
   type RaPost, type ReadAlong
 } from '../../lib/readalong'
 import type { Work } from '../../lib/types'
@@ -75,6 +75,8 @@ export default function ReadAlongPanel({ ra, reload, onClose, onEdit, onNew }: {
   const waiting = waitingFor(ra)
   const joinedMembers = ra.members.filter((m) => m.status === 'joined')
   const invited = ra.members.filter((m) => m.status === 'invited')
+  const pending = raPending(ra)
+  const creator = ra.members.find((m) => m.id === ra.creator_id)
   const liveEnd = liveEndsAt(ra)
   const now = useNow(!!liveEnd)
   const liveLeft = liveEnd ? liveEnd - now : 0
@@ -147,10 +149,35 @@ export default function ReadAlongPanel({ ra, reload, onClose, onEdit, onNew }: {
       {active && !joined && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
           <BookOpenCheck className="text-accent" />
-          <div className="min-w-0 flex-1 text-sm">{t('readalong.invitedText')}</div>
+          <div className="min-w-0 flex-1 text-sm">
+            {me?.status === 'invited' && <div className="font-semibold">{t('readalong.invitedBy', { name: creator?.display_name || creator?.username || '' })}</div>}
+            <div className="text-muted">{me?.status === 'invited' ? t('readalong.invitedText') : t('readalong.notJoined')}</div>
+          </div>
+          {me?.status === 'invited' && (
+            <button className="btn btn-ghost" disabled={!!busy} data-testid="ra-decline"
+              onClick={() => { if (confirm(t('readalong.declineConfirm'))) run('decline', () => declineReadAlong(ra.id)) }}>
+              {busy === 'decline' ? <Loader2 size={15} className="animate-spin" /> : <X size={15} />}{t('readalong.decline')}
+            </button>
+          )}
           <button className="btn btn-primary" disabled={!!busy} onClick={() => run('join', () => joinReadAlong(ra.id))} data-testid="ra-join">
             {busy === 'join' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}{t('readalong.join')}
           </button>
+        </div>
+      )}
+
+      {active && joined && pending && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel-2/60 p-4" data-testid="ra-pending">
+          <Loader2 size={18} className="shrink-0 animate-spin text-muted [animation-duration:2.5s]" />
+          <div className="min-w-0 flex-1 text-sm">
+            <div className="font-semibold">{t('readalong.pending')}</div>
+            <div className="text-muted">{t('readalong.pendingText')}</div>
+          </div>
+          {ra.can_manage && (
+            <button className="btn btn-ghost text-red-300" disabled={!!busy} data-testid="ra-withdraw"
+              onClick={() => { if (confirm(t('readalong.withdrawConfirm'))) run('cancel', () => cancelReadAlong(ra.id)) }}>
+              <X size={15} />{t('readalong.withdraw')}
+            </button>
+          )}
         </div>
       )}
 
@@ -376,7 +403,7 @@ export default function ReadAlongPanel({ ra, reload, onClose, onEdit, onNew }: {
       {/* Yönetim */}
       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
         {active && ra.can_manage && <button className="btn btn-ghost text-sm" onClick={onEdit}><Pencil size={14} />{t('readalong.editStops')}</button>}
-        {active && ra.can_manage && (
+        {active && ra.can_manage && !pending && (
           <button className="btn btn-ghost text-sm text-red-300" disabled={!!busy}
             onClick={() => { if (confirm(t('readalong.cancelConfirm'))) run('cancel', () => cancelReadAlong(ra.id)) }}><X size={14} />{t('readalong.cancel')}</button>
         )}
