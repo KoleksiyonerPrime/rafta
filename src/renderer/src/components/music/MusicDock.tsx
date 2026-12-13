@@ -210,7 +210,7 @@ export default function MusicDock({ extra }: { extra?: React.ReactNode }) {
     <>
       <div ref={boxRef} data-testid="music-dock" className="group/dock fixed z-40" style={{ ...posStyle, width }}
         onMouseEnter={() => { measureBar(); setHover(true) }} onMouseLeave={() => setHover(false)}>
-        <div className="modal-panel overflow-hidden rounded-[1.25rem] border border-line/70 bg-panel/95 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+        <div className="modal-panel overflow-hidden rounded-[1.25rem] border border-line/70 bg-panel/95" style={{ boxShadow: 'var(--shadow-lift)' }}>
           {/* Başlık: tutup taşı */}
           {!mini && <div className={`flex select-none items-center gap-2 px-3.5 pb-2 pt-2.5 ${busy === 'move' ? 'cursor-grabbing' : 'cursor-grab'}`}
             onPointerDown={startMove} onDoubleClick={resetPos} title={t('music.dragHint')}>
@@ -259,7 +259,7 @@ export default function MusicDock({ extra }: { extra?: React.ReactNode }) {
         {/* Büyükken kontroller videonun altına (yer yoksa üstüne) yapışık şerit olarak çıkar; video örtülmez */}
         {big && (
           <div className={`absolute left-1/2 w-[min(100%,560px)] -translate-x-1/2 transition duration-150 ${barAbove ? 'bottom-full pb-1.5' : 'top-full pt-1.5'} ${barShown ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-            <div className="modal-panel overflow-hidden rounded-[1.25rem] border border-line/70 bg-panel/95 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+            <div className="modal-panel overflow-hidden rounded-[1.25rem] border border-line/70 bg-panel/95" style={{ boxShadow: 'var(--shadow-lift)' }}>
               {barAbove && queue}
               {controls}
               {!barAbove && queue}

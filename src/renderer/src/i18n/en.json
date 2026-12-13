@@ -903,7 +903,9 @@
       "privacy": "Privacy",
       "content": "Content",
       "devices": "Audio & connections"
-    }
+    },
+    "wallpaperMotion": "Wallpaper motion",
+    "wallpaperMotionHint": "Animated wallpapers only move while Rafta is in the foreground. Turn off to keep them still and use less CPU."
   },
   "wallpapers": {
     "parchment": "Old Parchment",

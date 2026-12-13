@@ -16,6 +16,7 @@ import { usePoints } from '../lib/points'
 import { ChatProvider, useChat } from './chat/ChatProvider'
 import { LibraryActionsProvider, useLibraryActions } from './LibraryActions'
 import Welcome from './Welcome'
+import { startMotionWatch } from '../lib/motion'
 import { useDiscordPresence } from '../lib/discord'
 import { loadBlocks } from '../lib/safety'
 import { loanDueCheck } from '../lib/loans'
@@ -162,6 +163,8 @@ function Shell() {
   useDiscordPresence(profile?.id)
   // Engellediklerim (yerel süzgeç için)
   useEffect(() => { if (profile?.id) loadBlocks().catch(() => {}) }, [profile?.id])
+  // Arka planda / boştayken süs animasyonlarını durdur (işlemci tasarrufu)
+  useEffect(() => { startMotionWatch() }, [])
   // Geciken ödünçler için hatırlatma (sunucu her kayıt için bir kez bildirim üretir)
   useEffect(() => {
     if (!profile?.id) return

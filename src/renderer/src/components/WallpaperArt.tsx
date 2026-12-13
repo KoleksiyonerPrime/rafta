@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { useMotionContainer } from '../lib/motion'
 
 /* Puan dükkanındaki duvar kağıtları: hepsi SVG/CSS ile çizildi (dış görsel yok, telif sorunu yok). */
 
@@ -403,17 +404,15 @@ export const WALLPAPER_ART: Record<string, Art> = {
     )
   },
   nebula: {
-    style: {
-      backgroundColor: '#05030d',
-      backgroundImage: [
-        'radial-gradient(circle at 30% 35%, rgba(168,85,247,.55), transparent 40%)',
-        'radial-gradient(circle at 70% 65%, rgba(236,72,153,.45), transparent 42%)',
-        'radial-gradient(circle at 55% 45%, rgba(56,189,248,.35), transparent 38%)',
-        svg(600, 600, stars(140, 600, 600, 44, 1.2))
-      ].join(','),
-      backgroundSize: '160% 160%, 160% 160%, 160% 160%, 600px 600px'
-    },
-    layers: <div className="wp-twinkle absolute inset-0" style={{ backgroundImage: svg(900, 700, stars(40, 900, 700, 55, 2.2, '#e9d5ff')), backgroundSize: '900px 700px' }} />
+    // Bulutsu: renk bulutları ayrı katmanlarda yalnızca transform ile süzülür (her karede yeniden boyama yok)
+    style: { backgroundColor: '#05030d', backgroundImage: svg(600, 600, stars(140, 600, 600, 44, 1.2)), backgroundSize: '600px 600px' },
+    layers: (
+      <>
+        <div className="wp-drift absolute -inset-[30%]" style={{ backgroundImage: 'radial-gradient(circle at 38% 41%, rgba(168,85,247,.55), transparent 25%), radial-gradient(circle at 53% 47%, rgba(56,189,248,.35), transparent 24%)' }} />
+        <div className="wp-drift-rev absolute -inset-[30%]" style={{ backgroundImage: 'radial-gradient(circle at 62% 59%, rgba(236,72,153,.45), transparent 26%)' }} />
+        <div className="wp-twinkle absolute inset-0" style={{ backgroundImage: svg(900, 700, stars(40, 900, 700, 55, 2.2, '#e9d5ff')), backgroundSize: '900px 700px' }} />
+      </>
+    )
   },
   notebook: { style: { backgroundImage: notebookTile, backgroundSize: '600px 480px' } },
   terrazzo: { style: { backgroundImage: terrazzoTile, backgroundSize: '300px 300px' } },
@@ -458,10 +457,12 @@ export const WALLPAPER_ART: Record<string, Art> = {
 /** Duvar kağıdını kapsayıcısının tamamını kaplayacak şekilde çizer */
 export default function WallpaperArt({ id, className = '' }: { id: string; className?: string }) {
   const art = WALLPAPER_ART[id]
+  // Animasyonlar 30 kare/sn adımlarla ilerler, pencere arka plandayken durur
+  const ref = useMotionContainer<HTMLDivElement>(id)
   if (!art) return null
   return (
-    <div className={`absolute inset-0 overflow-hidden ${className}`}>
-      <div className={`absolute inset-0 ${id === 'nebula' ? 'wp-drift' : ''}`} style={art.style} />
+    <div ref={ref} className={`absolute inset-0 overflow-hidden ${className}`}>
+      <div className="absolute inset-0" style={art.style} />
       {art.layers}
     </div>
   )

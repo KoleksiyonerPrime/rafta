@@ -93,7 +93,7 @@ export default function ProseEditor({ value, onChange, onSave, poem = false, pla
   const tool = 'grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-panel-2 hover:text-text disabled:opacity-40'
   return (
     <div>
-      <div className="sticky top-0 z-10 -mx-2 mb-4 flex items-center gap-1 rounded-full border border-line/60 bg-panel/90 px-2 py-1 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-2 mb-4 flex items-center gap-1 rounded-full border border-line/60 bg-panel/90 px-2 py-1">
         <button type="button" className={tool} title={`${t('writing.editor.bold')} (Ctrl+B)`} disabled={preview} onClick={() => wrap('**')}><Bold size={15} /></button>
         <button type="button" className={tool} title={`${t('writing.editor.italic')} (Ctrl+I)`} disabled={preview} onClick={() => wrap('*')}><Italic size={15} /></button>
         <button type="button" className={tool} title={t('writing.editor.heading')} disabled={preview} onClick={() => insertLine('# ' + t('writing.editor.sample'))}><Heading size={15} /></button>

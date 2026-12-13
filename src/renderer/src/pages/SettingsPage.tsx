@@ -15,6 +15,7 @@ import AudioSettings from '../components/call/AudioSettings'
 import { getPresenceHidden, setPresenceHidden } from '../lib/chat'
 import ShareLinkButton from '../components/ShareLinkButton'
 import { webProfileUrl } from '../lib/share'
+import { setWallpaperMotion, useWallpaperMotion } from '../lib/motion'
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -124,6 +125,7 @@ export default function SettingsPage() {
           <h2 className="font-semibold">{t('settings.wallpapers')}</h2>
           <Link to="/shop" className="flex items-center gap-1.5 text-sm text-accent hover:underline"><Store size={14} />{t('settings.getMore')}</Link>
         </div>
+        <div className="mb-5 border-b border-line/60 pb-1"><WallpaperMotionRow /></div>
         {(['profile_wallpaper', 'app_wallpaper'] as const).map((slot) => (
           <div key={slot} className="mb-5 last:mb-0">
             <div className="mb-2 text-sm font-medium">{slot === 'profile_wallpaper' ? t('settings.profileWallpaper') : t('settings.appWallpaper')}
@@ -297,6 +299,16 @@ function WebProfileRow() {
       </Row>
       {on && <div className="-mt-1 flex justify-end pb-3"><ShareLinkButton url={webProfileUrl(profile.username)} label={t('share.copyLink')} className="btn btn-ghost !py-1.5 text-xs" /></div>}
     </div>
+  )
+}
+
+function WallpaperMotionRow() {
+  const { t } = useTranslation()
+  const on = useWallpaperMotion()
+  return (
+    <Row title={t('settings.wallpaperMotion')} hint={t('settings.wallpaperMotionHint')}>
+      <Toggle on={on} label={t('settings.wallpaperMotion')} onChange={() => setWallpaperMotion(!on)} testId="wallpaper-motion" />
+    </Row>
   )
 }
 

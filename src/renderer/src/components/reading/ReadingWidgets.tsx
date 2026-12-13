@@ -47,7 +47,7 @@ export function PhoneReadingPill() {
   const ms = useClock(r?.running?.started_at ?? null)
   if (!r?.running) return null
   return (
-    <button onClick={r.requestStop} className="fixed bottom-3 left-3 z-30 flex items-center gap-2 rounded-full border border-accent/40 bg-panel/95 py-1.5 pl-3 pr-1.5 text-sm shadow-lg backdrop-blur"
+    <button onClick={r.requestStop} className="fixed bottom-3 left-3 z-30 flex items-center gap-2 rounded-full border border-accent/40 bg-panel/95 py-1.5 pl-3 pr-1.5 text-sm shadow-lg"
       title={t('reading.stop')}>
       <Timer size={15} className="text-accent" />
       <span className="font-semibold tabular-nums">{clockText(ms)}</span>

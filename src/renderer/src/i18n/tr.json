@@ -903,7 +903,9 @@
       "privacy": "Gizlilik",
       "content": "İçerik",
       "devices": "Ses ve bağlantılar"
-    }
+    },
+    "wallpaperMotion": "Duvar kağıdı hareketleri",
+    "wallpaperMotionHint": "Hareketli duvar kağıtları yalnızca Rafta ön plandayken oynar. Kapatırsan durağan görünür ve işlemci daha az yorulur."
   },
   "wallpapers": {
     "parchment": "Eski Parşömen",

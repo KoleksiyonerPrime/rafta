@@ -57,7 +57,7 @@ export default function PhoneShell({ children, overlays, setLang }: { children: 
   return (
     <div className="phone-shell flex h-full flex-col" style={{ ['--tabbar-h' as string]: focus ? '0px' : 'calc(58px + var(--safe-bottom))' }}>
       {!focus && (
-        <header className="phone-topbar z-30 flex shrink-0 items-center gap-2 border-b border-line/60 bg-bg/90 px-3 pb-2 backdrop-blur" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+        <header className="phone-topbar z-30 flex shrink-0 items-center gap-2 border-b border-line/60 bg-bg/90 px-3 pb-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
           <button onClick={() => setMenu(true)} aria-label={t('nav.menu')} className="rounded-full">
             <Avatar profile={profile} size="sm" />
           </button>
@@ -74,7 +74,7 @@ export default function PhoneShell({ children, overlays, setLang }: { children: 
       </main>
 
       {!focus && (
-        <nav className="phone-tabbar fixed inset-x-0 bottom-0 z-30 flex border-t border-line/60 bg-bg/95 backdrop-blur" style={{ paddingBottom: 'var(--safe-bottom)' }}>
+        <nav className="phone-tabbar fixed inset-x-0 bottom-0 z-30 flex border-t border-line/60 bg-bg/95" style={{ paddingBottom: 'var(--safe-bottom)' }}>
           {tabs.map(({ to, key, icon: Icon }) => (
             <NavLink key={to} to={to} className={({ isActive }) => `relative flex h-[58px] flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}>
               <Icon size={21} strokeWidth={1.9} />

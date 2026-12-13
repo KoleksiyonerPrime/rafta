@@ -83,18 +83,23 @@ html, body, #root { height: 100%; }
 @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 .wp-twinkle { animation: twinkle 3.5s ease-in-out infinite; }
 .wp-twinkle-slow { animation: twinkle 5.5s ease-in-out infinite 1.2s; }
-@keyframes drift { 0% { background-position: 0% 0%, 100% 100%, 50% 50%, 0 0; } 50% { background-position: 30% 20%, 70% 80%, 40% 60%, 0 0; } 100% { background-position: 0% 0%, 100% 100%, 50% 50%, 0 0; } }
-.wp-drift { animation: drift 40s ease-in-out infinite; }
+/* Yalnızca transform/opacity: GPU'da kayar, sayfa her karede yeniden boyanmaz */
+@keyframes drift { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(8%, 6%, 0); } }
+.wp-drift { animation: drift 40s ease-in-out infinite; will-change: transform; }
+.wp-drift-rev { animation: drift 34s ease-in-out infinite reverse; will-change: transform; }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-14px) rotate(3deg); } }
 .wp-float { animation: float 9s ease-in-out infinite; }
-@keyframes fall { from { background-position: 0 0; } to { background-position: 0 var(--fy, 300px); } }
-.wp-fall { animation: fall 1s linear infinite; }
+@keyframes fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, var(--fy, 300px), 0); } }
+/* Katman bir karo boyu yukarıdan başlar ve bir karo aşağı kayar: dikişsiz döngü */
+.wp-fall { animation: fall 1s linear infinite; top: calc(-1 * var(--fy, 300px)); will-change: transform; }
 @keyframes hover { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(18px, -14px); } 66% { transform: translate(-12px, 10px); } }
 .wp-hover { animation: hover 14s ease-in-out infinite; }
 .wp-hover-slow { animation: hover 22s ease-in-out infinite reverse; }
 @keyframes sway { 0%, 100% { transform: translateX(-14px); } 50% { transform: translateX(14px); } }
 .wp-sway { animation: sway 7s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .wp-twinkle, .wp-twinkle-slow, .wp-drift, .wp-float, .wp-fall, .wp-hover, .wp-hover-slow, .wp-sway { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wp-twinkle, .wp-twinkle-slow, .wp-drift, .wp-drift-rev, .wp-float, .wp-fall, .wp-hover, .wp-hover-slow, .wp-sway { animation: none; } }
+/* Pencere arka plandayken ya da kullanıcı bir süredir dokunmuyorken süs animasyonları durur (lib/motion.ts) */
+.motion-idle .eq i, .motion-idle .achievement-shine::after, .motion-idle .animate-ping, .motion-idle .skeleton::after, .motion-idle .animate-pulse { animation-play-state: paused; }
 body {
   background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;

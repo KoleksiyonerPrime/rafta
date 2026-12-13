@@ -156,7 +156,7 @@ export default function MessageBubble({ m, mine, sender, showHeader, isGroup, re
           {/* Üzerine gelince araçlar: balonun solunda yavaşça belirir, hiçbir şeyi kaydırmaz */}
           {!deleted && (
             <div data-testid="msg-tools"
-              className={`absolute right-full top-1/2 z-10 mr-1.5 flex -translate-y-1/2 translate-x-1.5 items-center gap-0.5 whitespace-nowrap rounded-full border border-line/70 bg-panel/95 p-0.5 shadow-lg shadow-black/20 backdrop-blur transition duration-300 ease-out
+              className={`absolute right-full top-1/2 z-10 mr-1.5 flex -translate-y-1/2 translate-x-1.5 items-center gap-0.5 whitespace-nowrap rounded-full border border-line/70 bg-panel/95 p-0.5 shadow-lg shadow-black/20 transition duration-300 ease-out
                 ${!mine ? 'max-md:bottom-full max-md:left-0 max-md:right-auto max-md:top-auto max-md:mb-1 max-md:mr-0 max-md:translate-y-0' : ''}
                 ${picker ? 'pointer-events-auto translate-x-0 opacity-100' : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:translate-x-0 group-hover:opacity-100 group-hover:delay-75'}`}>
               {mine && <span className="px-1.5 text-[10px] tabular-nums text-muted">{time}</span>}

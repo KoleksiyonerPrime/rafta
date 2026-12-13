@@ -220,7 +220,7 @@ export function GridCard({ item, onClick }: { item: LibraryItem; onClick: () => 
         <span title={t(`status.${w.type}.${item.status}`)} className={`absolute left-2 top-2 h-2.5 w-2.5 rounded-full ring-2 ring-black/50 ${STATUS_DOT[item.status]}`} />
         {item.is_favorite && <Heart size={14} className="absolute right-2 top-2 text-rose-400 drop-shadow" fill="currentColor" />}
         {item.rating != null && (
-          <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-xs font-semibold tabular-nums backdrop-blur">{item.rating}</span>
+          <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-xs font-semibold tabular-nums">{item.rating}</span>
         )}
         {item.status === 'in_progress' && item.progress != null && (w.page_count || w.episode_count) && (
           <div className="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-black/60">

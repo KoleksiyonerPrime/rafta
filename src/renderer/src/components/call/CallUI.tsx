@@ -201,7 +201,7 @@ export function CallOverlay() {
   return (
     <>
       {ringing && ringConv && (
-        <div className="modal-panel fixed right-5 top-5 z-50 w-80 rounded-[1.25rem] border border-line/70 bg-panel/95 p-4 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+        <div className="modal-panel fixed right-5 top-5 z-50 w-80 rounded-[1.25rem] border border-line/70 bg-panel/95 p-4" style={{ boxShadow: 'var(--shadow-lift)' }}>
           <div className="flex items-center gap-3">
             <div className="relative">
               <Avatar profile={ringConv.kind === 'direct' ? memberOf(ringConv.id, ringing.started_by) : conversationDisplay(ringConv, profile.id).avatar} size="md" />
@@ -228,7 +228,7 @@ export function CallOverlay() {
 
       {/* Birlikte dinleme daveti */}
       {active && call.invite && (
-        <div className="modal-panel fixed right-5 top-5 z-50 w-80 rounded-[1.25rem] border border-line/70 bg-panel/95 p-4 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+        <div className="modal-panel fixed right-5 top-5 z-50 w-80 rounded-[1.25rem] border border-line/70 bg-panel/95 p-4" style={{ boxShadow: 'var(--shadow-lift)' }}>
           <div className="flex items-center gap-3">
             <div className="relative">
               <Avatar profile={memberOf(active.conversationId, call.invite)} size="md" />
@@ -252,7 +252,7 @@ export function CallOverlay() {
           className={`call-dock fixed z-40 flex gap-2 ${dock.pos.min ? 'w-[300px]' : 'w-[360px]'} ${dock.pos.anchor === 'top' ? 'flex-col-reverse' : 'flex-col'}`}>
           {/* Ses ayarları / DJ paneli */}
           {panel === 'audio' && !dock.pos.min && (
-            <div className="modal-panel overflow-y-auto rounded-[1.25rem] border border-line/70 bg-panel/95 p-4 backdrop-blur" style={{ maxHeight: dock.panelMax, boxShadow: 'var(--shadow-lift)' }}>
+            <div className="modal-panel overflow-y-auto rounded-[1.25rem] border border-line/70 bg-panel/95 p-4" style={{ maxHeight: dock.panelMax, boxShadow: 'var(--shadow-lift)' }}>
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-medium">{t('audio.title')}</span>
                 <button onClick={() => setPanel(null)} className="rounded-full p-1 text-muted hover:text-text"><X size={15} /></button>
@@ -263,7 +263,7 @@ export function CallOverlay() {
 
           {/* DJ'e gelen öneriler */}
           {session && amHost && call.suggestions.length > 0 && !dock.pos.min && (
-            <div className="modal-panel rounded-[1.25rem] border border-line/70 bg-panel/95 p-3 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+            <div className="modal-panel rounded-[1.25rem] border border-line/70 bg-panel/95 p-3" style={{ boxShadow: 'var(--shadow-lift)' }}>
               <div className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{t('call.lt.suggestions')}</div>
               {call.suggestions.map((sg) => {
                 const thumb = thumbOf(sg.track)
@@ -285,7 +285,7 @@ export function CallOverlay() {
 
           {dock.pos.min ? (
             <div ref={dock.cardRef} {...dock.handlers} title={t('call.dragHint')}
-              className={`modal-panel flex touch-none select-none items-center gap-2 rounded-full border border-line/70 bg-panel/95 py-1.5 pl-2 pr-1.5 backdrop-blur ${dock.dragging ? 'cursor-grabbing' : 'cursor-grab'}`} style={{ boxShadow: 'var(--shadow-lift)' }}>
+              className={`modal-panel flex touch-none select-none items-center gap-2 rounded-full border border-line/70 bg-panel/95 py-1.5 pl-2 pr-1.5 ${dock.dragging ? 'cursor-grabbing' : 'cursor-grab'}`} style={{ boxShadow: 'var(--shadow-lift)' }}>
               <GripVertical size={14} className="shrink-0 text-muted/60" />
               <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => !dock.wasDrag() && navigate(`/chat/${active.conversationId}`)}>
                 <span className="relative grid h-2.5 w-2.5 shrink-0 place-items-center"><span className="absolute h-full w-full animate-ping rounded-full bg-emerald-400/60" /><span className="h-2 w-2 rounded-full bg-emerald-400" /></span>
@@ -314,7 +314,7 @@ export function CallOverlay() {
                 className="grid h-8 w-10 shrink-0 place-items-center rounded-full bg-red-500/90 text-white transition hover:bg-red-500"><PhoneOff size={14} /></button>
             </div>
           ) : (
-          <div ref={dock.cardRef} className="modal-panel rounded-[1.25rem] border border-line/70 bg-panel/95 p-3.5 backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+          <div ref={dock.cardRef} className="modal-panel rounded-[1.25rem] border border-line/70 bg-panel/95 p-3.5" style={{ boxShadow: 'var(--shadow-lift)' }}>
             <div {...dock.handlers} title={t('call.dragHint')}
               className={`-mx-1 -mt-1 flex touch-none select-none items-center gap-1.5 rounded-lg px-1 py-1 ${dock.dragging ? 'cursor-grabbing' : 'cursor-grab'}`}>
               <GripVertical size={14} className="shrink-0 text-muted/60" />
@@ -433,13 +433,13 @@ export function CallOverlay() {
       )}
 
       {call.notice && (
-        <div className="modal-panel fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-line/70 bg-panel/95 px-4 py-2 text-sm backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+        <div className="modal-panel fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-line/70 bg-panel/95 px-4 py-2 text-sm" style={{ boxShadow: 'var(--shadow-lift)' }}>
           {t(call.notice.key, call.notice.params ?? {})}
         </div>
       )}
 
       {call.error && (
-        <div className="modal-panel fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-red-400/30 bg-panel/95 py-2 pl-4 pr-2 text-sm backdrop-blur" style={{ boxShadow: 'var(--shadow-lift)' }}>
+        <div className="modal-panel fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-red-400/30 bg-panel/95 py-2 pl-4 pr-2 text-sm" style={{ boxShadow: 'var(--shadow-lift)' }}>
           <span className="text-red-200">{t(call.error)}</span>
           <button onClick={call.clearError} className="rounded-full p-1 text-muted hover:text-text"><X size={14} /></button>
         </div>
