@@ -60,6 +60,9 @@ export interface ManualWorkInput {
   episode_count?: number
   publisher?: string
   description?: string
+  /** Oyunlarda: çıktığı platformlar ve hikayeli mi */
+  platforms?: string[]
+  has_story?: boolean | null
 }
 
 export async function createManualWork(input: ManualWorkInput, cover?: File): Promise<Work> {

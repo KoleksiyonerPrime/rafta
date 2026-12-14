@@ -88,7 +88,7 @@
   const en = !/^tr/i.test(navigator.language || 'tr')
   const T = en ? {
     get: 'Get Rafta', notFound: 'This page isn\'t available', notFoundBody: 'The profile may be private, or its owner hasn\'t shared it on the web.',
-    followers: 'followers', following: 'following', books: 'books read', movies: 'movies watched', series: 'series watched',
+    followers: 'followers', following: 'following', books: 'books read', movies: 'movies watched', series: 'series watched', games: 'games played',
     favorites: 'Favourites', reviews: 'Recent reviews', posts: 'Posts', spoiler: 'Contains spoilers — tap to show',
     likes: 'reactions', comments: 'comments', profile: 'View profile', join: 'Track what you read and watch, share it with friends.',
     home: 'Rafta lets you track books, movies and series and share them with friends.', foot: 'Shared from Rafta', page: 'p.',
@@ -96,7 +96,7 @@
     error: 'Couldn\'t load. Check your connection and try again.'
   } : {
     get: 'Rafta\'yı indir', notFound: 'Bu sayfa görüntülenemiyor', notFoundBody: 'Profil gizli olabilir ya da sahibi web\'de paylaşmayı açmamış olabilir.',
-    followers: 'takipçi', following: 'takip', books: 'kitap okudu', movies: 'film izledi', series: 'dizi izledi',
+    followers: 'takipçi', following: 'takip', books: 'kitap okudu', movies: 'film izledi', series: 'dizi izledi', games: 'oyun oynadı',
     favorites: 'Favoriler', reviews: 'Son incelemeler', posts: 'Paylaşımlar', spoiler: 'Sürpriz bozan içerik — görmek için dokun',
     likes: 'tepki', comments: 'yorum', profile: 'Profili gör', join: 'Okuduklarını ve izlediklerini takip et, arkadaşlarınla paylaş.',
     home: 'Rafta ile okuduğun kitapları, izlediğin film ve dizileri takip edip arkadaşlarınla paylaşabilirsin.', foot: 'Rafta\'dan paylaşıldı', page: 's.',
@@ -199,7 +199,8 @@
         h('span', null, h('b', null, p.following || 0), ' ', T.following),
         c.book ? h('span', null, h('b', null, c.book), ' ', T.books) : null,
         c.movie ? h('span', null, h('b', null, c.movie), ' ', T.movies) : null,
-        c.series ? h('span', null, h('b', null, c.series), ' ', T.series) : null))
+        c.series ? h('span', null, h('b', null, c.series), ' ', T.series) : null,
+        c.game ? h('span', null, h('b', null, c.game), ' ', T.games) : null))
     const out = [card]
     if (p.favorites && p.favorites.length) {
       out.push(h('h2', null, T.favorites), h('div', { class: 'covers' }, p.favorites.map((w) => { const el = cover(w); el.append(h('div', { class: 't', title: w.title }, w.title)); return el })))

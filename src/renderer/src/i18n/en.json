@@ -40,17 +40,26 @@
       "completed": "Watched",
       "planned": "Want to watch",
       "dropped": "Dropped"
+    },
+    "game": {
+      "in_progress": "Playing",
+      "completed": "Finished",
+      "planned": "Want to play",
+      "dropped": "Dropped",
+      "played": "Played"
     }
   },
   "type": {
     "book": "Book",
     "movie": "Movie",
-    "series": "Series"
+    "series": "Series",
+    "game": "Game"
   },
   "typePlural": {
     "book": "books",
     "movie": "movies",
-    "series": "series"
+    "series": "series",
+    "game": "games"
   },
   "common": {
     "comingSoon": "This section arrives in step {{step}}.",
@@ -158,7 +167,8 @@
     "accept": "Accept",
     "decline": "Decline",
     "joined": "Joined {{date}}",
-    "library": "Library"
+    "library": "Library",
+    "gamesTab": "Games"
   },
   "editProfile": {
     "title": "Edit profile",
@@ -219,7 +229,7 @@
       "finished": "Date finished"
     },
     "empty": "Your library is empty.",
-    "emptyHint": "Search for a book, movie or series to get started.",
+    "emptyHint": "Search for a book, movie, series or game to get started.",
     "emptyFilter": "Nothing matches this filter.",
     "emptyOther": "Nothing added yet.",
     "shelves": "Shelves",
@@ -271,10 +281,16 @@
     "noReview": "No review.",
     "readOnlyTitle": "{{name}}'s entry",
     "addToMine": "Add to my library",
-    "timesCompleted": "Finished {{count}} times"
+    "timesCompleted": "Finished {{count}} times",
+    "hours": "Hours played",
+    "platform": "Which platform did you play on?",
+    "platformNone": "Choose",
+    "fullCompletion": "100% / Platinum",
+    "fullCompletionHint": "All achievements, trophies or side quests done",
+    "hoursCount": "{{count}} hours"
   },
   "search": {
-    "placeholder": "Search books, movies, series or type an ISBN…",
+    "placeholder": "Search books, movies, series, games or type an ISBN…",
     "catalog": "In the catalog",
     "books": "Books",
     "screen": "Movies & series",
@@ -286,8 +302,9 @@
     "hint": "↑↓ select · Enter open · Esc close",
     "shortcut": "Search or add",
     "minChars": "Type at least 2 characters.",
-    "emptyTitle": "Search books, movies or series",
-    "emptyBody": "Type a title, author or ISBN. You can also scan a barcode or snap the cover."
+    "emptyTitle": "Search books, movies, series or games",
+    "emptyBody": "Type a title, author or ISBN. You can also scan a barcode or snap the cover.",
+    "games": "Games"
   },
   "manual": {
     "title": "Add a work manually",
@@ -299,7 +316,8 @@
     "creators": {
       "book": "Author(s)",
       "movie": "Director",
-      "series": "Creator"
+      "series": "Creator",
+      "game": "Developer"
     },
     "creatorsHint": "Comma separated",
     "year": "Year",
@@ -314,7 +332,8 @@
     "pickCover": "Choose cover",
     "similar": "Similar works are already in the catalog. Is it one of these?",
     "create": "Create and continue",
-    "invalidIsbn": "Invalid ISBN"
+    "invalidIsbn": "Invalid ISBN",
+    "platformsHint": "Platforms the game was released on"
   },
   "import": {
     "title": "Import",
@@ -1021,6 +1040,10 @@
       "moviegoer": {
         "name": "Movie Lover",
         "desc": "Your best moments this year were on screen."
+      },
+      "gamer": {
+        "name": "Gamer",
+        "desc": "Your best moments this year were inside a game."
       }
     },
     "stat": {
@@ -1029,22 +1052,28 @@
       "series": "series",
       "pages": "pages",
       "reviews": "reviews",
-      "quotes": "quotes"
+      "quotes": "quotes",
+      "games": "games"
     },
     "saveImage": "Save image",
     "copyImage": "Copy",
     "lineCreator": "Favorite name: {{name}} ({{count}} works)",
     "lineMonth": "Busiest month: {{month}}",
-    "lineTop": "Favorite of the year: {{title}}"
+    "lineTop": "Favorite of the year: {{title}}",
+    "hours": "hours of gaming",
+    "hoursFun_one": "{{count}} game at 100%",
+    "hoursFun_other": "{{count}} games at 100%"
   },
   "discord": {
     "doing": {
       "book": "Reading {{title}}",
       "movie": "Watching {{title}}",
-      "series": "Watching {{title}}"
+      "series": "Watching {{title}}",
+      "game": "Playing {{title}}"
     },
     "page": "p. {{n}} / {{total}}",
-    "episode": "Episode {{n}} / {{total}}"
+    "episode": "Episode {{n}} / {{total}}",
+    "hour": "{{n}} hours"
   },
   "recommend": {
     "forYou": "For you",
@@ -1062,10 +1091,12 @@
     "doing": {
       "book": "reading",
       "movie": "watching",
-      "series": "watching"
+      "series": "watching",
+      "game": "playing"
     },
     "page": "p. {{n}}",
-    "episode": "ep. {{n}}"
+    "episode": "ep. {{n}}",
+    "hour": "{{n}} h"
   },
   "clubs": {
     "title": "Clubs",
@@ -1700,7 +1731,10 @@
       "watching": "Watching",
       "watched": "Watched",
       "to-watch": "Want to watch",
-      "dropped": "Dropped"
+      "dropped": "Dropped",
+      "playing": "Playing",
+      "played": "Finished / Played",
+      "to-play": "Want to play"
     },
     "other": {
       "reading": "Reading",
@@ -1709,7 +1743,10 @@
       "watching": "Watching",
       "watched": "Watched",
       "to-watch": "Wants to watch",
-      "dropped": "Dropped"
+      "dropped": "Dropped",
+      "playing": "Playing",
+      "played": "Finished / Played",
+      "to-play": "Wants to play"
     },
     "hint": {
       "reading": "Books you are reading now. Update your page here quickly.",
@@ -1718,7 +1755,10 @@
       "watching": "Movies and series you are watching now.",
       "watched": "Movies and series you watched, by year.",
       "to-watch": "Your watchlist. Drag to order it.",
-      "dropped": "Books, movies and series you dropped."
+      "dropped": "Books, movies, series and games you dropped.",
+      "playing": "Games you are playing now. Update your hours quickly here.",
+      "played": "Games you finished or played, by year.",
+      "to-play": "Your play list. Drag to reorder."
     },
     "empty": {
       "reading": "You are not reading a book right now.",
@@ -1727,7 +1767,10 @@
       "watching": "You are not watching anything right now.",
       "watched": "You have not watched anything yet.",
       "to-watch": "Your watchlist is empty.",
-      "dropped": "Nothing dropped."
+      "dropped": "Nothing dropped.",
+      "playing": "You are not playing any game right now.",
+      "played": "You have not finished a game yet.",
+      "to-play": "Your play list is empty."
     },
     "emptyOther": "Nothing here yet.",
     "undated": "No date",
@@ -1737,7 +1780,9 @@
       "watch_one": "{{count}} title",
       "watch_other": "{{count}} titles",
       "other_one": "{{count}} item",
-      "other_other": "{{count}} items"
+      "other_other": "{{count}} items",
+      "play_one": "{{count}} game",
+      "play_other": "{{count}} games"
     },
     "page_one": "Page {{count}}",
     "page_other": "Page {{count}}",
@@ -1751,13 +1796,17 @@
       "page_one": "+{{count}} page",
       "page_other": "+{{count}} pages",
       "episode_one": "+{{count}} episode",
-      "episode_other": "+{{count}} episodes"
+      "episode_other": "+{{count}} episodes",
+      "hour_one": "+{{count}} hour",
+      "hour_other": "+{{count}} hours"
     },
     "minus": {
       "page_one": "−{{count}} page",
       "page_other": "−{{count}} pages",
       "episode_one": "−{{count}} episode",
-      "episode_other": "−{{count}} episodes"
+      "episode_other": "−{{count}} episodes",
+      "hour_one": "−{{count}} hour",
+      "hour_other": "−{{count}} hours"
     },
     "finishBook": "Finished",
     "finishWatch": "Watched",
@@ -1766,7 +1815,13 @@
     "toTop": "Move to top",
     "dragHint": "Drag the handle to reorder",
     "dragAllHint": "Choose “All” to reorder",
-    "saveFailed": "Could not save, try again"
+    "saveFailed": "Could not save, try again",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "finishGame": "Finished",
+    "startGame": "Start playing",
+    "hour_one": "{{count}} hour",
+    "hour_other": "{{count}} hours"
   },
   "reading": {
     "start": "Timer",
@@ -1822,7 +1877,9 @@
       "minutes": "Time",
       "books": "Books",
       "watched": "Watched",
-      "episodes": "Episodes"
+      "episodes": "Episodes",
+      "hours": "Game hours",
+      "games": "Games"
     },
     "creators": "Most read/watched",
     "ratings": "Rating distribution",
@@ -1835,7 +1892,11 @@
     "longest": "Longest book",
     "pageCount": "{{n}} pages",
     "showTable": "Show as table",
-    "showChart": "Show as chart"
+    "showChart": "Show as chart",
+    "games": "Games finished",
+    "hours": "Hours played",
+    "gamesFullSub": "{{n}} at 100%",
+    "platforms": "Platforms"
   },
   "challenges": {
     "title": "Challenges",
@@ -1851,14 +1912,16 @@
       "books": "Books",
       "minutes": "Reading time",
       "watched": "Watched",
-      "episodes": "Episodes"
+      "episodes": "Episodes",
+      "hours": "Hours played"
     },
     "metricHint": {
       "pages": "Pages you progress in Currently reading during the challenge count.",
       "books": "Books you finish during the challenge count.",
       "minutes": "Only time tracked with the reading timer counts (manually added time doesn't).",
       "watched": "Movies and series you finish during the challenge count.",
-      "episodes": "Series episodes you watch during the challenge count."
+      "episodes": "Series episodes you watch during the challenge count.",
+      "hours": "Game hours you add in Playing during the challenge count (at most 24 per day)."
     },
     "unit": {
       "pages_one": "{{n}} page",
@@ -1868,7 +1931,9 @@
       "watched_one": "{{n}} title",
       "watched_other": "{{n}} titles",
       "episodes_one": "{{n}} episode",
-      "episodes_other": "{{n}} episodes"
+      "episodes_other": "{{n}} episodes",
+      "hours_one": "{{n}} hour",
+      "hours_other": "{{n}} hours"
     },
     "span": {
       "week": "1 week",
@@ -2168,5 +2233,15 @@
     "webVisible": "Show my profile on the web",
     "webVisibleHint": "When on, your profile, reviews and posts can be opened in a browser with a link, even by people without Rafta. Hidden from search engines.",
     "webPrivate": "Private accounts aren't visible on the web."
+  },
+  "games": {
+    "platforms": "Platforms",
+    "otherPlatform": "Other",
+    "allPlatforms": "All platforms",
+    "story": "Story",
+    "hasStory": "Story game",
+    "noStory": "No story (multiplayer, sports, racing…)",
+    "storyUnknown": "Not sure",
+    "full": "100%"
   }
 }

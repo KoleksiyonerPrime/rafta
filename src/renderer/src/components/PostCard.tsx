@@ -21,6 +21,7 @@ import { fullDate, timeAgo, timeLeft } from '../lib/time'
 import QuoteImageStudio from './QuoteImageStudio'
 import type { Work } from '../lib/types'
 import { useWebShare, webPostUrl } from '../lib/share'
+import { statusKey } from '../lib/games'
 
 export default function PostCard({ post: initial, defaultOpenComments = false }: { post: FeedPost; defaultOpenComments?: boolean }) {
   const [post, setPost] = useState(initial)
@@ -216,7 +217,7 @@ function Card({ post: initial, defaultOpenComments, onDeleted, onChange, nested 
           </div>
           {post.entry && post.work && (
             <div className="mt-1 flex items-center gap-2 text-xs">
-              <span className={`rounded-full border px-2 py-0.5 ${STATUS_PILL[post.entry.status]}`}>{t(`status.${post.work.type}.${post.entry.status}`)}</span>
+              <span className={`rounded-full border px-2 py-0.5 ${STATUS_PILL[post.entry.status]}`}>{t(statusKey(post.work, post.entry.status))}</span>
               {post.entry.rating != null && <span className="font-semibold tabular-nums">{t('feed.rated', { rating: post.entry.rating })}</span>}
             </div>
           )}
@@ -432,7 +433,7 @@ function WorkChip({ work }: { work: Work }) {
         <div className="bidi truncate text-xs text-muted">{[work.creators.slice(0, 2).join(', '), work.year].filter(Boolean).join(' · ')}</div>
         <div className="mt-1 text-[11px] text-muted">{t(`type.${work.type}`)}</div>
       </div>
-      {entry && <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${STATUS_PILL[entry.status]}`}>{t(`status.${work.type}.${entry.status}`)}</span>}
+      {entry && <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${STATUS_PILL[entry.status]}`}>{t(statusKey(work, entry.status))}</span>}
     </button>
   )
 }

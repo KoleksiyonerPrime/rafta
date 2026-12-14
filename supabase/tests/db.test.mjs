@@ -1680,6 +1680,43 @@ console.log('--- Web profili ve paylaşım bağlantısı (girişsiz)')
   await expectFail('girişsiz kullanıcı tabloları okuyamaz', () => anon(`select username from profiles limit 1`))
 }
 
+console.log('--- Oyunlar')
+{
+  const G = (await q(`insert into auth.users (email, raw_user_meta_data) values ('oyun@x.com', '{"username":"oyuncu"}') returning id`))[0].id
+  const [mg] = await as(G, () => q(`insert into works (type, title, platforms, has_story, created_by) values ('game', 'Elle Oyun', '{pc,ps5}', false, $1) returning id, platforms, has_story`, [G]))
+  check('elle oyun eklenir (platformlar + hikayesiz)', mg.platforms.join() === 'pc,ps5' && mg.has_story === false)
+  await expectFail('geçersiz platform kodu yazılamaz', () => as(G, () => q(`insert into works (type, title, platforms, created_by) values ('game', 'Kötü', '{"PS 5"}', $1)`, [G])))
+  const ext = { type: 'game', title: 'Dış Oyun', source: 'wikidata', external_id: 'Q999001', platforms: ['switch', 'kötü kod!', 'switch'], has_story: true }
+  const wid = (await as(G, () => q(`select upsert_external_work($1::jsonb) id`, [JSON.stringify(ext)])))[0].id
+  let w = (await q(`select platforms, has_story from works where id=$1`, [wid]))[0]
+  check('dış kaynaklı oyun: geçersiz platform atılır, tekrarlar birleşir', w.platforms.join() === 'switch' && w.has_story === true)
+  await as(G, () => q(`select upsert_external_work($1::jsonb)`, [JSON.stringify({ ...ext, platforms: ['pc'], has_story: false })]))
+  w = (await q(`select platforms, has_story from works where id=$1`, [wid]))[0]
+  check('tekrar eklenince platformlar birleşir, hikaye bilgisi korunur', w.platforms.sort().join() === 'pc,switch' && w.has_story === true)
+
+  await as(G, () => q(`insert into library_entries (work_id, status, progress, platform) values ($1, 'in_progress', 10, 'ps5')`, [mg.id]))
+  check('oynanan saat günlüğe yazıldı', await logSum(G, 'hour') === 10)
+  await as(G, () => q(`update library_entries set progress = 40 where work_id = $1`, [mg.id]))
+  check('bir günde en çok 24 saat sayılır', await logSum(G, 'hour') === 24)
+  await expectFail('geçersiz oynadığım platform yazılamaz', () => as(G, () => q(`update library_entries set platform = 'PS 5' where work_id = $1`, [mg.id])))
+  await as(G, () => q(`update library_entries set status = 'completed', full_completion = true where work_id = $1`, [mg.id]))
+  await as(G, () => q(`insert into library_entries (work_id, status, platform) values ($1, 'planned', 'switch')`, [wid]))
+  const st = (await as(G, () => q(`select reading_stats($1, null) r`, [G])))[0].r
+  check('istatistik: oyun, %100, toplam saat, platform', st.totals.games === 1 && st.totals.games_full === 1 && st.totals.hours === 40
+    && st.platforms.length === 1 && st.platforms[0].platform === 'ps5' && st.months.at(-1).hours === 24 && st.months.at(-1).games === 1 && st.months.at(-1).watched === 0)
+  const ps = (await as(G, () => q(`select profile_stats($1) r`, [G])))[0].r
+  check('profil yıllık sayısında oyun', ps.year_completed.game === 1 && ps.year_completed.movie === 0)
+  const yr = (await as(G, () => q(`select year_in_review($1) r`, [G])))[0].r
+  check('yıllık özette oyun, saat ve %100', yr.counts.game === 1 && yr.hours === 24 && yr.full_completions === 1)
+  const sc = (h) => q(`select challenge_score($1, $2, now() - interval '1 day', now() + interval '1 day') s`, [G, h]).then((r) => r[0].s)
+  check('yarışma: oynanan saat sayılır, oyun "izlenen" sayılmaz', await sc('hours') === 24 && await sc('watched') === 0)
+  const lb = (await as(G, () => q(`select monthly_leaderboard('hours') l`)))[0].l
+  check('aylık sıralamada oynanan saat', lb.length === 1 && lb[0].score === 24)
+  const cid = (await as(G, () => q(`select create_challenge('Kim çok oynar', 'hours', now(), now() + interval '8 days', '{}') id`)))[0].id
+  check('oynanan saat yarışması kurulur', !!cid)
+  await expectFail('bilinmeyen ölçütle yarışma kurulamaz', () => as(G, () => q(`select create_challenge('X', 'levels', now(), now() + interval '8 days', '{}')`)))
+}
+
 console.log('--- Ölçek denetimleri')
 {
   const slow = await q(`select tablename, policyname from pg_policies where schemaname = 'public'

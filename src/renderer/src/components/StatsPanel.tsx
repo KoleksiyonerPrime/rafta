@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Flame, Lock, Table2 } from 'lucide-react'
 import { languageName } from '../lib/languages'
+import { platformLabel } from '../lib/games'
 import { minutesText } from '../lib/reading'
 import { compact, getReadingStats, niceMax, type MonthStat, type ReadingStats } from '../lib/stats'
 
-type Metric = 'pages' | 'minutes' | 'books' | 'watched' | 'episodes'
+type Metric = 'pages' | 'minutes' | 'books' | 'watched' | 'episodes' | 'hours' | 'games'
 const METRICS: Metric[] = ['pages', 'minutes', 'books', 'watched', 'episodes']
+const GAME_METRICS: Metric[] = ['hours', 'games']
 
 /** Profildeki "İstatistikler" sekmesi: okuma günlüğü, oturumlar ve bitirilenlerden */
 export default function StatsPanel({ userId }: { userId: string }) {
@@ -38,7 +40,11 @@ export default function StatsPanel({ userId }: { userId: string }) {
   const fmt = (m: Metric, v: number) => (m === 'minutes' ? minutesText(v, lang) : num(v))
   const monthLabel = (m: string, style: 'short' | 'long') =>
     new Date(`${m}-01T12:00:00`).toLocaleDateString(lang, style === 'short' ? { month: 'short' } : { month: 'long', year: 'numeric' })
-  const empty = !T.books && !T.movies && !T.series && !T.pages && !T.episodes && !T.minutes
+  const games = T.games ?? 0, hours = T.hours ?? 0, platforms = data.platforms ?? []
+  // Oyun kutucukları ve ölçütleri yalnızca oyun kaydı olanlarda (diğerlerinde kalabalık yapmasın)
+  const hasGames = games > 0 || hours > 0 || platforms.length > 0
+  const empty = !T.books && !T.movies && !T.series && !T.pages && !T.episodes && !T.minutes && !hasGames
+  const metrics = hasGames ? [...METRICS, ...GAME_METRICS] : METRICS
 
   const tiles: { label: string; value: string; sub?: string }[] = [
     { label: t('stats.books'), value: num(T.books) },
@@ -48,6 +54,10 @@ export default function StatsPanel({ userId }: { userId: string }) {
     { label: t('stats.movies'), value: num(T.movies) },
     { label: t('stats.series'), value: num(T.series) },
     { label: t('stats.episodes'), value: num(T.episodes) },
+    ...(hasGames ? [
+      { label: t('stats.games'), value: num(games), sub: T.games_full ? t('stats.gamesFullSub', { n: num(T.games_full) }) : undefined },
+      { label: t('stats.hours'), value: num(hours) }
+    ] : []),
     { label: t('stats.avgRating'), value: T.avg_rating != null ? `${Number(T.avg_rating).toLocaleString(lang)} / 10` : '-' }
   ]
 
@@ -85,7 +95,7 @@ export default function StatsPanel({ userId }: { userId: string }) {
               <h3 className="font-semibold">{year ? t('stats.monthlyYear', { year }) : t('stats.monthlyLast')}</h3>
               <span className="flex-1" />
               <div className="flex flex-wrap gap-1 rounded-xl bg-panel-2/60 p-1">
-                {METRICS.map((m) => (
+                {metrics.map((m) => (
                   <button key={m} onClick={() => setMetric(m)}
                     className={`rounded-lg px-2.5 py-1 text-xs transition ${metric === m ? 'bg-panel text-text shadow-sm' : 'text-muted hover:text-text'}`}>
                     {t(`stats.metric.${m}`)}
@@ -95,7 +105,7 @@ export default function StatsPanel({ userId }: { userId: string }) {
             </div>
             <ColumnChart
               label={t(`stats.metric.${metric}`)}
-              rows={data.months.map((m: MonthStat) => ({ key: m.month, axis: monthLabel(m.month, 'short'), name: monthLabel(m.month, 'long'), value: m[metric] }))}
+              rows={data.months.map((m: MonthStat) => ({ key: m.month, axis: monthLabel(m.month, 'short'), name: monthLabel(m.month, 'long'), value: m[metric] ?? 0 }))}
               format={(v) => fmt(metric, v)}
               axisFormat={(v) => (metric === 'minutes' ? `${num(Math.round(v / 60))}${lang.startsWith('tr') ? ' sa' : ' h'}` : num(v))}
             />
@@ -106,6 +116,12 @@ export default function StatsPanel({ userId }: { userId: string }) {
               <section className="card">
                 <h3 className="mb-4 font-semibold">{t('stats.creators')}</h3>
                 <HBarList rows={data.creators.map((c) => ({ key: `${c.name}-${c.type}`, label: c.name, sub: t(`type.${c.type}`), value: c.count }))} format={num} />
+              </section>
+            )}
+            {platforms.length > 0 && (
+              <section className="card" data-testid="stats-platforms">
+                <h3 className="mb-4 font-semibold">{t('stats.platforms')}</h3>
+                <HBarList rows={platforms.map((p) => ({ key: p.platform, label: platformLabel(p.platform, t), value: p.count }))} format={num} />
               </section>
             )}
             {data.ratings.some((r) => r.count > 0) && (

@@ -73,7 +73,7 @@ export default function CreateReadAlong({ ctx, defaultWork, existing, onDone, on
 
   // Kütüphanemde okuduğum / okuyacağım eserler: hızlı seçim
   const suggestions = useMemo(() => [...myEntries.values()]
-    .filter((e) => e.work && (e.status === 'in_progress' || e.status === 'planned'))
+    .filter((e) => e.work && e.work.type !== 'game' && (e.status === 'in_progress' || e.status === 'planned'))
     .sort((a, b) => (a.status === b.status ? 0 : a.status === 'in_progress' ? -1 : 1))
     .slice(0, 6).map((e) => e.work!) as Work[], [myEntries])
 

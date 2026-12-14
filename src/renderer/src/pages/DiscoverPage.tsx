@@ -57,7 +57,7 @@ export default function DiscoverPage() {
                 <div className="bidi mt-1 truncate text-xs font-medium">{f.work.title}</div>
                 <div className="truncate text-[11px] text-muted">
                   {t(`recommend.doing.${f.work.type}`)}
-                  {f.progress ? ` · ${t(f.work.type === 'book' ? 'recommend.page' : 'recommend.episode', { n: f.progress })}` : ''}
+                  {f.progress ? ` · ${t(f.work.type === 'book' ? 'recommend.page' : f.work.type === 'game' ? 'recommend.hour' : 'recommend.episode', { n: f.progress })}` : ''}
                 </div>
               </div>
             ))}

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BookImage, Loader2, PenLine, ScanBarcode, Search } from 'lucide-react'
 import { searchWorks } from '../lib/api'
-import { lookupIsbn, searchBooks, searchScreen, type ExternalWork } from '../lib/external'
+import { lookupIsbn, searchBooks, searchGames, searchScreen, type ExternalWork } from '../lib/external'
 import { normalizeIsbn } from '../lib/isbn'
 import type { LibraryEntry, Work, WorkType } from '../lib/types'
 import WorkCover from './WorkCover'
 import { STATUS_PILL } from './status'
 import IsbnScanner from './IsbnScanner'
 import CoverScanner from './CoverScanner'
+import { platformLabel, statusKey } from '../lib/games'
 
 type Filter = 'all' | WorkType
 type Candidate = Work | ExternalWork
@@ -16,7 +17,7 @@ type Candidate = Work | ExternalWork
 const SOURCE_LABEL: Record<string, string> = { tmdb: 'TMDB', wikidata: 'Wikidata', tvmaze: 'TVmaze', googlebooks: 'Google Books', openlibrary: 'Open Library', manual: '' }
 
 interface Section {
-  key: 'isbn' | 'catalog' | 'books' | 'screen'
+  key: 'isbn' | 'catalog' | 'books' | 'screen' | 'games'
   items: Candidate[]
   loading: boolean
   error?: string
@@ -48,13 +49,15 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
     const isbn = normalizeIsbn(query)
     const wantBooks = filter === 'all' || filter === 'book'
     const wantScreen = (filter === 'all' || filter === 'movie' || filter === 'series') && !isbn
+    const wantGames = filter === 'all' || filter === 'game'
 
     const initial: Section[] = isbn
       ? [{ key: 'catalog', items: [], loading: true }, { key: 'isbn', items: [], loading: true }]
       : [
           { key: 'catalog', items: [], loading: true },
           ...(wantBooks ? [{ key: 'books' as const, items: [], loading: true }] : []),
-          ...(wantScreen ? [{ key: 'screen' as const, items: [], loading: true }] : [])
+          ...(wantScreen ? [{ key: 'screen' as const, items: [], loading: true }] : []),
+          ...(wantGames ? [{ key: 'games' as const, items: [], loading: true }] : [])
         ]
 
     const timer = setTimeout(() => {
@@ -76,6 +79,9 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
           searchScreen(query, i18n.language, ctrl.signal)
             .then((items) => update('screen', { items: filter === 'all' ? items : items.filter((w) => w.type === filter) }))
             .catch(() => update('screen', { error: 'TMDB / Wikidata / TVmaze' }))
+        }
+        if (wantGames) {
+          searchGames(query, i18n.language, ctrl.signal).then((items) => update('games', { items })).catch(() => update('games', { error: 'Wikidata' }))
         }
       }
     }, 350)
@@ -104,7 +110,7 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
     if (e.key === 'Enter' && flat[active]) { e.preventDefault(); onPick(flat[active]) }
   }
 
-  const filters: Filter[] = ['all', 'book', 'movie', 'series']
+  const filters: Filter[] = ['all', 'book', 'movie', 'series', 'game']
   let idx = -1
 
   return (
@@ -176,13 +182,14 @@ export default function SearchPanel({ onPick, onManual, myEntries, autoFocus = t
                     <div className="min-w-0 flex-1">
                       <div className="bidi truncate text-sm font-medium">{w.title}</div>
                       <div className="truncate text-xs text-muted">
-                        {[w.original_title && w.original_title !== w.title ? w.original_title : null, w.creators.slice(0, 2).join(', '), w.publisher, w.year]
+                        {[w.original_title && w.original_title !== w.title ? w.original_title : null, w.creators.slice(0, 2).join(', '), w.publisher, w.year,
+                          w.type === 'game' && w.platforms?.length ? w.platforms.slice(0, 4).map((p) => platformLabel(p, t)).join(' / ') + (w.platforms.length > 4 ? ' +' + (w.platforms.length - 4) : '') : null]
                           .filter(Boolean).join(' · ')}
                       </div>
                     </div>
                     {entry && (
                       <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${STATUS_PILL[entry.status]}`}>
-                        {t(`status.${w.type}.${entry.status}`)}
+                        {t(statusKey(w, entry.status))}
                       </span>
                     )}
                     <span className="shrink-0 rounded-md bg-panel-2 px-1.5 py-0.5 text-[10px] text-muted">{t(`type.${w.type}`)}</span>

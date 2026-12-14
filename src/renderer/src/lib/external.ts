@@ -2,6 +2,7 @@ import type { WorkType } from './types'
 import { toIso1 } from './languages'
 import { normalizeIsbn } from './isbn'
 import { supabase } from './supabase'
+import { WD_PLATFORM, guessHasStory, sortPlatforms } from './games'
 
 /** Dış kaynaktan gelen, henüz katalogda olmayabilecek eser */
 export interface ExternalWork {
@@ -19,6 +20,10 @@ export interface ExternalWork {
   episode_count?: number
   /** Kitaplarda yayınevi (Google Books) */
   publisher?: string
+  /** Oyunlarda çıktığı platformlar (Wikidata P400) */
+  platforms?: string[]
+  /** Oyunlarda hikaye tahmini (tür/oyun modu); bilinmiyorsa yok */
+  has_story?: boolean
   source: 'tmdb' | 'wikidata' | 'tvmaze' | 'googlebooks' | 'openlibrary'
   external_id: string
   /** Yönetmen/yaratıcı, bölüm sayısı ve diğer adlar eklenirken çekilir */
@@ -71,6 +76,9 @@ const FILM_CLASSES = [
 const SERIES_CLASSES = ['Q5398426', 'Q1259759', 'Q63952888', 'Q526877', 'Q581714', 'Q117467246']
 // Kitaplar: edebi eser, yazılı eser, roman, kitap, öykü, öykü kitabı
 const BOOK_CLASSES = ['Q7725634', 'Q47461344', 'Q8261', 'Q571', 'Q49084', 'Q1279564']
+// Oyunlar: video oyunu, video oyunu yeniden yapımı
+const GAME_CLASSES = ['Q7889', 'Q4393107']
+const GAME_SET = new Set(GAME_CLASSES)
 const FILM_SET = new Set(FILM_CLASSES)
 const SERIES_SET = new Set(SERIES_CLASSES)
 const BOOK_SET = new Set(BOOK_CLASSES)
@@ -142,11 +150,13 @@ function fromWikidata(e: WdEntity, uiLang: string, posters: Map<string, string>)
   const p31 = claimIds(e, 'P31')
   const type: WorkType | null = p31.some((c) => FILM_SET.has(c)) ? 'movie'
     : p31.some((c) => SERIES_SET.has(c)) ? 'series'
-    : p31.some((c) => BOOK_SET.has(c)) ? 'book' : null
+    : p31.some((c) => BOOK_SET.has(c)) ? 'book'
+    : p31.some((c) => GAME_SET.has(c)) ? 'game' : null
   const title = label(e, uiLang)
   if (!type || !title) return null
   // Yetişkin içerik aramada çıkmasın
   if ([...p31, ...claimIds(e, 'P136')].includes('Q185529')) return null
+  const isGame = type === 'game'
   // Dizilerin sezon kayıtları ("... (2. sezon)") ayrı eser değildir
   if (type === 'series' && /\b(sezon|season|staffel|saison)\b|فصل/i.test(title)) return null
   const original = claimValues<{ text: string }>(e, 'P1476')[0]?.text
@@ -163,14 +173,18 @@ function fromWikidata(e: WdEntity, uiLang: string, posters: Map<string, string>)
     title,
     original_title: original && original !== title ? original : undefined,
     alt_titles: uniq(names).filter((t) => t !== title).slice(0, 15),
-    original_language: WD_LANG[claimIds(e, type === 'book' ? 'P407' : 'P364')[0] ?? ''],
+    original_language: isGame ? undefined : WD_LANG[claimIds(e, type === 'book' ? 'P407' : 'P364')[0] ?? ''],
     creators: [],
     year: dates.length ? Math.min(...dates) : startYear,
     cover_url: posters.get(e.id) ?? (poster ? commonsFile(poster) : undefined),
     source: 'wikidata',
     external_id: e.id,
     needsDetails: true,
-    creatorIds: claimIds(e, type === 'movie' ? 'P57' : type === 'book' ? 'P50' : 'P170').slice(0, 3),
+    creatorIds: claimIds(e, type === 'movie' ? 'P57' : type === 'book' ? 'P50' : isGame ? 'P178' : 'P170').slice(0, 3),
+    ...(isGame ? {
+      platforms: sortPlatforms(claimIds(e, 'P400').map((q) => WD_PLATFORM[q]).filter((c): c is string => !!c)),
+      has_story: guessHasStory(claimIds(e, 'P136'), claimIds(e, 'P404'))
+    } : {}),
     tvmazeId: claimValues<string>(e, 'P8600')[0],
     tmdbId: type === 'movie' ? tmdbRef('movie', claimValues<string>(e, 'P4947')[0]) : type === 'series' ? tmdbRef('tv', claimValues<string>(e, 'P4983')[0]) : undefined
   }
@@ -331,6 +345,17 @@ export async function findSeries(name: string, year?: number, uiLang = 'tr'): Pr
   const n = norm(name)
   const named = list.filter((w) => [w.title, w.original_title, ...w.alt_titles].some((x) => x && norm(x) === n))
   return (named.length ? named : list).find((w) => !year || !w.year || Math.abs(w.year - year) <= 1) ?? null
+}
+
+/** Oyun araması: Wikidata (her dildeki adla) + Vikipedi kapakları. Anahtar gerekmez. */
+export async function searchGames(q: string, uiLang: string, signal?: AbortSignal): Promise<ExternalWork[]> {
+  const ids = await wikidataSearch(q, GAME_CLASSES, 14, signal)
+  const games = (await wikidataWorks(ids, uiLang, signal)).filter((w) => w.type === 'game')
+  // Geliştirici adları liste görünümünde de görünsün (eklerken yine tamamlanır)
+  const people = await wikidataEntities(uniq(games.flatMap((w) => w.creatorIds ?? [])), 'labels', signal).catch(() => ({} as Record<string, WdEntity>))
+  const named = games.map((w) => ({ ...w, creators: uniq((w.creatorIds ?? []).map((id) => people[id] && label(people[id], uiLang))) }))
+  const rank = matchRank(q)
+  return named.map((w, i) => ({ w, r: rank(w), i })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.w)
 }
 
 /** Eklenirken: yönetmen/yaratıcı, bölüm sayısı, dizinin diğer adları */

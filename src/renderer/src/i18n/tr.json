@@ -40,17 +40,26 @@
       "completed": "İzledim",
       "planned": "İzleyeceğim",
       "dropped": "Yarım bıraktım"
+    },
+    "game": {
+      "in_progress": "Oynuyorum",
+      "completed": "Bitirdim",
+      "planned": "Oynayacağım",
+      "dropped": "Yarım bıraktım",
+      "played": "Oynadım"
     }
   },
   "type": {
     "book": "Kitap",
     "movie": "Film",
-    "series": "Dizi"
+    "series": "Dizi",
+    "game": "Oyun"
   },
   "typePlural": {
     "book": "kitap",
     "movie": "film",
-    "series": "dizi"
+    "series": "dizi",
+    "game": "oyun"
   },
   "common": {
     "comingSoon": "Bu bölüm {{step}}. adımda gelecek.",
@@ -158,7 +167,8 @@
     "accept": "Onayla",
     "decline": "Reddet",
     "joined": "{{date}} tarihinde katıldı",
-    "library": "Kütüphane"
+    "library": "Kütüphane",
+    "gamesTab": "Oyunlar"
   },
   "editProfile": {
     "title": "Profili düzenle",
@@ -219,7 +229,7 @@
       "finished": "Bitirme tarihi"
     },
     "empty": "Kütüphanen henüz boş.",
-    "emptyHint": "Bir kitap, film veya dizi arayıp ekleyerek başla.",
+    "emptyHint": "Bir kitap, film, dizi veya oyun arayıp ekleyerek başla.",
     "emptyFilter": "Bu filtreye uyan eser yok.",
     "emptyOther": "Henüz bir şey eklememiş.",
     "shelves": "Raflar",
@@ -271,10 +281,16 @@
     "noReview": "İnceleme yok.",
     "readOnlyTitle": "{{name}} adlı kullanıcının kaydı",
     "addToMine": "Kendi kütüphaneme ekle",
-    "timesCompleted": "{{count}} kez bitirildi"
+    "timesCompleted": "{{count}} kez bitirildi",
+    "hours": "Oynanan saat",
+    "platform": "Hangi platformda oynadın?",
+    "platformNone": "Seç",
+    "fullCompletion": "%100 / Platin",
+    "fullCompletionHint": "Tüm başarımlar, kupalar ya da yan görevler bitti",
+    "hoursCount": "{{count}} saat"
   },
   "search": {
-    "placeholder": "Kitap, film, dizi ara veya ISBN yaz…",
+    "placeholder": "Kitap, film, dizi, oyun ara veya ISBN yaz…",
     "catalog": "Katalogda",
     "books": "Kitaplar",
     "screen": "Filmler ve diziler",
@@ -286,8 +302,9 @@
     "hint": "↑↓ seç · Enter aç · Esc kapat",
     "shortcut": "Ara veya ekle",
     "minChars": "En az 2 karakter yaz.",
-    "emptyTitle": "Kitap, film ya da dizi ara",
-    "emptyBody": "Adını, yazarını ya da ISBN'ini yaz. Barkodu okutabilir ya da kapağın fotoğrafını çekebilirsin."
+    "emptyTitle": "Kitap, film, dizi ya da oyun ara",
+    "emptyBody": "Adını, yazarını ya da ISBN'ini yaz. Barkodu okutabilir ya da kapağın fotoğrafını çekebilirsin.",
+    "games": "Oyunlar"
   },
   "manual": {
     "title": "Elle eser ekle",
@@ -299,7 +316,8 @@
     "creators": {
       "book": "Yazar(lar)",
       "movie": "Yönetmen",
-      "series": "Yaratıcı"
+      "series": "Yaratıcı",
+      "game": "Geliştirici"
     },
     "creatorsHint": "Virgülle ayır",
     "year": "Yıl",
@@ -314,7 +332,8 @@
     "pickCover": "Kapak seç",
     "similar": "Katalogda benzer eserler var. Bunlardan biri mi?",
     "create": "Oluştur ve devam et",
-    "invalidIsbn": "ISBN geçersiz"
+    "invalidIsbn": "ISBN geçersiz",
+    "platformsHint": "Oyunun çıktığı platformlar"
   },
   "import": {
     "title": "İçe aktar",
@@ -1021,6 +1040,10 @@
       "moviegoer": {
         "name": "Film Sever",
         "desc": "Yılın en güzel anları perdedeydi."
+      },
+      "gamer": {
+        "name": "Oyuncu",
+        "desc": "Yılın en güzel anları bir oyunun içindeydi."
       }
     },
     "stat": {
@@ -1029,22 +1052,28 @@
       "series": "dizi",
       "pages": "sayfa",
       "reviews": "inceleme",
-      "quotes": "alıntı"
+      "quotes": "alıntı",
+      "games": "oyun"
     },
     "saveImage": "Görseli kaydet",
     "copyImage": "Kopyala",
     "lineCreator": "En sevdiğin isim: {{name}} ({{count}} eser)",
     "lineMonth": "En yoğun ay: {{month}}",
-    "lineTop": "Yılın favorisi: {{title}}"
+    "lineTop": "Yılın favorisi: {{title}}",
+    "hours": "saat oyun oynadın",
+    "hoursFun_one": "{{count}} oyunu %100 bitirdin",
+    "hoursFun_other": "{{count}} oyunu %100 bitirdin"
   },
   "discord": {
     "doing": {
       "book": "Okuyor: {{title}}",
       "movie": "İzliyor: {{title}}",
-      "series": "İzliyor: {{title}}"
+      "series": "İzliyor: {{title}}",
+      "game": "Oynuyor: {{title}}"
     },
     "page": "s. {{n}} / {{total}}",
-    "episode": "Bölüm {{n}} / {{total}}"
+    "episode": "Bölüm {{n}} / {{total}}",
+    "hour": "{{n}} saat"
   },
   "recommend": {
     "forYou": "Sana özel",
@@ -1062,10 +1091,12 @@
     "doing": {
       "book": "okuyor",
       "movie": "izliyor",
-      "series": "izliyor"
+      "series": "izliyor",
+      "game": "oynuyor"
     },
     "page": "s. {{n}}",
-    "episode": "{{n}}. bölüm"
+    "episode": "{{n}}. bölüm",
+    "hour": "{{n}} saat"
   },
   "clubs": {
     "title": "Kulüpler",
@@ -1700,7 +1731,10 @@
       "watching": "İzliyorum",
       "watched": "İzledim",
       "to-watch": "İzleyeceğim",
-      "dropped": "Yarım bıraktım"
+      "dropped": "Yarım bıraktım",
+      "playing": "Oynuyorum",
+      "played": "Bitirdim / Oynadım",
+      "to-play": "Oynayacağım"
     },
     "other": {
       "reading": "Okuyor",
@@ -1709,7 +1743,10 @@
       "watching": "İzliyor",
       "watched": "İzledi",
       "to-watch": "İzleyecek",
-      "dropped": "Yarım bıraktı"
+      "dropped": "Yarım bıraktı",
+      "playing": "Oynuyor",
+      "played": "Bitirdi / Oynadı",
+      "to-play": "Oynayacak"
     },
     "hint": {
       "reading": "Şu an okuduğun kitaplar. Sayfanı buradan hızlıca güncelle.",
@@ -1718,7 +1755,10 @@
       "watching": "Şu an izlediğin film ve diziler.",
       "watched": "İzlediğin film ve diziler, yıllara göre.",
       "to-watch": "İzleme listen. Sürükleyerek sıraya koy.",
-      "dropped": "Yarıda bıraktığın kitaplar, filmler ve diziler."
+      "dropped": "Yarıda bıraktığın kitaplar, filmler, diziler ve oyunlar.",
+      "playing": "Şu an oynadığın oyunlar. Saatini buradan hızlıca güncelle.",
+      "played": "Bitirdiğin ve oynadığın oyunlar, yıllara göre.",
+      "to-play": "Oynama listen. Sürükleyerek sıraya koy."
     },
     "empty": {
       "reading": "Şu an okuduğun bir kitap yok.",
@@ -1727,7 +1767,10 @@
       "watching": "Şu an izlediğin bir şey yok.",
       "watched": "Henüz izlediğin bir şey yok.",
       "to-watch": "İzleme listen boş.",
-      "dropped": "Yarım bıraktığın bir şey yok."
+      "dropped": "Yarım bıraktığın bir şey yok.",
+      "playing": "Şu an oynadığın bir oyun yok.",
+      "played": "Henüz bitirdiğin bir oyun yok.",
+      "to-play": "Oynama listen boş."
     },
     "emptyOther": "Burada henüz bir şey yok.",
     "undated": "Tarihsiz",
@@ -1737,7 +1780,9 @@
       "watch_one": "{{count}} yapım",
       "watch_other": "{{count}} yapım",
       "other_one": "{{count}} eser",
-      "other_other": "{{count}} eser"
+      "other_other": "{{count}} eser",
+      "play_one": "{{count}} oyun",
+      "play_other": "{{count}} oyun"
     },
     "page_one": "Sayfa {{count}}",
     "page_other": "Sayfa {{count}}",
@@ -1751,13 +1796,17 @@
       "page_one": "+{{count}} sayfa",
       "page_other": "+{{count}} sayfa",
       "episode_one": "+{{count}} bölüm",
-      "episode_other": "+{{count}} bölüm"
+      "episode_other": "+{{count}} bölüm",
+      "hour_one": "+{{count}} saat",
+      "hour_other": "+{{count}} saat"
     },
     "minus": {
       "page_one": "−{{count}} sayfa",
       "page_other": "−{{count}} sayfa",
       "episode_one": "−{{count}} bölüm",
-      "episode_other": "−{{count}} bölüm"
+      "episode_other": "−{{count}} bölüm",
+      "hour_one": "−{{count}} saat",
+      "hour_other": "−{{count}} saat"
     },
     "finishBook": "Bitirdim",
     "finishWatch": "İzledim",
@@ -1766,7 +1815,13 @@
     "toTop": "En üste al",
     "dragHint": "Tutamaçtan sürükleyerek sırala",
     "dragAllHint": "Sıralamak için “Tümü”nü seç",
-    "saveFailed": "Kaydedilemedi, tekrar dene"
+    "saveFailed": "Kaydedilemedi, tekrar dene",
+    "hours_one": "{{count}} saat",
+    "hours_other": "{{count}} saat",
+    "finishGame": "Bitirdim",
+    "startGame": "Oynamaya başla",
+    "hour_one": "{{count}} saat",
+    "hour_other": "{{count}} saat"
   },
   "reading": {
     "start": "Sayaç",
@@ -1822,7 +1877,9 @@
       "minutes": "Süre",
       "books": "Kitap",
       "watched": "İzlenen",
-      "episodes": "Bölüm"
+      "episodes": "Bölüm",
+      "hours": "Oyun saati",
+      "games": "Oyun"
     },
     "creators": "En çok okunan/izlenen",
     "ratings": "Puan dağılımı",
@@ -1835,7 +1892,11 @@
     "longest": "En uzun kitap",
     "pageCount": "{{n}} sayfa",
     "showTable": "Tablo olarak göster",
-    "showChart": "Grafik olarak göster"
+    "showChart": "Grafik olarak göster",
+    "games": "Bitirilen oyun",
+    "hours": "Oynanan saat",
+    "gamesFullSub": "{{n}} tanesi %100",
+    "platforms": "Platformlar"
   },
   "challenges": {
     "title": "Yarışmalar",
@@ -1851,14 +1912,16 @@
       "books": "Kitap",
       "minutes": "Okuma süresi",
       "watched": "İzlenen",
-      "episodes": "Bölüm"
+      "episodes": "Bölüm",
+      "hours": "Oynanan saat"
     },
     "metricHint": {
       "pages": "Yarışma süresince Okuyorum listesinde ilerlediğin sayfalar sayılır.",
       "books": "Yarışma süresince bitirdiğin kitaplar sayılır.",
       "minutes": "Yalnızca okuma sayacıyla tutulan süre sayılır (elle eklenen süre sayılmaz).",
       "watched": "Yarışma süresince bitirdiğin film ve diziler sayılır.",
-      "episodes": "Yarışma süresince izlediğin dizi bölümleri sayılır."
+      "episodes": "Yarışma süresince izlediğin dizi bölümleri sayılır.",
+      "hours": "Yarışma süresince Oynuyorum listesinde artırdığın oyun saatleri sayılır (günde en çok 24 saat)."
     },
     "unit": {
       "pages_one": "{{n}} sayfa",
@@ -1868,7 +1931,9 @@
       "watched_one": "{{n}} eser",
       "watched_other": "{{n}} eser",
       "episodes_one": "{{n}} bölüm",
-      "episodes_other": "{{n}} bölüm"
+      "episodes_other": "{{n}} bölüm",
+      "hours_one": "{{n}} saat",
+      "hours_other": "{{n}} saat"
     },
     "span": {
       "week": "1 hafta",
@@ -2168,5 +2233,15 @@
     "webVisible": "Profilimi web'de göster",
     "webVisibleHint": "Açıkken profilin, incelemelerin ve paylaşımların bir bağlantıyla tarayıcıda açılabilir; Rafta'sı olmayanlar da görebilir. Arama motorlarına kapalıdır.",
     "webPrivate": "Gizli hesaplar web'de görünmez."
+  },
+  "games": {
+    "platforms": "Platformlar",
+    "otherPlatform": "Diğer",
+    "allPlatforms": "Tüm platformlar",
+    "story": "Hikaye",
+    "hasStory": "Hikayeli",
+    "noStory": "Hikayesiz (çok oyunculu, spor, yarış…)",
+    "storyUnknown": "Bilmiyorum",
+    "full": "%100"
   }
 }

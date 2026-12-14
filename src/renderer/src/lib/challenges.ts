@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
-export type ChallengeMetric = 'pages' | 'books' | 'watched' | 'episodes' | 'minutes'
-export const CHALLENGE_METRICS: ChallengeMetric[] = ['pages', 'books', 'minutes', 'watched', 'episodes']
+export type ChallengeMetric = 'pages' | 'books' | 'watched' | 'episodes' | 'minutes' | 'hours'
+export const CHALLENGE_METRICS: ChallengeMetric[] = ['pages', 'books', 'minutes', 'watched', 'episodes', 'hours']
 
 export interface Challenge {
   id: string

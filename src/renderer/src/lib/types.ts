@@ -1,10 +1,10 @@
 // supabase/migrations ile birebir eşleşen tipler
-export type WorkType = 'book' | 'movie' | 'series'
+export type WorkType = 'book' | 'movie' | 'series' | 'game'
 export type EntryStatus = 'in_progress' | 'completed' | 'planned' | 'dropped'
 export type WorkSource = 'tmdb' | 'wikidata' | 'tvmaze' | 'openlibrary' | 'googlebooks' | 'manual' | 'rafta'
 export type FollowStatus = 'pending' | 'accepted'
 
-export const WORK_TYPES: WorkType[] = ['book', 'movie', 'series']
+export const WORK_TYPES: WorkType[] = ['book', 'movie', 'series', 'game']
 
 export interface Profile {
   id: string
@@ -47,6 +47,10 @@ export interface Work {
   page_count: number | null
   episode_count: number | null
   publisher?: string | null
+  /** Oyunlarda çıktığı platformlar (pc, ps5, switch...; 0043) */
+  platforms?: string[]
+  /** Oyunlarda hikayeli mi: false ise "Oynadım", boş/true ise "Bitirdim" (0043) */
+  has_story?: boolean | null
   source: WorkSource
   external_id: string | null
 }
@@ -66,6 +70,10 @@ export interface LibraryEntry {
   read_language: string | null
   translator: string | null
   review_spoiler: boolean
+  /** Oyunlarda oynadığım platform (0043) */
+  platform?: string | null
+  /** Oyunlarda %100 / platin (0043) */
+  full_completion?: boolean
   /** Okuyacağım/İzleyeceğim sırası (küçük önde, boş olanlar sonda) */
   queue_pos?: number | null
   created_at: string

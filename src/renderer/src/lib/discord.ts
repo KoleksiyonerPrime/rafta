@@ -56,7 +56,8 @@ export function useDiscordPresence(userId: string | undefined): void {
         const w = item.work
         const total = w.type === 'book' ? w.page_count : w.type === 'series' ? w.episode_count : null
         const progress = item.progress
-          ? t(w.type === 'book' ? 'discord.page' : 'discord.episode', { n: item.progress, total: total ?? '?' })
+          ? w.type === 'game' ? t('discord.hour', { n: item.progress })
+            : t(w.type === 'book' ? 'discord.page' : 'discord.episode', { n: item.progress, total: total ?? '?' })
           : null
         await desktop!.setDiscordPresence!({
           details: t(`discord.doing.${w.type}`, { title: w.title }),

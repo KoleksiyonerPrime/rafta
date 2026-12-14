@@ -146,7 +146,7 @@ export default function EditProfileModal({ profile, favorites, goals, year, onCl
 
         <div>
           <h3 className="mb-2 text-sm font-semibold">{t('editProfile.goalsTitle', { year })}</h3>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-4 gap-3 max-sm:grid-cols-2">
             {WORK_TYPES.map((wt) => (
               <div key={wt}>
                 <label className="label">{t(`type.${wt}`)}</label>

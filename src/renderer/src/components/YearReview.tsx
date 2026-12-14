@@ -8,7 +8,7 @@ import { copyImage, downloadBlob } from '../lib/quoteImage'
 import { languageName } from '../lib/languages'
 
 const PERSONA_EMOJI: Record<string, string> = {
-  bookworm: '📚', reader: '📖', binger: '📺', serieslover: '🍿', cinephile: '🎬', moviegoer: '🎟️', omnivore: '🌈', globetrotter: '🌍', none: '🌱'
+  bookworm: '📚', reader: '📖', binger: '📺', serieslover: '🍿', cinephile: '🎬', moviegoer: '🎟️', gamer: '🎮', omnivore: '🌈', globetrotter: '🌍', none: '🌱'
 }
 
 /** "Rafta Yılın": hikâye tarzı kaydırmalı yıllık özet */
@@ -53,15 +53,24 @@ export default function YearReviewStory({ userId, name, username, year, onClose 
       <Slide key="counts">
         <p className="mb-8 text-lg text-muted">{t('wrapped.countsTitle')}</p>
         <div className="flex gap-10">
-          {(['book', 'movie', 'series'] as const).map((k) => (
+          {(['book', 'movie', 'series', 'game'] as const).filter((k) => k !== 'game' || (r.counts.game ?? 0) > 0).map((k) => (
             <div key={k}>
-              <div className="text-6xl font-extrabold tabular-nums">{r.counts[k]}</div>
+              <div className="text-6xl font-extrabold tabular-nums">{r.counts[k] ?? 0}</div>
               <div className="mt-1 text-sm text-muted">{t(`typePlural.${k}`)}</div>
             </div>
           ))}
         </div>
       </Slide>
     )
+    if ((r.hours ?? 0) > 0) {
+      out.push(
+        <Slide key="hours">
+          <div className="text-6xl font-extrabold tabular-nums text-accent">{fmt(r.hours!)}</div>
+          <div className="mt-1 text-lg">{t('wrapped.hours')}</div>
+          {(r.full_completions ?? 0) > 0 && <div className="text-sm text-muted">🏆 {t('wrapped.hoursFun', { count: r.full_completions })}</div>}
+        </Slide>
+      )
+    }
     if (r.pages > 0 || r.episodes > 0) {
       out.push(
         <Slide key="volume">
@@ -259,8 +268,9 @@ function summaryStats(r: YearReview): { key: string; value: number }[] {
     { key: 'books', value: r.counts.book },
     { key: 'movies', value: r.counts.movie },
     { key: 'series', value: r.counts.series },
+    ...((r.counts.game ?? 0) > 0 ? [{ key: 'games', value: r.counts.game }] : []),
     { key: 'pages', value: r.pages },
     { key: 'reviews', value: r.reviews },
     { key: 'quotes', value: r.quotes }
-  ]
+  ].slice(0, 6)
 }

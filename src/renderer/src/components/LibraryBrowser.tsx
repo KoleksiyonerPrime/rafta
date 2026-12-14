@@ -2,13 +2,14 @@ import { useIsPhone } from '../lib/useIsPhone'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Globe, Heart, LayoutGrid, List, Lock, Plus, Search, Trash2 } from 'lucide-react'
-import WorkCover from './WorkCover'
+import WorkCover, { PlatformBadge } from './WorkCover'
 import { STATUS_DOT, STATUS_PILL } from './status'
 import { useLibraryActions } from './LibraryActions'
 import { onLibraryChanged } from '../lib/events'
 import { norm } from '../lib/importParsers'
 import { createShelf, deleteShelf, getLibrary, getShelves, updateShelf } from '../lib/library'
 import { ENTRY_STATUSES, WORK_TYPES, type EntryStatus, type LibraryItem, type Shelf, type WorkType } from '../lib/types'
+import { platformLabel, statusKey } from '../lib/games'
 
 type Sort = 'updated' | 'added' | 'rating' | 'title' | 'finished'
 type View = 'grid' | 'list'
@@ -217,10 +218,16 @@ export function GridCard({ item, onClick }: { item: LibraryItem; onClick: () => 
     <button onClick={onClick} className="group block w-full min-w-0 text-left">
       <div className="relative transition duration-200 group-hover:-translate-y-1">
         <WorkCover work={w} className="shadow-lg shadow-black/40 ring-1 ring-white/5 group-hover:ring-accent/60" />
-        <span title={t(`status.${w.type}.${item.status}`)} className={`absolute left-2 top-2 h-2.5 w-2.5 rounded-full ring-2 ring-black/50 ${STATUS_DOT[item.status]}`} />
+        <span title={t(statusKey(w, item.status))} className={`absolute left-2 top-2 h-2.5 w-2.5 rounded-full ring-2 ring-black/50 ${STATUS_DOT[item.status]}`} />
         {item.is_favorite && <Heart size={14} className="absolute right-2 top-2 text-rose-400 drop-shadow" fill="currentColor" />}
         {item.rating != null && (
           <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-xs font-semibold tabular-nums">{item.rating}</span>
+        )}
+        {w.type === 'game' && (item.platform || item.full_completion) && (
+          <span className="absolute bottom-2 left-2 flex gap-1">
+            {item.platform && <PlatformBadge code={item.platform} />}
+            {item.full_completion && <span className="rounded-md bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold leading-none text-black shadow-sm shadow-black/40">{t('games.full')}</span>}
+          </span>
         )}
         {item.status === 'in_progress' && item.progress != null && (w.page_count || w.episode_count) && (
           <div className="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-black/60">
@@ -267,13 +274,13 @@ function ListTable({ items, onOpen }: { items: LibraryItem[]; onOpen: (i: Librar
                     </div>
                   </div>
                 </td>
-                <td className="px-3 py-2 text-muted">{t(`type.${w.type}`)}</td>
+                <td className="px-3 py-2 text-muted">{t(`type.${w.type}`)}{item.platform ? ` · ${platformLabel(item.platform, t)}` : ''}</td>
                 <td className="px-3 py-2">
-                  <span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs ${STATUS_PILL[item.status]}`}>{t(`status.${w.type}.${item.status}`)}</span>
+                  <span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs ${STATUS_PILL[item.status]}`}>{t(statusKey(w, item.status))}</span>
                   {item.times_completed > 1 && <span className="ml-1.5 text-xs text-muted">{t('library.times', { count: item.times_completed })}</span>}
                 </td>
                 <td className="px-3 py-2 text-right font-semibold tabular-nums">{item.rating ?? '–'}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-muted">{item.progress != null ? `${item.progress}${total ? ` / ${total}` : ''}` : '–'}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-muted">{item.progress != null ? (w.type === 'game' ? t('lists.hour', { count: item.progress }) : `${item.progress}${total ? ` / ${total}` : ''}`) : '–'}</td>
                 <td className="whitespace-nowrap px-4 py-2 text-right text-muted">{fmt(item.finished_at)}</td>
               </tr>
             )

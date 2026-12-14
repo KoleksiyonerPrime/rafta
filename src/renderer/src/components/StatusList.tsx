@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowUpToLine, Check, GripVertical, Minus, Play, Plus } from 'lucide-react'
-import WorkCover from './WorkCover'
+import WorkCover, { PlatformBadge } from './WorkCover'
+import { statusKey } from '../lib/games'
 import { GridCard } from './LibraryBrowser'
 import { STATUS_PILL } from './status'
 import { useLibraryActions } from './LibraryActions'
@@ -131,7 +132,7 @@ function ProgressRow({ item, editable, ownerName }: { item: LibraryItem; editabl
   const open = useOpen(editable, ownerName)
   const w = item.work
   const total = totalOf(item)
-  const unit = w.type === 'book' ? 'page' : w.type === 'series' ? 'episode' : null
+  const unit = w.type === 'book' ? 'page' : w.type === 'series' ? 'episode' : w.type === 'game' ? 'hour' : null
   const step = w.type === 'book' ? 10 : 1
   const [value, setValue] = useState(item.progress ?? 0)
   const [failed, setFailed] = useState(false)
@@ -165,13 +166,17 @@ function ProgressRow({ item, editable, ownerName }: { item: LibraryItem; editabl
         <button onClick={() => open(item)} className="bidi block max-w-full truncate text-left font-medium hover:underline">{w.title}</button>
         <div className="bidi truncate text-xs text-muted">
           {w.type !== 'book' && <span className={`mr-1.5 rounded-full border px-1.5 py-px text-[10px] ${STATUS_PILL.in_progress}`}>{t(`type.${w.type}`)}</span>}
+          {item.platform && <PlatformBadge code={item.platform} className="mr-1.5 align-[1px]" />}
           {w.creators[0] ?? ''}{w.year ? `${w.creators[0] ? ' · ' : ''}${w.year}` : ''}
         </div>
         {unit && (
           <div className="mt-2 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel-2">
-              {pct !== null && <div className="h-full rounded-full bg-accent-2 transition-[width]" style={{ width: `${pct}%` }} />}
-            </div>
+            {/* Oyunlarda toplam yok: çubuk yerine yalnızca saat */}
+            {unit !== 'hour' && (
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel-2">
+                {pct !== null && <div className="h-full rounded-full bg-accent-2 transition-[width]" style={{ width: `${pct}%` }} />}
+              </div>
+            )}
             <span className={`shrink-0 text-xs tabular-nums ${failed ? 'text-red-300' : 'text-muted'}`} title={failed ? t('lists.saveFailed') : undefined}>
               {t(`lists.${unit}`, { count: value })}{total ? ` / ${total}` : ''}{pct !== null ? ` · %${Math.round(pct)}` : ''}
             </span>
@@ -194,7 +199,7 @@ function ProgressRow({ item, editable, ownerName }: { item: LibraryItem; editabl
           )}
           <RowReadingButtons work={w} />
           <button onClick={() => finishWork(w)} className={`btn ${done || !unit ? 'btn-primary' : 'btn-ghost'} py-1.5 text-sm`}>
-            <Check size={15} />{w.type === 'book' ? t('lists.finishBook') : t('lists.finishWatch')}
+            <Check size={15} />{w.type === 'book' ? t('lists.finishBook') : w.type === 'game' ? t(statusKey(w, 'completed')) : t('lists.finishWatch')}
           </button>
         </div>
       )}
@@ -295,6 +300,7 @@ function QueueList({ items, editable, ownerName, canReorder }: { items: LibraryI
               <button onClick={() => open(i)} className="bidi block max-w-full truncate text-left text-sm font-medium hover:underline">{i.work.title}</button>
               <div className="bidi truncate text-xs text-muted">
                 {i.work.type !== 'book' && <>{t(`type.${i.work.type}`)} · </>}
+                {i.platform && <PlatformBadge code={i.platform} className="mr-1.5 align-[1px]" />}
                 {i.work.creators[0] ?? ''}{i.work.year ? `${i.work.creators[0] ? ' · ' : ''}${i.work.year}` : ''}
                 {totalOf(i) ? ` · ${t(i.work.type === 'book' ? 'lists.pages' : 'lists.episodes', { count: totalOf(i)! })}` : ''}
               </div>
@@ -308,7 +314,7 @@ function QueueList({ items, editable, ownerName, canReorder }: { items: LibraryI
                 {i.work.type === 'movie' ? (
                   <button onClick={() => finishWork(i.work)} className="btn btn-ghost py-1.5 text-sm"><Check size={15} /><span className="max-sm:hidden">{t('lists.finishWatch')}</span></button>
                 ) : (
-                  <button onClick={() => start(i)} className="btn btn-ghost py-1.5 text-sm"><Play size={14} /><span className="max-sm:hidden">{i.work.type === 'book' ? t('lists.startBook') : t('lists.startWatch')}</span></button>
+                  <button onClick={() => start(i)} className="btn btn-ghost py-1.5 text-sm"><Play size={14} /><span className="max-sm:hidden">{i.work.type === 'book' ? t('lists.startBook') : i.work.type === 'game' ? t('lists.startGame') : t('lists.startWatch')}</span></button>
                 )}
               </div>
             )}

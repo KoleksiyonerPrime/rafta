@@ -43,7 +43,7 @@ export default function ProfilePage() {
   const [goals, setGoals] = useState<YearlyGoal[]>([])
   const [editing, setEditing] = useState(false)
   const [followBusy, setFollowBusy] = useState(false)
-  const [tab, setTab] = useState<'library' | 'stats' | 'posts' | 'quotes' | 'writings'>('library')
+  const [tab, setTab] = useState<'library' | 'games' | 'stats' | 'posts' | 'quotes' | 'writings'>('library')
   const year = new Date().getFullYear()
   const reviewYear = seasonalReviewYear() ?? year
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -185,7 +185,7 @@ export default function ProfilePage() {
                   <Sparkles size={13} />{t('wrapped.button', { year: reviewYear })}
                 </button>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {WORK_TYPES.map((wt) => {
                   const done = stats.year_completed?.[wt] ?? 0
                   const goal = goals.find((g) => g.work_type === wt)
@@ -235,15 +235,17 @@ export default function ProfilePage() {
             {/* Kütüphane / Paylaşımlar */}
             <section className="col-span-3 mt-2">
               <div className="mb-5 flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none]">
-                {(['library', 'stats', 'writings', 'posts', 'quotes'] as const).map((x) => (
+                {(['library', 'games', 'stats', 'writings', 'posts', 'quotes'] as const).map((x) => (
                   <button key={x} onClick={() => setTab(x)}
                     className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium transition ${tab === x ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text'}`}>
-                    {x === 'library' ? t('profile.library') : x === 'stats' ? t('stats.tab') : x === 'writings' ? t('writing.profileTab') : x === 'posts' ? t('feed.posts') : t('quotes.tab')}
+                    {x === 'library' ? t('profile.library') : x === 'games' ? t('profile.gamesTab') : x === 'stats' ? t('stats.tab') : x === 'writings' ? t('writing.profileTab') : x === 'posts' ? t('feed.posts') : t('quotes.tab')}
                   </button>
                 ))}
               </div>
               {tab === 'library' ? (
                 <ProfileLibrary key={profile.id} userId={profile.id} ownerName={profile.display_name ?? profile.username} isMe={isMe} />
+              ) : tab === 'games' ? (
+                <ProfileLibrary key={`g-${profile.id}`} userId={profile.id} ownerName={profile.display_name ?? profile.username} isMe={isMe} only="play" />
               ) : tab === 'stats' ? (
                 <StatsPanel key={`s-${profile.id}`} userId={profile.id} />
               ) : tab === 'writings' ? (
@@ -311,10 +313,11 @@ function FollowButton({ status, busy, onClick }: { status: ProfileStats['follow_
 }
 
 /** Profilde kütüphane: Tümü ya da Okuduğu / Okuyacağı… sekmeleri */
-function ProfileLibrary({ userId, ownerName, isMe }: { userId: string; ownerName: string; isMe: boolean }) {
+function ProfileLibrary({ userId, ownerName, isMe, only }: { userId: string; ownerName: string; isMe: boolean; only?: 'play' }) {
   const { t } = useTranslation()
   const { myEntries } = useLibraryActions()
-  const [list, setList] = useState<ListKey | null>(null)
+  // Oyunlar sekmesi: "Tümü" yok, bitirdikleri açık gelir
+  const [list, setList] = useState<ListKey | null>(only === 'play' ? 'played' : null)
   const [items, setItems] = useState<LibraryItem[] | null>(null)
   useEffect(() => {
     if (isMe) return
@@ -324,7 +327,7 @@ function ProfileLibrary({ userId, ownerName, isMe }: { userId: string; ownerName
   const source = isMe ? [...myEntries.values()] : items
   return (
     <>
-      <ListChips active={list} items={source} who={isMe ? 'mine' : 'other'} onPick={setList} allLabel={t('lists.allLibrary')} />
+      <ListChips active={list} items={source} who={isMe ? 'mine' : 'other'} onPick={setList} allLabel={only ? undefined : t('lists.allLibrary')} only={only} />
       {def ? (
         <StatusList key={def.key} def={def} userId={userId} editable={isMe} ownerName={ownerName} mode="profile" items={isMe ? undefined : items} />
       ) : (

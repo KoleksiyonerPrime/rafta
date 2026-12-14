@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookOpenText, ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2 } from 'lucide-react'
+import { BookOpenText, ExternalLink, Hash, Heart, Loader2, Lock, Plus, Quote, Trash2, Trophy } from 'lucide-react'
 import WorkLoans from './WorkLoans'
 import QuotesModal from './QuotesModal'
 import SimilarWorks from './SimilarWorks'
@@ -19,6 +19,8 @@ import { LANGUAGES, languageName } from '../lib/languages'
 import { createShelf, deleteEntry, saveEntry, setWorkShelves, shareToFeed } from '../lib/library'
 import { ENTRY_STATUSES, type EntryStatus, type LibraryEntry, type Shelf, type Work } from '../lib/types'
 import { openExternal } from '../lib/native'
+import { PLATFORMS, platformLabel, sortPlatforms, statusKey } from '../lib/games'
+import { PlatformBadge } from './WorkCover'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -50,6 +52,10 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
   const [review, setReview] = useState(entry?.review ?? '')
   const [spoiler, setSpoiler] = useState(entry?.review_spoiler ?? false)
   const [favorite, setFavorite] = useState(entry?.is_favorite ?? false)
+  const isGame = work.type === 'game'
+  // Oyunlarda: oynadığım platform (oyunun tek platformu varsa o seçili gelir) ve %100 / platin
+  const [platform, setPlatform] = useState(entry?.platform ?? (!entry && work.platforms?.length === 1 ? work.platforms[0] : ''))
+  const [fullCompletion, setFullCompletion] = useState(entry?.full_completion ?? false)
   const [myShelves, setMyShelves] = useState(shelves)
   const [selectedShelves, setSelectedShelves] = useState(() => new Set(shelves.filter((s) => s.work_ids.includes(work.id)).map((s) => s.id)))
   const [newShelf, setNewShelf] = useState<string | null>(null)
@@ -113,7 +119,8 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
         translator: work.type === 'book' ? translator.trim() || null : null,
         review: review.trim() || null,
         review_spoiler: spoiler,
-        is_favorite: favorite
+        is_favorite: favorite,
+        ...(isGame ? { platform: platform || null, full_completion: fullCompletion } : {})
       })
       await setWorkShelves(work.id, myShelves, selectedShelves)
       if (shareEligible && share) await shareToFeed(saved, shareNote)
@@ -132,7 +139,12 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
     onClose()
   }
 
-  const total = work.type === 'book' ? work.page_count : work.episode_count
+  const total = work.type === 'book' ? work.page_count : work.type === 'series' ? work.episode_count : null
+  // Platform listesi: önce oyunun çıktığı platformlar, sonra diğerleri
+  const platformOptions = useMemo(() => {
+    const own = sortPlatforms(work.platforms ?? [])
+    return { own, rest: PLATFORMS.map((p) => p.code).filter((c) => !own.includes(c)) }
+  }, [work.platforms])
   const link = sourceUrl(work.source, work.external_id)
   const langs = useMemo(() => LANGUAGES.map((c) => ({ c, name: languageName(c, i18n.language) })), [i18n.language])
   const visibleShelves = readOnly ? myShelves.filter((s) => s.work_ids.includes(work.id)) : myShelves
@@ -166,6 +178,11 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
               {work.page_count && <span className="rounded-md bg-panel-2 px-1.5 py-0.5">{t('entry.pages', { count: work.page_count })}</span>}
               {work.episode_count && <span className="rounded-md bg-panel-2 px-1.5 py-0.5">{t('entry.episodes', { count: work.episode_count })}</span>}
             </div>
+            {isGame && (work.platforms?.length ?? 0) > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1" title={t('games.platforms')} data-testid="game-platforms">
+                {sortPlatforms(work.platforms!).map((p) => <PlatformBadge key={p} code={p} />)}
+              </div>
+            )}
           </div>
           {work.description && <p className="bidi line-clamp-[8] text-xs leading-relaxed text-muted">{work.description}</p>}
           {link && (
@@ -202,7 +219,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
                 {ENTRY_STATUSES.map((s) => (
                   <button key={s} type="button" onClick={() => changeStatus(s)}
                     className={`rounded-xl border px-2 py-2 text-xs font-medium transition ${status === s ? STATUS_PILL[s] : 'border-line bg-panel-2 text-muted hover:text-text'}`}>
-                    {t(`status.${work.type}.${s}`)}
+                    {t(statusKey(work, s))}
                   </button>
                 ))}
               </div>
@@ -216,7 +233,7 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
             <div className="grid grid-cols-3 gap-3">
               {work.type !== 'movie' && (
                 <div>
-                  <label className="label">{work.type === 'book' ? t('entry.page') : t('entry.episode')}</label>
+                  <label className="label">{work.type === 'book' ? t('entry.page') : isGame ? t('entry.hours') : t('entry.episode')}</label>
                   <div className="flex items-center gap-2">
                     <input className="input" type="number" min={0} value={progress} onChange={(e) => setProgress(e.target.value)} />
                     {total && <span className="shrink-0 text-xs text-muted">{t('entry.of', { total })}</span>}
@@ -234,6 +251,25 @@ export default function EntryEditor({ work, entry, shelves, readOnly = false, ow
                 </div>
               )}
             </div>
+
+            {isGame && (
+              <div className="grid grid-cols-2 items-end gap-3">
+                <div>
+                  <label className="label">{t('entry.platform')}</label>
+                  <select className="input" value={platform} onChange={(e) => setPlatform(e.target.value)} data-testid="entry-platform">
+                    <option value="">{t('entry.platformNone')}</option>
+                    {platformOptions.own.map((c) => <option key={c} value={c}>{platformLabel(c, t)}</option>)}
+                    {platformOptions.own.length > 0 && <option disabled>──────</option>}
+                    {platformOptions.rest.map((c) => <option key={c} value={c}>{platformLabel(c, t)}</option>)}
+                  </select>
+                </div>
+                <label title={t('entry.fullCompletionHint')}
+                  className={`flex h-[42px] cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm transition ${fullCompletion ? 'border-amber-400/70 bg-amber-400/10 text-amber-200' : 'border-line text-muted hover:text-text'}`}>
+                  <input type="checkbox" checked={fullCompletion} onChange={(e) => setFullCompletion(e.target.checked)} className="accent-amber-400" />
+                  <Trophy size={15} className={fullCompletion ? 'text-amber-300' : ''} />{t('entry.fullCompletion')}
+                </label>
+              </div>
+            )}
 
             {work.type === 'book' && (
               <div className="grid grid-cols-2 gap-3">
@@ -333,10 +369,15 @@ function ReadOnlyEntry({ work, entry, shelves, onAddToMine }: { work: Work; entr
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className={`rounded-full border px-3 py-1 text-sm ${STATUS_PILL[entry.status]}`}>{t(`status.${work.type}.${entry.status}`)}</span>
+        <span className={`rounded-full border px-3 py-1 text-sm ${STATUS_PILL[entry.status]}`}>{t(statusKey(work, entry.status))}</span>
         {entry.rating != null && <span className="text-2xl font-semibold tabular-nums">{entry.rating}<span className="text-sm text-muted">/10</span></span>}
         {entry.is_favorite && <Heart size={18} className="text-rose-400" fill="currentColor" />}
         {entry.times_completed > 1 && <span className="text-xs text-muted">{t('entry.timesCompleted', { count: entry.times_completed })}</span>}
+        {work.type === 'game' && entry.platform && <PlatformBadge code={entry.platform} className="text-xs" />}
+        {work.type === 'game' && entry.full_completion && (
+          <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-medium text-amber-200"><Trophy size={13} />{t('entry.fullCompletion')}</span>
+        )}
+        {work.type === 'game' && entry.progress ? <span className="text-sm text-muted">{t('entry.hoursCount', { count: entry.progress })}</span> : null}
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
         {fmt(entry.started_at) && <span>{t('entry.started')}: <b className="font-medium text-text">{fmt(entry.started_at)}</b></span>}

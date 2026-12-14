@@ -18,6 +18,9 @@ import {
 import type { Work } from '../lib/types'
 import { useReadAlongHub } from '../components/readalong/ReadAlongHub'
 
+/** Film ve oyunlarda ilerleme (sayfa/bölüm) yok: "izledim/bitirdim" ve "sonrası" olarak işaretlenir */
+const noProgress = (w: Pick<Work, 'type'>) => w.type === 'movie' || w.type === 'game'
+
 export default function ClubPage() {
   const { id } = useParams()
   const { t, i18n } = useTranslation()
@@ -197,7 +200,7 @@ function BackLink() {
 
 type TFn = TFunction
 function progressLabel(t: TFn, work: Work, progress: number, total: number | null): string {
-  if (work.type === 'movie') return progress > 0 ? t('clubs.watched') : t('clubs.notYet')
+  if (noProgress(work)) return progress > 0 ? t('clubs.watched') : t('clubs.notYet')
   const unit = work.type === 'book' ? 'clubs.pageOf' : 'clubs.episodeOf'
   return total ? t(unit, { n: progress, total }) : t(work.type === 'book' ? 'clubs.page' : 'clubs.episode', { n: progress })
 }
@@ -235,7 +238,7 @@ function MyProgress({ club, total, onSaved }: { club: ClubDetail; total: number 
     try { await setClubProgress(club.id, progress, finished); await onSaved() } finally { setBusy(false) }
   }
 
-  if (club.work.type === 'movie') {
+  if (noProgress(club.work)) {
     return (
       <section className="card">
         <h2 className="mb-3 font-semibold">{t('clubs.myProgress')}</h2>
@@ -268,7 +271,7 @@ function Composer({ club, onSent }: { club: ClubDetail; onSent: () => Promise<vo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const me = club.me!
-  const at = club.work.type === 'movie' ? null : me.progress
+  const at = noProgress(club.work) ? null : me.progress
 
   async function send() {
     if (!body.trim()) return
@@ -293,7 +296,7 @@ function Composer({ club, onSent }: { club: ClubDetail; onSent: () => Promise<vo
         <button className="btn btn-primary" disabled={busy || !body.trim()} onClick={send}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}</button>
       </div>
       <p className="mt-1 text-[11px] text-muted">
-        {club.work.type === 'movie'
+        {noProgress(club.work)
           ? (me.finished ? t('clubs.markedAfterMovie') : t('clubs.markedBeforeMovie'))
           : t('clubs.markedAt', { where: t(club.work.type === 'book' ? 'clubs.page' : 'clubs.episode', { n: at }) })}
       </p>
@@ -321,7 +324,7 @@ function ClubPostItem({ post, club, canDelete, onDelete, lang, total }: {
           <span className="text-muted">{timeAgo(post.created_at, lang)}</span>
           {post.at_progress > 0 && (
             <span className="rounded-full bg-panel-2 px-2 py-0.5 text-[10px] text-muted">
-              {club.work.type === 'movie' ? t('clubs.afterMovie') : progressLabel(t, club.work, post.at_progress, total)}
+              {noProgress(club.work) ? t('clubs.afterMovie') : progressLabel(t, club.work, post.at_progress, total)}
             </span>
           )}
           {canDelete && (
@@ -337,7 +340,7 @@ function ClubPostItem({ post, club, canDelete, onDelete, lang, total }: {
             <button className="absolute inset-0 flex items-center justify-center gap-1.5 rounded-lg bg-panel/40 text-xs text-muted hover:text-text"
               onClick={() => setRevealed(true)}>
               <EyeOff size={13} />
-              {club.work.type === 'movie' ? t('clubs.spoilerMovie') : t('clubs.spoiler', { where: progressLabel(t, club.work, post.at_progress, null) })}
+              {noProgress(club.work) ? t('clubs.spoilerMovie') : t('clubs.spoiler', { where: progressLabel(t, club.work, post.at_progress, null) })}
             </button>
           )}
         </div>

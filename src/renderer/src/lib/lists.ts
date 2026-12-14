@@ -1,13 +1,13 @@
 import type { EntryStatus, LibraryItem, WorkType } from './types'
 
-/** Okudum / Okuyorum / Okuyacağım, İzledim / İzliyorum / İzleyeceğim ve Yarım bıraktım sayfaları */
-export type ListKey = 'reading' | 'read' | 'to-read' | 'watching' | 'watched' | 'to-watch' | 'dropped'
+/** Okudum / Okuyorum / Okuyacağım, İzledim / İzliyorum / İzleyeceğim, Oynuyorum / Bitirdim / Oynayacağım ve Yarım bıraktım sayfaları */
+export type ListKey = 'reading' | 'read' | 'to-read' | 'watching' | 'watched' | 'to-watch' | 'playing' | 'played' | 'to-play' | 'dropped'
 
 export interface ListDef {
   key: ListKey
   status: EntryStatus
   types: WorkType[]
-  group: 'read' | 'watch' | 'other'
+  group: 'read' | 'watch' | 'play' | 'other'
 }
 
 export const LISTS: ListDef[] = [
@@ -17,7 +17,10 @@ export const LISTS: ListDef[] = [
   { key: 'watching', status: 'in_progress', types: ['movie', 'series'], group: 'watch' },
   { key: 'watched', status: 'completed', types: ['movie', 'series'], group: 'watch' },
   { key: 'to-watch', status: 'planned', types: ['movie', 'series'], group: 'watch' },
-  { key: 'dropped', status: 'dropped', types: ['book', 'movie', 'series'], group: 'other' }
+  { key: 'playing', status: 'in_progress', types: ['game'], group: 'play' },
+  { key: 'played', status: 'completed', types: ['game'], group: 'play' },
+  { key: 'to-play', status: 'planned', types: ['game'], group: 'play' },
+  { key: 'dropped', status: 'dropped', types: ['book', 'movie', 'series', 'game'], group: 'other' }
 ]
 
 export const listDef = (key: string | undefined): ListDef | undefined => LISTS.find((l) => l.key === key)

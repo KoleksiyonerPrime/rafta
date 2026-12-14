@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import type { WorkType } from './types'
 
-export interface MonthStat { month: string; pages: number; episodes: number; minutes: number; books: number; watched: number }
+export interface MonthStat { month: string; pages: number; episodes: number; minutes: number; books: number; watched: number; hours?: number; games?: number }
 
 export interface ReadingStats {
   can_view: boolean
@@ -12,10 +12,14 @@ export interface ReadingStats {
   totals: {
     books: number; movies: number; series: number; pages: number; episodes: number; minutes: number
     sessions: number; book_pages: number; avg_rating: number | null; in_progress: number; planned: number
+    /** Oyunlar (0043) */
+    games?: number; games_full?: number; hours?: number
   }
   months: MonthStat[]
   creators: { name: string; count: number; type: WorkType }[]
   languages: { lang: string; count: number }[]
+  /** Oyunların oynandığı platformlar (0043) */
+  platforms?: { platform: string; count: number }[]
   ratings: { rating: number; count: number }[]
   decades: { decade: number; count: number }[]
   longest: { title: string; pages: number; work_id: string } | null

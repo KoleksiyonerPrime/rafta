@@ -18,6 +18,9 @@ export interface YearReview {
   counts: Record<WorkType, number>
   pages: number
   episodes: number
+  /** Oyunlar (0043): o yıl oynanan saat ve %100 bitirilen oyun */
+  hours?: number
+  full_completions?: number
   avg_rating: number | null
   top_rated: ReviewWork[]
   top_creator: { name: string; count: number } | null
@@ -40,7 +43,7 @@ export async function getYearReview(userId: string, year?: number): Promise<Year
   return data as YearReview
 }
 
-export const totalDone = (r: YearReview) => r.counts.book + r.counts.movie + r.counts.series
+export const totalDone = (r: YearReview) => r.counts.book + r.counts.movie + r.counts.series + (r.counts.game ?? 0)
 
 /** Yılın kişiliği: en baskın özellikten bir etiket (çeviri anahtarı) */
 export function persona(r: YearReview): string {
@@ -48,6 +51,8 @@ export function persona(r: YearReview): string {
   if (totalDone(r) === 0) return 'none'
   if (r.language_count >= 5) return 'globetrotter'
   if (book > 0 && movie > 0 && series > 0 && Math.max(book, movie, series) < 2 * Math.min(book, movie, series) + 2) return 'omnivore'
+  const game = r.counts.game ?? 0
+  if (game > book + movie + series) return 'gamer'
   if (book >= movie + series) return r.pages >= 5000 ? 'bookworm' : 'reader'
   if (series > movie) return r.episodes >= 100 ? 'binger' : 'serieslover'
   return movie >= 50 ? 'cinephile' : 'moviegoer'

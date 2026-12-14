@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ImagePlus, Loader2 } from 'lucide-react'
 import Modal from './Modal'
 import WorkCover from './WorkCover'
+import { PLATFORMS, platformLabel } from '../lib/games'
 import { errorKey, searchWorks } from '../lib/api'
 import { normalizeIsbn } from '../lib/isbn'
 import { LANGUAGES, languageName } from '../lib/languages'
@@ -31,6 +32,8 @@ export default function ManualWorkForm({ initialTitle = '', initialType = 'book'
   const [publisher, setPublisher] = useState('')
   const [count, setCount] = useState('')
   const [description, setDescription] = useState('')
+  const [platforms, setPlatforms] = useState<string[]>([])
+  const [story, setStory] = useState<'yes' | 'no' | ''>('')
   const [cover, setCover] = useState<File | null>(null)
   const [similar, setSimilar] = useState<Work[]>([])
   const [busy, setBusy] = useState(false)
@@ -66,7 +69,8 @@ export default function ManualWorkForm({ initialTitle = '', initialType = 'book'
         publisher: type === 'book' ? publisher.trim() || undefined : undefined,
         page_count: type === 'book' && n > 0 ? n : undefined,
         episode_count: type === 'series' && n > 0 ? n : undefined,
-        description: description.trim() || undefined
+        description: description.trim() || undefined,
+        ...(type === 'game' ? { platforms, has_story: story === '' ? null : story === 'yes' } : {})
       }, cover ?? undefined)
       onCreated(work)
     } catch (err) {
@@ -143,13 +147,42 @@ export default function ManualWorkForm({ initialTitle = '', initialType = 'book'
                 {LANGUAGES.map((c) => <option key={c} value={c}>{languageName(c, i18n.language)}</option>)}
               </select>
             </div>
-            {type !== 'movie' && (
+            {(type === 'book' || type === 'series') && (
               <div>
                 <label className="label">{type === 'book' ? t('manual.pages') : t('manual.episodes')}</label>
                 <input className="input" type="number" min={1} value={count} onChange={(e) => setCount(e.target.value)} />
               </div>
             )}
           </div>
+          {type === 'game' && (
+            <>
+              <div>
+                <label className="label">{t('games.platforms')} <span className="font-normal text-muted">· {t('manual.platformsHint')}</span></label>
+                <div className="flex flex-wrap gap-1.5" data-testid="manual-platforms">
+                  {PLATFORMS.map(({ code }) => {
+                    const on = platforms.includes(code)
+                    return (
+                      <button key={code} type="button" onClick={() => setPlatforms((cur) => (on ? cur.filter((c) => c !== code) : [...cur, code]))}
+                        className={`rounded-full border px-2.5 py-1 text-xs transition ${on ? 'border-accent bg-accent/15 text-text' : 'border-line text-muted hover:text-text'}`}>
+                        {platformLabel(code, t)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+              <div>
+                <label className="label">{t('games.story')}</label>
+                <div className="flex gap-1.5">
+                  {(['yes', 'no', ''] as const).map((v) => (
+                    <button key={v || 'unknown'} type="button" onClick={() => setStory(v)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs transition ${story === v ? 'border-accent bg-accent/15 text-text' : 'border-line text-muted hover:text-text'}`}>
+                      {v === 'yes' ? t('games.hasStory') : v === 'no' ? t('games.noStory') : t('games.storyUnknown')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
           {type === 'book' && (
             <div className="grid grid-cols-2 gap-3">
               <div>

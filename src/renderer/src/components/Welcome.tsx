@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Check, Clapperboard, Tv } from 'lucide-react'
+import { BookOpen, Check, Clapperboard, Gamepad2, Tv } from 'lucide-react'
 import Modal from './Modal'
 import SearchPanel from './SearchPanel'
 import WhoToFollow from './WhoToFollow'
@@ -10,7 +10,7 @@ import { getLibrary } from '../lib/library'
 import { onLibraryChanged } from '../lib/events'
 import { WORK_TYPES, type WorkType } from '../lib/types'
 
-const ICONS: Record<WorkType, typeof BookOpen> = { book: BookOpen, movie: Clapperboard, series: Tv }
+const ICONS: Record<WorkType, typeof BookOpen> = { book: BookOpen, movie: Clapperboard, series: Tv, game: Gamepad2 }
 const doneKey = (uid: string) => `rafta.welcomed.${uid}`
 
 function read(key: string): string | null {
@@ -77,7 +77,7 @@ export default function Welcome() {
             <div className="p-6 pt-4">
               <h2 className="font-display text-2xl font-semibold">{t('welcome.hello', { name: profile.display_name || profile.username })}</h2>
               <p className="mt-1 text-sm text-muted">{t('welcome.kindsBody')}</p>
-              <div className="mt-5 grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+              <div className="mt-5 grid grid-cols-4 gap-3 max-sm:grid-cols-2">
                 {WORK_TYPES.map((k) => {
                   const Icon = ICONS[k]
                   const on = kinds.has(k)

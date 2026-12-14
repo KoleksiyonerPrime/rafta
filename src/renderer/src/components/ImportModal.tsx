@@ -115,7 +115,7 @@ export default function ImportModal({ onClose }: { onClose: () => void }) {
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-3">
                 <select className="input" disabled={running} value={listType} onChange={(e) => setListType(e.target.value as WorkType)}>
-                  {WORK_TYPES.map((w) => <option key={w} value={w}>{t(`type.${w}`)}</option>)}
+                  {WORK_TYPES.filter((w) => w !== 'game').map((w) => <option key={w} value={w}>{t(`type.${w}`)}</option>)}
                 </select>
                 <select className="input" disabled={running} value={listStatus} onChange={(e) => setListStatus(e.target.value as EntryStatus)}>
                   {ENTRY_STATUSES.map((st) => <option key={st} value={st}>{t(`status.${listType}.${st}`)}</option>)}
